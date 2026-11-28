@@ -671,10 +671,17 @@ document.querySelectorAll('#p-conocer .chip').forEach(function (b) {
     b.onclick = function () { st.origen = b.dataset.o; document.querySelectorAll('#p-conocer .chip').forEach(function (x) { x.classList.toggle('on', x === b); }); conocer(); };
 });
 $('grid').addEventListener('contextmenu', function (e) { e.preventDefault(); });
-function saludar(id) {
+function textoSaludo(n) {
+    var pn = String(n || '').trim().split(/\s+/)[0] || '';
+    pn = pn ? pn.charAt(0).toUpperCase() + pn.slice(1).toLowerCase() : '';
+    return 'Hola' + (pn ? ' ' + pn : '') + ', ¿cómo estás?';
+}
+function saludar(id, nombre) {
     post(U + '/abrir', { usuario_id: id }).then(function (j) {
         if (!j.ok) { toast(j.mensaje || 'No se pudo.'); if (j.pro) planPro(); return; }
         cerrarVentana(); irNav('mensajes'); irTab('general'); st.saludoPend = j.chat; abrirChat(j.chat); cargarChats(); delete $('grid').dataset.ok;
+        // 2026-11-28 (Jhoset): de una queda escrito "Hola {nombre}, ¿cómo estás?" en la caja (la persona lo envía).
+        if (nombre && !$('txt').value.trim()) { $('txt').value = textoSaludo(nombre); autoAlto(); actualizarBotones(); st.saludoPend = 0; }
     });
 }
 function verPerfil(id) {
@@ -684,7 +691,7 @@ function verPerfil(id) {
         ventana(esc(p.nombre), '<div class="fgr" style="' + (p.foto ? 'background-image:url(\'' + esc(p.foto) + '\')' : 'background-color:' + color(p.nombre)) + (p.empresa ? ';border-radius:24px' : '') + '" oncontextmenu="return false">' + (p.foto ? '' : inicial(p.nombre)) + '</div>' +
             '<div style="text-align:center"><div style="font-size:1.3rem">' + esc(p.nombre) + '</div><div style="color:var(--txt2)">' + esc([p.etiqueta, p.ciudad].filter(Boolean).join(' · ')) + '</div>' +
             '<div style="color:var(--txt2);font-size:.85rem;margin-top:4px">' + esc(p.visto || '') + '</div>' + (p.bio ? '<p>' + esc(p.bio) + '</p>' : '') + '</div>',
-            p.id !== YO.id && !p.tiene_chat && !p.empresa ? '<button class="bt" data-saludar="' + p.id + '">Saludar 👋</button>' : '');
+            p.id !== YO.id && !p.tiene_chat && !p.empresa ? '<button class="bt" data-saludar="' + p.id + '" data-nombre="' + esc(p.nombre) + '">Saludar 👋</button>' : '');
     });
 }
 
@@ -851,11 +858,7 @@ function traer(primera) {
         // 2026-11-28 (Jhoset): "Saludar" deja escrito "Hola {nombre}, ¿cómo estás?" (la persona lo envía).
         if (st.saludoPend === id) {
             st.saludoPend = 0;
-            if (!$('txt').value.trim() && !j.mensajes.length) {
-                var pn = String(j.chat.nombre || '').trim().split(/\s+/)[0] || '';
-                pn = pn ? pn.charAt(0).toUpperCase() + pn.slice(1).toLowerCase() : '';
-                $('txt').value = 'Hola' + (pn ? ' ' + pn : '') + ', ¿cómo estás?'; autoAlto(); actualizarBotones();
-            }
+            if (!$('txt').value.trim()) { $('txt').value = textoSaludo(j.chat.nombre); autoAlto(); actualizarBotones(); }
         }
         cargarMiembros(j.chat); // 2026-11-28: miembros del grupo para las @menciones
         var s = $('c-s');
@@ -1500,7 +1503,7 @@ document.addEventListener('click', function (e) {
     var ar = e.target.closest('[data-arch]'); if (ar) { st.verArch = ar.dataset.arch === '0' ? '' : ar.dataset.arch; pintar('mis'); pintar('general'); return; }
     if (Date.now() - (st.lpT || 0) < 700) return; // venía de mantener presionado (abre el menú, no el chat)
     var c = e.target.closest('[data-chat]'); if (c) { abrirChat(+c.dataset.chat); return; }
-    var s = e.target.closest('[data-saludar]'); if (s) { e.stopPropagation(); saludar(+s.dataset.saludar); return; }
+    var s = e.target.closest('[data-saludar]'); if (s) { e.stopPropagation(); var cn = s.closest('.card'); saludar(+s.dataset.saludar, s.dataset.nombre || (cn && cn.querySelector('.cn') ? cn.querySelector('.cn').textContent : '')); return; }
     var em = e.target.closest('[data-empresa]'); if (em) { escribirEmpresa(+em.dataset.empresa); return; }
     var ct = e.target.closest('[data-contacto]'); if (ct) { post(U + '/abrir', { usuario_id: +ct.dataset.contacto }).then(function (j) { if (j.ok) { cerrarVentana(); irTab('mis'); abrirChat(j.chat); } }); return; }
     var es = e.target.closest('[data-estado]'); if (es) { verEstados(+es.dataset.estado); return; }
