@@ -280,6 +280,47 @@ class lpchatCuentaController extends Controller
             'admin_unido' => $admin && LpChat::cuentaAdmin() !== null]);
     }
 
+    /**
+     * 2026-11-28 (Jhoset): servidor a servidor: agregar personas de NES/PFN a un grupo de LP Chat (por nombre del grupo).
+     * Entran como si estuvieran desde el inicio: sin el aviso "X agregó a…" al final y con todos los mensajes del grupo
+     * sin leer (les llegan los que ya se mandaron) + aviso al celular. Firma = hmac(cuerpo).
+     */
+    public function grupoAgregar(Request $request, string $origen)
+    {
+        $cuerpo = $request->getContent();
+        abort_unless(config('lpchat.origenes.'.$origen) && LpChat::firmaValida($origen, $cuerpo, $request->header('X-LPChat-Firma')), 403);
+        $d = json_decode($cuerpo, true) ?: [];
+        $grupo = \DB::table('lpchat_chats')->where('tipo', 'grupo')->where('nombre', (string) ($d['grupo'] ?? ''))->orderBy('id')->first();
+        if (! $grupo) {
+            return response()->json(['ok' => false, 'mensaje' => 'No encontré ese grupo.'], 404);
+        }
+        $nuevos = [];
+        $ya = 0;
+        foreach (array_slice((array) ($d['usuarios'] ?? []), 0, 500, true) as $oid => $p) {
+            if (! is_array($p) || ! ($u = LpChat::desdeOrigen($origen, ['id' => (string) $oid] + $p))) {
+                continue;
+            }
+            $m = LpChat::miembro((int) $grupo->id, $u->id);
+            if ($m && $m->estado === 'activo') {
+                $ya++;
+
+                continue;
+            }
+            if ($m) {
+                \DB::table('lpchat_miembros')->where('id', $m->id)->update(['estado' => 'activo', 'rol' => 'miembro', 'leido_id' => 0, 'updated_at' => now()]);
+            } else {
+                \DB::table('lpchat_miembros')->insert(['chat_id' => $grupo->id, 'usuario_id' => $u->id, 'rol' => 'miembro', 'estado' => 'activo', 'leido_id' => 0,
+                    'created_at' => \Carbon\Carbon::parse($grupo->created_at), 'updated_at' => now()]);
+            }
+            $nuevos[$u->id] = $u->nombre;
+        }
+        if ($nuevos) {
+            \App\Support\WebPush::avisarLuego(array_keys($nuevos));
+        }
+
+        return response()->json(['ok' => true, 'agregados' => count($nuevos), 'ya_estaban' => $ya, 'nombres' => array_values($nuevos)]);
+    }
+
     /** 2026-11-18: servidor a servidor: lo que se escribió en LP Chat entre personas de NES/PFN, para que les llegue allá. Firma = hmac(desde). */
     public function exportar(Request $request, string $origen)
     {

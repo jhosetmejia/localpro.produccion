@@ -790,6 +790,7 @@ Route::prefix('chat')->name('lpchat.')->group(function () {
     Route::get('/conectar/{origen}', [$K, 'conectar'])->where('origen', '[a-z]+')->middleware('throttle:30,1')->name('conectar');
     Route::post('/api/sincronizar/{origen}', [$K, 'sincronizar'])->where('origen', '[a-z]+')->middleware('throttle:10,1')->name('sincronizar');
     Route::post('/api/importar/{origen}', [$K, 'importar'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('importar');
+    Route::post('/api/grupo-agregar/{origen}', [$K, 'grupoAgregar'])->where('origen', '[a-z]+')->middleware('throttle:30,1')->name('grupo-agregar'); // 2026-11-28
     Route::get('/api/exportar/{origen}', [$K, 'exportar'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('exportar');
     Route::post('/api/usuarios/{origen}', [$K, 'usuarios'])->where('origen', '[a-z]+')->middleware('throttle:60,1')->name('usuarios');
     Route::get('/api/no-leidos/{origen}', [$K, 'noLeidos'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('noleidos');
