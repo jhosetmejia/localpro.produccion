@@ -212,7 +212,7 @@ class lpchatCuentaController extends Controller
         $datos = json_decode($cuerpo, true);
         $n = 0;
         foreach (array_slice((array) ($datos['perfiles'] ?? []), 0, 2000) as $p) {
-            if (is_array($p) && empty($p['menor']) && LpChat::desdeOrigen($origen, $p)) { // menores nunca en Conocer gente
+            if (is_array($p) && LpChat::desdeOrigen($origen, $p)) { // 2026-11-28: ya sin restricción de menores (las manejan los papás)
                 $n++;
             }
         }

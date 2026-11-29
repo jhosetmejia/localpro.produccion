@@ -63,7 +63,8 @@ class LpChat
      */
     public static function puedeContactar(U $yo, U $otro): bool
     {
-        if (! $yo->menor && ! $otro->menor) {
+        // 2026-11-28 (Jhoset): SIN restricciones para cuentas de menores (las manejan los papás): chatean con cualquiera.
+        if (true || (! $yo->menor && ! $otro->menor)) {
             return true;
         }
 
@@ -485,12 +486,9 @@ class LpChat
         // Plan Pro o sin límite que ya tiene en NES/PFN (se queda con la fecha más lejana).
         $cambio = false;
         // 2026-11-17 (Jhoset): cuenta con inscripciones de menores (la maneja el papá/mamá): fuera de Conocer gente.
-        $esMenor = ! empty($p['menor']);
-        if ($esMenor !== (bool) $u->menor || ($esMenor && $u->conocer)) {
-            $u->menor = $esMenor;
-            if ($esMenor) {
-                $u->conocer = false;
-            }
+        // 2026-11-28 (Jhoset): ya no hay restricciones de menores (las cuentas las manejan los papás).
+        if ($u->menor) {
+            $u->menor = false;
             $cambio = true;
         }
         if (array_key_exists('sin_limite', $p) && (bool) $p['sin_limite'] !== (bool) $u->sin_limite) {
@@ -576,9 +574,6 @@ class LpChat
      */
     public static function muestraDelDia(U $yo): array
     {
-        if ($yo->menor) {
-            return []; // 2026-11-17: las cuentas de menores no usan Conocer gente
-        }
         $dia = now('America/Bogota')->toDateString();
 
         $tam = self::esPro($yo) ? 200 : self::MUESTRA; // Pro ve más perfiles al día
@@ -587,7 +582,7 @@ class LpChat
                 ->merge(DB::table('lpchat_bloqueos')->where('bloqueado_id', $yo->id)->pluck('usuario_id'));
             $ya = DB::table('lpchat_miembros as a')->join('lpchat_chats as c', 'c.id', '=', 'a.chat_id')->join('lpchat_miembros as b', 'b.chat_id', '=', 'c.id')
                 ->where('c.tipo', 'directo')->where('a.usuario_id', $yo->id)->where('b.usuario_id', '!=', $yo->id)->pluck('b.usuario_id');
-            $base = U::where('conocer', true)->where('menor', false)->whereNull('tienda_id')->where('id', '!=', $yo->id)->whereNotIn('id', $bloq->merge($ya)->unique());
+            $base = U::where('conocer', true)->whereNull('tienda_id')->where('id', '!=', $yo->id)->whereNotIn('id', $bloq->merge($ya)->unique());
             $conFoto = (clone $base)->whereNotNull('foto')->orderByDesc('visto_at')->orderByDesc('id')->limit(4000)->pluck('id')->all();
             $sinFoto = count($conFoto) < $tam ? (clone $base)->whereNull('foto')->orderByDesc('visto_at')->limit(500)->pluck('id')->all() : [];
             mt_srand(crc32($yo->id.'|'.$dia));

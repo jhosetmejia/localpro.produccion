@@ -837,7 +837,7 @@ class lpchatController extends Controller
             if ($cel && U::where('celular', $cel)->where('id', '!=', $yo->id)->exists()) {
                 return response()->json(['ok' => false, 'mensaje' => 'Ese celular ya es de otra cuenta.'], 422);
             }
-            $yo->fill(['nombre' => trim($d['nombre']), 'bio' => $d['bio'] ?? null, 'ciudad' => $d['ciudad'] ?? null, 'conocer' => $request->boolean('conocer') && ! $yo->menor, 'email' => $email, 'celular' => $cel]);
+            $yo->fill(['nombre' => trim($d['nombre']), 'bio' => $d['bio'] ?? null, 'ciudad' => $d['ciudad'] ?? null, 'conocer' => $request->boolean('conocer'), 'email' => $email, 'celular' => $cel]);
             if (! empty($d['password'])) {
                 $yo->password = \Illuminate\Support\Facades\Hash::make($d['password']);
             }
