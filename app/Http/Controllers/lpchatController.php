@@ -349,6 +349,12 @@ class lpchatController extends Controller
         }
         $unaVez = $adj && $c->tipo === 'directo' && $request->boolean('una_vez');
         $mid = LpChat::enviar($c, $yo, $texto, $adj, $tipo, $unaVez);
+        // 2026-11-29 (Jhoset): si le escribe a un asistente (Moviservice), se le entrega y contesta solo.
+        try {
+            \App\Support\LpChatBots::entregar($c, $yo, $mid, $texto, $adj, $tipo);
+        } catch (\Throwable $e) {
+            report($e);
+        }
         // 2026-11-28 (Jhoset): responder a un mensaje (del mismo chat).
         if ($request->filled('responde_id') && lpchatMensajesController::listo()
             && DB::table('lpchat_mensajes')->where('id', (int) $request->input('responde_id'))->where('chat_id', $c->id)->exists()) {

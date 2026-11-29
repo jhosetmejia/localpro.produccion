@@ -14,6 +14,18 @@ return [
     // Lo deja listo deploy/activar-llamadas.sh (orden "activar-llamadas"). Sin esto las llamadas usan solo STUN gratis.
     'turn_url' => env('LPCHAT_TURN_URL'),
     'turn_secret' => env('LPCHAT_TURN_SECRET'),
+    // 2026-11-29 (Jhoset): asistentes de otros sistemas (App\Support\LpChatBots). Lo que les escriben se manda firmado a "url"
+    // y lo que contestan se publica como su cuenta. Sin secreto quedan quietos. La misma clave va en el .env de ECO (CHATBOT_LPCHAT_SECRETO).
+    'bots' => [
+        'moviservice' => [
+            'nombre' => 'Moviservice Garantía Total',
+            'usuario' => 'moviservice',
+            'etiqueta' => 'Asistente · Garantía Total',
+            'bio' => 'Activa tu Garantía Total, consulta tu garantía o reporta un daño en tus llantas.',
+            'url' => env('LPCHAT_BOT_MOVISERVICE_URL', 'https://carismatrade.com/api/chatbot/lpchat'),
+            'secreto' => env('LPCHAT_BOT_MOVISERVICE_SECRETO'),
+        ],
+    ],
     // Máximo de mensajes que alguien puede mandar mientras su solicitud no ha sido aceptada
     'max_solicitud' => 3,
     // Plan Pro: saluda hasta 100 personas nuevas al día en Conocer gente (gratis: 5)
