@@ -93,6 +93,10 @@ class lpchatController extends Controller
     {
         // 2026-11-25: sirve con el código viejo o con el usuario único (@rafael-gomez).
         $otro = U::where('codigo', $codigo)->first() ?: U::where('usuario', strtolower($codigo))->first();
+        // 2026-11-29: la cuenta de un asistente (localproo.com/chat/moviservice) se crea la primera vez que alguien entra.
+        if (! $otro && \App\Support\LpChatBots::config(strtolower($codigo))) {
+            $otro = \App\Support\LpChatBots::cuenta(strtolower($codigo));
+        }
         if (! $otro) {
             return response()->view('lpchat.aviso', ['titulo' => 'Este link no existe', 'texto' => 'Pídele a la persona que te lo comparta de nuevo.', 'volver' => route('lpchat.index')], 404);
         }

@@ -23,6 +23,7 @@ class VerifyCsrfToken extends Middleware
         'cut/evento',
         'visita/latido', // latido del contador de visitas
         'chat/api/sincronizar/*', 'chat/api/importar/*', 'chat/api/usuarios/*', 'chat/api/grupo-agregar/*', // LP Chat: PFN/NES mandan perfiles servidor a servidor (con firma HMAC)
+        'chat/api/bot/*', // LP Chat: ECO (asistente de Garantía Total) escribe como su bot, servidor a servidor con firma HMAC
         'asistente/ia', 'asistente/voz', // chat de Mía: la página puede llevar horas abierta (sesión vencida = 419) y solo pregunta
         //
     ];

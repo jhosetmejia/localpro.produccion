@@ -237,6 +237,12 @@ class LpChat
         } catch (\Throwable $e) {
             report($e);
         }
+        // 2026-11-29: si el otro es un asistente (bot de ECO), se le pasa el mensaje y se publican sus respuestas.
+        try {
+            \App\Support\LpChatBots::alEnviar($chat, $yo, $id, $texto, $adjunto, $adjTipo);
+        } catch (\Throwable $e) {
+            report($e);
+        }
         // 2026-11-18: aviso al celular de los demás del chat (aunque tengan LP Chat cerrado)
         try {
             \App\Support\WebPush::avisarLuego(DB::table('lpchat_miembros')->where('chat_id', $chat->id)->where('usuario_id', '!=', $yo->id)
