@@ -31,7 +31,7 @@
                     <td class="small">{{ ucfirst($p->metodo) }}{{ $p->nota ? ' · ' . $p->nota : '' }}</td>
                     <td class="small">{{ $p->periodo_desde?->format('d/m/Y') }}{{ $p->periodo_hasta ? ' → ' . $p->periodo_hasta->format('d/m/Y') : '' }}</td>
                     <td class="text-end fw-bold">{{ $p->monto_texto }}@if (\App\Support\Moneda::esExtranjera($p->moneda))<br><small class="text-muted fw-normal">{{ $f($p->monto_cop) }} COP</small>@endif</td>
-                    <td><span class="badge {{ $p->estado === 'aprobado' ? 'bg-success' : ($p->estado === 'pendiente' ? 'bg-warning text-dark' : 'bg-danger') }}">{{ ucfirst($p->estado) }}</span></td>
+                    <td><span class="badge {{ $p->estado === 'aprobado' ? 'bg-success' : ($p->estado === 'pendiente' ? 'bg-warning text-dark' : 'bg-danger') }}">{{ ucfirst($p->estado) }}</span>@if ($p->estado === 'aprobado') <a href="{{ $p->url_comprobante }}" target="_blank" class="ms-1" title="Comprobante de pago"><i class="fa-solid fa-file-invoice"></i></a>@endif</td>
                 </tr>
                 @empty
                 <tr><td colspan="7" class="text-center text-muted">Sin pagos.</td></tr>

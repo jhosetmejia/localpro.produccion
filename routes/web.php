@@ -174,6 +174,8 @@ Route::get('/blog/{slug}', function (string $slug) {
 Route::post('/webhooks/meta', [metaWebhookController::class, 'evento'])->middleware('throttle:600,1');
 // Enlace de pago de un negocio (firmado): lo usa el dueño o su asesor para pagar el plan con Wompi sin entrar al sistema
 Route::get('/pagar/retorno', [pagarController::class, 'retorno'])->name('pagar.retorno');
+// Comprobante de pago del plan (firmado): soporte para el contador con la vigencia del servicio (p. ej. un año)
+Route::get('/comprobante-plan/{pago}', [pagarController::class, 'comprobante'])->whereNumber('pago')->middleware(['signed:relative', 'throttle:60,1'])->name('pagar.comprobante');
 // Estado de un separado para el cliente (enlace firmado que se envía por WhatsApp)
 Route::get('/cotizacion/{cotizacion}', [\App\Http\Controllers\cotizacionController::class, 'publica'])->whereNumber('cotizacion')->middleware(['signed:relative', 'throttle:60,1'])->name('cotizaciones.publica');
 Route::get('/mi-separado/{separado}', [separadoController::class, 'publico'])->whereNumber('separado')->middleware('signed:relative')->name('separados.publico');

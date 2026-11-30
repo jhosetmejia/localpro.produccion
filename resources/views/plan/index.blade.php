@@ -118,6 +118,7 @@
         <ul class="lp-list">
             @foreach ($pagos as $pg)
             <li><div class="av"><i class="fa-solid fa-file-invoice-dollar"></i></div><div class="t"><b>{{ $pg->plan->nombre ?? 'Plan' }} · {{ $pg->monto_texto }}</b><small>{{ $pg->created_at->format('d/m/Y') }} · {{ ucfirst($pg->metodo) }}{{ $pg->periodo_hasta ? ' · hasta ' . $pg->periodo_hasta->format('d/m/Y') : '' }}</small></div>
+                @if ($pg->estado === 'aprobado')<a href="{{ $pg->url_comprobante }}" target="_blank" class="btn btn-sm btn-light me-1" title="Comprobante de pago (soporte para el contador)"><i class="fa-solid fa-file-invoice me-1"></i>Comprobante</a>@endif
                 <span class="badge {{ $pg->estado === 'aprobado' ? 'bg-success' : ($pg->estado === 'pendiente' ? 'bg-warning text-dark' : 'bg-danger') }}">{{ ucfirst($pg->estado) }}</span></li>
             @endforeach
         </ul>

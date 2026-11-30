@@ -28,6 +28,7 @@
             <li><i class="fa-solid fa-hashtag"></i> Referencia: <b>{{ $pago->referencia }}</b></li>
         </ul>
     </div>
+    @if ($ok)<a class="btn btn-g btn-block" href="{{ $pago->url_comprobante }}" target="_blank"><i class="fa-solid fa-file-invoice"></i> Ver comprobante de pago (para su contador)</a>@endif
     @if ($mal)<a class="btn btn-g btn-block" href="{{ $tienda->url_pago }}">Intentar de nuevo</a>@endif
     @if (!$ok && !$mal)<a class="btn btn-l btn-block" href="{{ request()->fullUrl() }}">Actualizar</a>@endif
     @auth<a class="btn btn-k btn-block" style="margin-top:10px" href="{{ url('/') }}">Volver a mi panel</a>@endauth

@@ -54,6 +54,21 @@ class pagarController extends Controller
         return view('pagar.retorno', ['pago' => $pago->fresh(['tienda', 'plan']), 'tienda' => $pago->tienda]);
     }
 
+    // Comprobante de pago del plan: dice qué se pagó, cuánto y por cuánto tiempo (del ... al ...)
+    public function comprobante(PagoSuscripcion $pago)
+    {
+        abort_unless($pago->estado === 'aprobado', 404);
+        $pago->load(['tienda', 'plan']);
+        return view('pagar.comprobante', [
+            'pago' => $pago,
+            'tienda' => $pago->tienda,
+            'responsable' => Ajuste::valor('legal_responsable'),
+            'nit' => Ajuste::valor('legal_nit'),
+            'correo' => Ajuste::valor('correo_legal') ?: config('mail.from.address'),
+            'soporte' => preg_replace('/\D/', '', (string) Ajuste::valor('soporte_whatsapp')),
+        ]);
+    }
+
     public static function crearPago(Tienda $tienda, Plan $plan, ?int $usuario, ?string $nota = null, float $donacion = 0): PagoSuscripcion
     {
         // Venezuela paga en dólares o bolívares: el pago queda en esa moneda y Wompi cobra su equivalente en pesos (tasa de Admin → Planes)
