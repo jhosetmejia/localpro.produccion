@@ -69,12 +69,13 @@
     items().forEach(function (it) {
       var p = it.querySelector('[data-p]').value.trim(), k = norm(p); if (!p || vistos[k]) return; vistos[k] = 1;
       var r = it.querySelector('.r'), fecha = (it.querySelector('.meta') || {}).textContent || '';
-      partes.push('#' + it.getAttribute('data-id') + ' (' + fecha.trim() + ')\nP: ' + p + (r ? '\n' + r.textContent.trim().replace(/^Respondió:/, 'Mía respondió:') : ''));
+      var cx = it.querySelector('[data-ctx]'), ctx = cx ? cx.value.trim() : '';
+      partes.push('#' + it.getAttribute('data-id') + ' (' + fecha.trim() + ')' + (ctx ? '\nAntes en la charla:\n' + ctx : '') + '\nP: ' + p + (r ? '\n' + r.textContent.trim().replace(/^Respondió:/, 'Mía respondió:') : ''));
     });
     if (!partes.length) { msg('[data-lote-msg1]', 'No hay preguntas pendientes.', false); return; }
     var t = 'Claude: estas son las preguntas que Mía (asistente de LocalProo, localproo.com) no supo responder. Respóndelas con la información oficial de LocalProo (funciones, planes, precios, cómo se usa) '
       + 'y devuélveme UN solo bloque para pegar en "Enseñar todas", con este formato por cada una:\n#número\nR: respuesta corta y cálida como la diría Mía\n'
-      + 'Las que no sepas responder no las pongas en el bloque: dímelas aparte para enseñarle yo.\n\n'
+      + 'Las que no sepas responder no las pongas en el bloque: dímelas aparte para enseñarle yo. Lo de "Antes en la charla" es lo que se habló antes en ese chat: úsalo para entender la pregunta.\n\n'
       + partes.join('\n\n');
     copiar(t).then(function () { msg('[data-lote-msg1]', '✓ Copiadas ' + partes.length + ' preguntas. Pégalas en el chat de Claude.', true); },
       function () { msg('[data-lote-msg1]', 'No se pudo copiar. Intenta de nuevo.', false); });
@@ -108,8 +109,41 @@
 })();
 </script>
 @endif
+{{-- 2026-11-30 (Jhoset): cada pregunta sin respuesta lleva lo que se habló antes en esa charla, para que Claude responda con contexto --}}
+@php
+    $ctxPend = [];
+    try {
+        $tblMsj = \Illuminate\Support\Facades\DB::table('asistente_mensajes');
+        $conUser = \Illuminate\Support\Facades\Schema::hasColumn('asistente_mensajes', 'user_id');
+        $sesPend = $pendientes->pluck('sesion')->filter()->unique()->values()->all();
+        $usrPend = $conUser ? $pendientes->pluck('user_id')->filter()->unique()->values()->all() : [];
+        if ($pendientes->isNotEmpty() && ($sesPend || $usrPend)) {
+            $previos = $tblMsj->where('id', '<', $pendientes->max('id'))
+                ->where('created_at', '>=', \Carbon\Carbon::parse($pendientes->min('created_at'))->subHours(12))
+                ->where(function ($q) use ($sesPend, $usrPend) {
+                    if ($sesPend) { $q->orWhereIn('sesion', $sesPend); }
+                    if ($usrPend) { $q->orWhereIn('user_id', $usrPend); }
+                })->orderBy('id')->get();
+            $cortar = fn ($t) => \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', (string) $t)), 280);
+            foreach ($pendientes as $pp) {
+                $desde = \Carbon\Carbon::parse($pp->created_at)->subHours(12);
+                $suyos = $previos->filter(fn ($m) => $m->id < $pp->id && \Carbon\Carbon::parse($m->created_at)->gte($desde)
+                    && (($pp->sesion && $m->sesion === $pp->sesion) || ($conUser && ($pp->user_id ?? null) && ($m->user_id ?? null) == $pp->user_id)))->slice(-5);
+                $lineas = [];
+                foreach ($suyos as $m) {
+                    $lineas[] = 'Persona: ' . $cortar($m->pregunta);
+                    if ($m->respuesta) { $lineas[] = 'Mía: ' . $cortar($m->respuesta); }
+                }
+                if ($lineas) { $ctxPend[$pp->id] = implode("\n", $lineas); }
+            }
+        }
+    } catch (\Throwable $e) {
+        $ctxPend = [];
+    }
+@endphp
 @forelse ($pendientes as $p)
 <div class="it" data-id="{{ $p->id }}" data-pend>
+@if (! empty($ctxPend[$p->id]))<textarea data-ctx hidden style="display:none">{{ $ctxPend[$p->id] }}</textarea>@endif
 <div class="meta">{{ \Carbon\Carbon::parse($p->created_at)->timezone('America/Bogota')->format('d/m h:i A') }}</div>
 <div class="q">❓ {{ $p->pregunta }}</div>
 @if ($p->respuesta)<div class="r">Respondió: {{ $p->respuesta }}</div>@endif
