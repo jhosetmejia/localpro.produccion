@@ -40,6 +40,31 @@ class PagoSuscripcion extends Model
         return \App\Support\Moneda::formato($this->monto, $this->moneda ?: 'COP');
     }
 
+    // Enlace firmado al comprobante (soporte de pago y vigencia del servicio): lo abre el negocio o su contador sin entrar
+    public function getUrlComprobanteAttribute(): string
+    {
+        return url(\Illuminate\Support\Facades\URL::signedRoute('pagar.comprobante', ['pago' => $this->id], null, false));
+    }
+
+    // "un (1) año", "tres (3) meses", "15 días" según el período pagado
+    public function getDuracionTextoAttribute(): string
+    {
+        $dias = $this->periodo_desde && $this->periodo_hasta
+            ? $this->periodo_desde->diffInDays($this->periodo_hasta) + 1
+            : (int) ($this->plan->dias ?? 0);
+        if ($dias <= 0) return 'sin vencimiento';
+        $letras = [1 => 'un', 2 => 'dos', 3 => 'tres', 4 => 'cuatro', 5 => 'cinco', 6 => 'seis', 7 => 'siete', 8 => 'ocho', 9 => 'nueve', 10 => 'diez', 11 => 'once', 12 => 'doce'];
+        if ($dias >= 360) {
+            $n = max(1, (int) round($dias / 365));
+            return ($letras[$n] ?? $n) . " ({$n}) " . ($n === 1 ? 'año' : 'años');
+        }
+        if ($dias >= 28) {
+            $n = max(1, (int) round($dias / 30));
+            return ($letras[$n] ?? $n) . " ({$n}) " . ($n === 1 ? 'mes' : 'meses');
+        }
+        return $dias . ' ' . ($dias === 1 ? 'día' : 'días');
+    }
+
     public function tienda()
     {
         return $this->belongsTo(Tienda::class);

@@ -107,7 +107,7 @@ class planController extends Controller
         }
         $r = redirect()->route('plan.index');
         return match ($pago?->estado) {
-            'aprobado' => $r->with('success', '¡Pago aprobado! Su plan ' . ($pago->plan->nombre ?? '') . ' quedó activo hasta el ' . optional($pago->periodo_hasta)->format('d/m/Y') . '.' . ($pago->donacion ? ' 🎁 ¡Gracias por su donación para los niños de Pasto! Lo invitaremos a la entrega en diciembre.' : '')),
+            'aprobado' => $r->with('success', '¡Pago aprobado! Su plan ' . ($pago->plan->nombre ?? '') . ' quedó activo hasta el ' . optional($pago->periodo_hasta)->format('d/m/Y') . '. El comprobante de pago (para su contador) está abajo, en el historial de pagos.' . ($pago->donacion ? ' 🎁 ¡Gracias por su donación para los niños de Pasto! Lo invitaremos a la entrega en diciembre.' : '')),
             'rechazado' => $r->withErrors('El pago no fue aprobado. Puede intentarlo de nuevo con otro medio de pago.'),
             default => $r->with('success', 'Su pago está en proceso. El plan se activa apenas Wompi lo confirme (normalmente en pocos minutos).'),
         };
