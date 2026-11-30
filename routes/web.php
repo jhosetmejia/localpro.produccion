@@ -133,6 +133,7 @@ Route::post('/opinion/error', [\App\Http\Controllers\opinionController::class, '
 // Contador de LocalProCut (visitas, qué hace cada persona, si comparte, instala o se registra)
 Route::post('/cut/visita', [\App\Http\Controllers\cutVisitasController::class, 'visita'])->middleware('throttle:20,1')->name('cut.visita');
 Route::post('/cut/evento', [\App\Http\Controllers\cutVisitasController::class, 'evento'])->middleware('throttle:60,1')->name('cut.evento');
+Route::get('/cut/marca', [\App\Http\Controllers\cutMarcaController::class, 'datos'])->middleware('throttle:30,1')->name('cut.marca');
 Route::post('/visita/latido', [\App\Http\Middleware\ContarVisita::class, 'latido'])->middleware('throttle:10,1')->name('visita.latido');
 Route::get('/opinion/mias', [\App\Http\Controllers\opinionController::class, 'mias'])->middleware(['auth', 'throttle:30,1'])->name('opinion.mias');
 Route::get('/360', [\App\Http\Controllers\giro360Controller::class, 'index'])->name('giro360');

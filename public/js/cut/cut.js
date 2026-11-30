@@ -5,6 +5,7 @@ import { Motor, TRANSICIONES, EFECTOS, FILTROS, ANIMACIONES } from './motor.js';
 import * as SUB from './subtitulos.js';
 import * as BEL from './belleza.js';
 import * as FON from './fondo.js';
+import * as PL from './plantillas.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1719,7 +1720,7 @@ function mover(d) {
 }
 
 /* ---------- panel de herramientas ---------- */
-const TITULOS = { plantillas: 'Plantilla de texto', letra: 'Letra automática', 'f-opacidad': 'Opacidad', 'f-fondo': 'Eliminar fondo', 'f-mascara': 'Máscara', 'm-vol': 'Volumen', 'm-fade': 'Desvanecer', 'm-efx': 'Efectos de audio', 'm-vel': 'Velocidad', voz: 'Texto a voz', volumen: 'Volumen', animaciones: 'Animaciones', recortar: 'Recortar', editar: 'Editar', audio: 'Audio', texto: 'Texto', efectos: 'Efectos', superposicion: 'Superposición', subtitulos: 'Subtítulos', filtros: 'Filtros', ajustar: 'Ajustar', stickers: 'Stickers', formato: 'Relación de aspecto', fondo: 'Fondo', velocidad: 'Velocidad', transicion: 'Transición', belleza: 'Belleza del rostro', capa: 'Capa', portada: 'Portada' };
+const TITULOS = { marca: 'Kit de marca', plantillas: 'Plantilla de texto', letra: 'Letra automática', 'f-opacidad': 'Opacidad', 'f-fondo': 'Eliminar fondo', 'f-mascara': 'Máscara', 'm-vol': 'Volumen', 'm-fade': 'Desvanecer', 'm-efx': 'Efectos de audio', 'm-vel': 'Velocidad', voz: 'Texto a voz', volumen: 'Volumen', animaciones: 'Animaciones', recortar: 'Recortar', editar: 'Editar', audio: 'Audio', texto: 'Texto', efectos: 'Efectos', superposicion: 'Superposición', subtitulos: 'Subtítulos', filtros: 'Filtros', ajustar: 'Ajustar', stickers: 'Stickers', formato: 'Relación de aspecto', fondo: 'Fondo', velocidad: 'Velocidad', transicion: 'Transición', belleza: 'Belleza del rostro', capa: 'Capa', portada: 'Portada' };
 function abrirTab(t) {
   S.tab = t;
   pintarBarra();
@@ -1867,6 +1868,7 @@ function pintarBarra() {
 }
 barra.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.plantillas != null) return PL.abrirPlantillas();
   if (b.dataset.volver != null) { S.barraClip = false; S.barraAudio = false; S.barraTexto = false; S.sel = null; S.selM = null; S.selC = null; abrirTab(null); pintarLinea(); return; }
   if (b.dataset.acc === 'c-eliminar') { S.capas = S.capas.filter(x => x.id !== S.selC); S.selC = null; abrirTab(null); pintarLinea(); guardar(); return; }
   if (b.dataset.tab === 'audio' && innerWidth < 1000) return abrirBarraAudio();
@@ -2132,6 +2134,7 @@ function chips(nombre, opciones, actual) {
 function pintarPanel() {
   const p = $('#cutPanelCuerpo');
   if (!S.tab) { p.innerHTML = ''; return; }
+  if (S.tab === 'marca') return PL.panelMarca(p); // 2026-11-30: Kit de marca (como CapCut)
   const c = clipSel();
   const m = S.musica.find(x => x.id === S.selM);
   if (S.tab === 'editar') {
@@ -3917,6 +3920,23 @@ abrirTab(innerWidth >= 1000 ? 'editar' : null);
 registrarHist();
 requestAnimationFrame(bucle);
 recuperar();
+/* 2026-11-30 (Jhoset): Plantillas de video y Kit de marca, como CapCut (plantillas.js) */
+PL.iniciar({
+  S, DB, uid, reg, lay, largo, aviso, preguntar, cargandoMsg, prepararClip, abrirImagen, cargarCapaImagen, limpiarEditor, guardarYa, irA, abrirTab, pintarLinea,
+  guardar: () => guardar(), contar,
+  listo: () => {
+    cargandoMsg(null);
+    S.sel = S.clips[0]?.id || null; S.t = 0;
+    ajustarVista(); pintarLinea(); pintarPanel();
+    HIST.pila = []; HIST.pos = -1; registrarHist(); guardarYa();
+    irA(0); setTimeout(() => reproducir(), 300);
+  },
+  listoCapa: () => { pintarLinea(); guardar(); },
+}).catch(() => {});
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-ir-plantillas]')) PL.abrirPlantillas();
+  else if (e.target.closest('[data-ir-kit]')) PL.abrirKit();
+});
 document.fonts.load('900 40px Montserrat');
 document.fonts.load('italic 700 40px "Playfair Display"');
 document.fonts.load('700 40px "Space Mono"');

@@ -587,6 +587,94 @@ body.pantalla .cut-top,body.pantalla .cut-linea,body.pantalla #cutPanel,body.pan
   .cut-tabs{grid-column:1/3;grid-row:5;justify-content:flex-start;gap:1rem}
   .cut-tabs>:first-child{margin-left:auto}.cut-tabs>:last-child{margin-right:auto}
 }
+
+/* 2026-11-30: Plantillas y Kit de marca (como CapCut) */
+.cut-atajos{display:flex;gap:.7rem;justify-content:center;margin:.9rem 0 .2rem}
+.cut-atajos button{background:var(--f2);border:1px solid var(--b);color:var(--t);border-radius:18px;padding:.7rem 1rem;display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:118px;font-weight:700;font-size:.85rem}
+.cut-atajos i{font-style:normal;font-size:1.5rem}
+.cut-pl{position:fixed;inset:0;z-index:48;background:var(--f);color:var(--t);display:flex;flex-direction:column;overflow:hidden}
+.cut-pl-top{flex:none;display:flex;align-items:center;gap:.5rem;padding:calc(env(safe-area-inset-top,0px) + .6rem) .8rem .6rem}
+.cut-pl-top b{flex:1;font-size:1.08rem;text-align:center}
+.cut-pl-top .ic{background:none;border:0;color:var(--t);width:40px;height:40px;display:grid;place-items:center;padding:0}
+.cut-pl-top>span{width:40px}
+.cut-pl-kit{background:var(--f3);border:0;color:var(--t);border-radius:99px;padding:.45rem .85rem;font-weight:700;font-size:.82rem;white-space:nowrap}
+.cut-pl-buscar{flex:none;padding:0 .9rem .5rem}
+.cut-pl-buscar input{width:100%;background:var(--f3);border:0;border-radius:12px;color:var(--t);padding:.7rem .9rem;font:inherit}
+.cut-pl-cats{flex:none;display:flex;gap:.4rem;overflow-x:auto;padding:0 .9rem .7rem;scrollbar-width:none}
+.cut-pl-cats::-webkit-scrollbar{display:none}
+.cut-pl-cats button{flex:none;background:none;border:0;color:var(--m);font-weight:800;font-size:.95rem;padding:.35rem .55rem;border-radius:9px}
+.cut-pl-cats button.on{color:var(--t);background:var(--f3)}
+.cut-pl-nota{color:var(--m);font-size:.84rem;text-align:center;margin:.3rem 1rem .7rem}
+.cut-pl-nota a{color:var(--v)}
+.cut-pl-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.9rem .7rem;padding:0 .9rem 2rem;align-content:start}
+.cut-pl-card{background:none;border:0;color:var(--t);text-align:left;padding:0;display:flex;flex-direction:column;gap:.25rem}
+.cut-pl-card b{font-size:.9rem;line-height:1.2}
+.cut-pl-card small{color:var(--m);font-size:.75rem}
+.cut-pl-img{position:relative;display:block;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--f3)}
+.cut-pl-img img{width:100%;height:100%;object-fit:cover;display:block;animation:plzoom 6s ease-in-out infinite alternate}
+.cut-pl-img img:not([src]),.cut-pl-img img[src=""]{opacity:0}
+@keyframes plzoom{to{transform:scale(1.08)}}
+.cut-pl-img .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-style:normal;font-size:.72rem;font-weight:700;border-radius:6px;padding:1px 6px}
+.cut-pl-ver{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:1rem;padding:.4rem 1rem 1rem}
+.cut-pl-img.grande{width:min(62vw,300px);border-radius:16px}
+.cut-pl-info{max-width:420px;text-align:center}
+.cut-pl-info h3{margin:.2rem 0 .4rem;font-size:1.25rem}
+.cut-pl-info p{margin:0 0 .5rem;color:#cfd8d2;line-height:1.45}
+.cut-pl-info small{color:var(--m)}
+.cut-pl-pie{flex:none;padding:.7rem 1rem calc(env(safe-area-inset-bottom,0px) + .8rem);border-top:1px solid var(--b)}
+.cut-pl-usar{width:100%;border:0;border-radius:14px;padding:.95rem;font-weight:900;font-size:1.02rem;color:#0b0d0c;background:linear-gradient(135deg,var(--v),var(--v2))}
+.cut-pl-usar:disabled{opacity:.4}
+.cut-pl-fotos{flex:1;overflow-y:auto;padding:0 .6rem 1rem}
+.cut-pl-g3{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:4px}
+.cut-pl-foto{position:relative;aspect-ratio:1;border:0;padding:0;background:var(--f3);border-radius:6px;overflow:hidden;color:#fff}
+.cut-pl-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.cut-pl-foto i{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);font-style:normal;font-weight:900;font-size:.78rem;display:grid;place-items:center}
+.cut-pl-foto.on i{background:var(--v);border-color:var(--v);color:#0b0d0c}
+.cut-pl-foto.on img{opacity:.75}
+.cut-pl-foto small{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:.68rem;padding:14px 5px 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cut-pl-gal{width:100%;margin:.2rem 0 .7rem;background:var(--f2);border:1px dashed var(--b);color:var(--t);border-radius:12px;padding:1.1rem;font-weight:800}
+.cut-pl-bandeja{flex:none;display:flex;align-items:center;gap:.6rem;padding:.6rem .8rem calc(env(safe-area-inset-bottom,0px) + .7rem);border-top:1px solid var(--b);background:var(--f2)}
+.cut-pl-bandeja .cut-pl-usar{width:auto;padding:.75rem 1.2rem;flex:none}
+.cut-pl-sel{flex:1;display:flex;gap:6px;overflow-x:auto;min-height:52px;align-items:center;scrollbar-width:none}
+.cut-pl-sel small{color:var(--m);font-size:.8rem}
+.cut-pl-sel span{position:relative;flex:none;width:48px;height:48px;border-radius:8px;overflow:hidden}
+.cut-pl-sel img{width:100%;height:100%;object-fit:cover}
+.cut-pl-sel button{position:absolute;top:1px;right:1px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:.6rem;padding:0;line-height:18px}
+.cut-pl-form{flex:1;overflow-y:auto;padding:.3rem 1rem 1.4rem;display:flex;flex-direction:column;gap:.75rem;max-width:620px;width:100%;margin:0 auto;box-sizing:border-box}
+.cut-pl-form label{display:flex;flex-direction:column;gap:.3rem;font-size:.82rem;color:var(--m);font-weight:700}
+.cut-pl-form input:not([type=checkbox]):not([type=color]){background:var(--f3);border:1px solid var(--b);border-radius:11px;color:var(--t);padding:.7rem .8rem;font:inherit;font-size:.95rem}
+.cut-pl-fila{display:flex;gap:.6rem;align-items:center}
+.cut-pl-fila img{width:58px;height:58px;border-radius:9px;object-fit:cover;flex:none}
+.cut-pl-fila>div{flex:1;display:grid;grid-template-columns:1fr 120px;gap:.4rem}
+.cut-pl-fila input{min-width:0}
+.cut-pl-marca{display:flex;align-items:center;gap:.6rem;justify-content:space-between;background:var(--f2);border-radius:12px;padding:.7rem .8rem;font-size:.85rem}
+.cut-pl-marca i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-left:3px;vertical-align:-2px;border:1px solid rgba(255,255,255,.3)}
+.cut-pl-marca button{background:var(--f3);border:0;color:var(--t);border-radius:99px;padding:.4rem .8rem;font-weight:700;flex:none}
+.cut-pl-form.kit section{background:var(--f2);border-radius:14px;padding:.8rem .9rem;display:flex;flex-direction:column;gap:.6rem}
+.cut-pl-form.kit h4{margin:0;font-size:.95rem}
+.cut-kit-logo{display:flex;align-items:center;gap:.8rem}
+.cut-kit-logo>span{width:76px;height:76px;border-radius:14px;background:#fff;display:grid;place-items:center;color:#777;font-size:.72rem;overflow:hidden;flex:none}
+.cut-kit-logo>span canvas{max-width:90%;max-height:90%}
+.cut-kit-logo button,.cut-pl-form.kit .sec{background:var(--f3);border:0;color:var(--t);border-radius:99px;padding:.5rem .9rem;font-weight:700;margin-right:.4rem}
+.cut-kit-cols{display:flex;gap:1rem}
+.cut-kit-cols label{flex-direction:row!important;align-items:center;gap:.5rem!important;color:var(--t)!important}
+.cut-kit-cols input{width:46px;height:34px;border:0;background:none;padding:0}
+.cut-kit-pal{display:flex;gap:.45rem;flex-wrap:wrap}
+.cut-kit-pal button{width:34px;height:34px;border-radius:50%;border:2px solid var(--b);padding:0}
+.cut-kit-letras{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.45rem}
+.cut-kit-letras button{background:var(--f3);border:2px solid transparent;color:var(--t);border-radius:12px;padding:.6rem .5rem;display:flex;flex-direction:column;gap:.2rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cut-kit-letras button small{font:600 .7rem Figtree,sans-serif;color:var(--m)}
+.cut-kit-letras button.on{border-color:var(--v)}
+.cut-pl-form .sw{flex-direction:row!important;align-items:center;gap:.6rem!important;color:var(--t)!important;font-weight:600!important;font-size:.9rem!important}
+.cut-pl-form .sw input{width:20px;height:20px;accent-color:#16b84e;flex:none}
+.cut-kit-prev{width:150px;border-radius:12px;align-self:center}
+.cut-marca-res{display:flex;align-items:center;gap:.7rem;background:var(--f2);border-radius:14px;padding:.7rem;margin-bottom:.7rem}
+.cut-marca-res .lg{width:52px;height:52px;border-radius:12px;background:var(--f3);display:grid;place-items:center;font-size:1.4rem;overflow:hidden;flex:none}
+.cut-marca-res .lg canvas{max-width:100%;max-height:100%}
+.cut-marca-res>div{flex:1;min-width:0}
+.cut-marca-res small{display:block;color:var(--m);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cut-marca-res i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(255,255,255,.3)}
+@media (min-width:1000px){.cut-pl-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));padding:0 2rem 2rem}.cut-pl-top,.cut-pl-buscar,.cut-pl-cats{padding-left:2rem;padding-right:2rem}}
 </style>
 </head>
 <body>
@@ -614,6 +702,11 @@ body.pantalla .cut-top,body.pantalla .cut-linea,body.pantalla #cutPanel,body.pan
         <h2>Edite sus videos con <b>LocalPro</b></h2>
         <p>Subtítulos automáticos, transiciones, belleza y 4K a 60 fps. <b style="color:var(--t)">Gratis y sin marca de agua.</b></p>
         <button type="button" class="grande" data-agregar><span>+</span> Agregar videos o fotos</button>
+        {{-- 2026-11-30: accesos como en el inicio de CapCut --}}
+        <div class="cut-atajos">
+            <button type="button" data-ir-plantillas><i>🧩</i><span>Plantillas</span></button>
+            <button type="button" data-ir-kit><i>🎨</i><span>Kit de marca</span></button>
+        </div>
         <div class="cut-proys" id="cutProys" hidden></div>
         <button type="button" class="app-baja solo-web" data-instalar><img src="/icons/cut-192.png" alt=""><span>Descargar la app LocalProCut<small>Con su propio ícono, más rápida y a pantalla completa</small></span><i class="flecha">⬇</i></button>
         @guest
@@ -658,6 +751,8 @@ body.pantalla .cut-top,body.pantalla .cut-linea,body.pantalla #cutPanel,body.pan
     <button type="button" class="cut-tab" data-tab="ajustar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustar</button>
     <button type="button" class="cut-tab" data-tab="stickers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-8-8"/><path d="M20 12a8 8 0 0 0-8-8v4a4 4 0 0 0 4 4z"/></svg>Stickers</button>
     <button type="button" class="cut-tab" data-tab="formato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="1"/></svg>Relación de aspecto</button>
+    <button type="button" class="cut-tab" data-plantillas><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="10" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="6" rx="1.5"/><rect x="13.5" y="12" width="7.5" height="9" rx="1.5"/><rect x="3" y="16" width="7.5" height="5" rx="1.5"/></svg>Plantillas</button>
+    <button type="button" class="cut-tab" data-tab="marca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Marca</button>
     <button type="button" class="cut-tab" data-tab="fondo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 14 14 4M4 20 20 4M10 20 20 10"/></svg>Fondo</button>
 </nav>
 
@@ -890,7 +985,7 @@ body.pantalla .cut-top,body.pantalla .cut-linea,body.pantalla #cutPanel,body.pan
 })();
 </script>
 @php $cv = fn ($f) => '/js/cut/' . $f . '?v=' . @filemtime(public_path('js/cut/' . $f)); @endphp
-<script type="importmap">{!! json_encode(['imports' => collect(['motor.js', 'subtitulos.js', 'belleza.js', 'mediabunny.min.js'])->mapWithKeys(fn ($f) => ['/js/cut/' . $f => $cv($f)])->all()], JSON_UNESCAPED_SLASHES) !!}</script>
+<script type="importmap">{!! json_encode(['imports' => collect(['motor.js', 'subtitulos.js', 'belleza.js', 'mediabunny.min.js', 'plantillas.js'])->mapWithKeys(fn ($f) => ['/js/cut/' . $f => $cv($f)])->all()], JSON_UNESCAPED_SLASHES) !!}</script>
 <script>window.CUT_ANUNCIOS = {!! json_encode($anunciosCut ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!};</script>
 <script type="module" src="{{ $cv('cut.js') }}"></script>
 </body>
