@@ -6,6 +6,7 @@
 <div class="lp-dash">
     <div class="lp-hello">
         <div><small>LocalPro</small><h1>Mi <span>plan</span></h1><span class="text-muted fw-semibold">{{ $tienda->nombre }}</span></div>
+        @can('editar-negocio')<a href="{{ route('plan.pagos') }}" class="btn btn-dark" style="border-radius:999px"><i class="fa-solid fa-file-invoice-dollar me-1"></i>Facturación y comprobantes</a>@endcan
     </div>
     @include('layouts.partials.lp-flash')
     @include('layouts.partials.cuenta-regresiva')
@@ -114,7 +115,7 @@
 
     @if ($pagos->count())
     <div class="lp-box">
-        <h3>Historial de pagos</h3>
+        <h3><span>Historial de pagos</span>@can('editar-negocio')<a href="{{ route('plan.pagos') }}#historial" class="btn btn-sm btn-light">Ver todo</a>@endcan</h3>
         <ul class="lp-list">
             @foreach ($pagos as $pg)
             <li><div class="av"><i class="fa-solid fa-file-invoice-dollar"></i></div><div class="t"><b>{{ $pg->plan->nombre ?? 'Plan' }} · {{ $pg->monto_texto }}</b><small>{{ $pg->created_at->format('d/m/Y') }} · {{ ucfirst($pg->metodo) }}{{ $pg->periodo_hasta ? ' · hasta ' . $pg->periodo_hasta->format('d/m/Y') : '' }}</small></div>
