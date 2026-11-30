@@ -13,6 +13,7 @@ class VerifyCsrfToken extends Middleware
      */
     protected $except = [
         'webhooks/wompi',
+        'api/pagos-externos/*', // NES pide pagos con Wompi servidor a servidor (firma HMAC)
         'webhooks/meta',
         'baja/*',
         '360/codigo', // código del operador del 360 (mismo caso que 360/cliente)

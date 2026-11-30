@@ -24,7 +24,12 @@ class wompiController extends Controller
             return response()->json(['ok' => false], 401);
         }
         if (data_get($evento, 'event') === 'transaction.updated' && is_array($tx = data_get($evento, 'data.transaction'))) {
-            Wompi::procesar($tx);
+            // Pagos de NES (NES-…): los cobra LocalPro y le avisa a NES
+            if (\App\Support\PagosExternos::esExterna((string) ($tx['reference'] ?? ''))) {
+                \App\Support\PagosExternos::procesar($tx);
+            } else {
+                Wompi::procesar($tx);
+            }
         }
         return response()->json(['ok' => true]);
     }

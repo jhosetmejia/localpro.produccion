@@ -103,6 +103,10 @@ Route::get('/api/nes/tienda', function (\Illuminate\Http\Request $request) {
 })->middleware('throttle:120,1')->name('nes.tienda');
 Route::get('/sitemap.xml', [catalogoController::class, 'sitemap'])->name('sitemap');
 Route::post('/webhooks/wompi', [wompiController::class, 'evento'])->middleware('throttle:60,1');
+// 2026-11-30: pagos con Wompi de NES por medio de LocalPro (cuenta compartida). Servidor a servidor con firma HMAC.
+Route::post('/api/pagos-externos/{origen}', [\App\Http\Controllers\pagosExternosController::class, 'crear'])->where('origen', '[a-z]+')->middleware('throttle:60,1')->name('pagosExternos.crear');
+Route::post('/api/pagos-externos/{origen}/estado', [\App\Http\Controllers\pagosExternosController::class, 'estado'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('pagosExternos.estado');
+Route::get('/pagos-externos/retorno', [\App\Http\Controllers\pagosExternosController::class, 'retorno'])->middleware('throttle:60,1')->name('pagosExternos.retorno');
 Route::get('/webhooks/meta', [metaWebhookController::class, 'verificar']);
 // Páginas legales (las pide Meta para aprobar la app)
 foreach (['privacidad' => 'privacidad', 'terminos' => 'terminos', 'eliminar-datos' => 'eliminar'] as $ruta => $vista) {
