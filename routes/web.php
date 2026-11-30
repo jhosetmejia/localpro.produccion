@@ -639,6 +639,9 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::post('/mi-plan/aviso-prueba', [planController::class, 'avisoPruebaVisto'])->name('plan.avisoPrueba');
     Route::post('/mi-plan/{plan}/pagar', [planController::class, 'pagar'])->name('plan.pagar');
     Route::get('/mi-plan/retorno', [planController::class, 'retorno'])->name('plan.retorno');
+    // Facturación del plan (como en Hostinger): suscripción, historial de pagos con comprobantes, datos de facturación y medios de pago
+    Route::get('/mi-plan/pagos', [planController::class, 'pagos'])->name('plan.pagos');
+    Route::put('/mi-plan/datos-facturacion', [planController::class, 'datosFacturacion'])->name('plan.datosFacturacion');
 
     // Configuración del negocio
     Route::get('/metodos-pago', [metodoPagoController::class, 'index'])->name('metodos-pago.index');

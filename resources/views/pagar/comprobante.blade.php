@@ -75,7 +75,8 @@
             </div>
             <div class="num">
                 <h1>Comprobante de pago</h1>
-                <div class="ref">N.º {{ $pago->referencia }}</div>
+                <div class="ref">N.º CP-{{ str_pad($pago->id, 6, '0', STR_PAD_LEFT) }}</div>
+                <div>Ref. {{ $pago->referencia }}</div>
                 <div>Fecha de pago: {{ ($pago->updated_at ?? $pago->created_at)->format('d/m/Y') }}</div>
                 <div>Estado: <b style="color:#11702f">Pagado</b></div>
             </div>

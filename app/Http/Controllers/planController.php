@@ -66,6 +66,46 @@ class planController extends Controller
         ]);
     }
 
+    // Facturación del plan: suscripción actual, historial de pagos con su comprobante, datos de facturación y medios de pago
+    public function pagos()
+    {
+        $tienda = TiendaActual::tienda()->load('plan');
+        $pagos = PagoSuscripcion::with('plan')->where('tienda_id', $tienda->id)
+            ->where('referencia', 'not like', PagoSuscripcion::PREFIJO_PRUEBA . '%')
+            ->latest()->paginate(20);
+        $aprobados = PagoSuscripcion::where('tienda_id', $tienda->id)->where('estado', 'aprobado')
+            ->where('referencia', 'not like', PagoSuscripcion::PREFIJO_PRUEBA . '%');
+        return view('plan.pagos', [
+            'tienda' => $tienda,
+            'pagos' => $pagos,
+            'ultimo' => (clone $aprobados)->latest('periodo_hasta')->first(),
+            // En la moneda en que paga el negocio (pesos, o dólares en Venezuela)
+            'totalPagado' => (clone $aprobados)->get()->sum(fn ($p) => ($p->moneda ?: 'COP') === $tienda->moneda_cobro ? (float) $p->monto : ($tienda->moneda_cobro === 'COP' ? $p->monto_cop : (float) $p->monto)),
+            'numPagos' => (clone $aprobados)->count(),
+            'soporte' => preg_replace('/\D/', '', (string) Ajuste::valor('soporte_whatsapp')),
+            'wompi' => self::wompiActivo(),
+        ]);
+    }
+
+    // Datos que salen en los comprobantes de pago del plan (a nombre de quién)
+    public function datosFacturacion(Request $request)
+    {
+        $tienda = TiendaActual::tienda();
+        $datos = $request->validate([
+            'razon_social' => 'nullable|string|max:120',
+            'nit' => 'nullable|string|max:30',
+            'dv' => 'nullable|digits:1',
+            'direccion' => 'nullable|string|max:120',
+            'ciudad' => 'nullable|string|max:80',
+            'email_facturacion' => 'nullable|email|max:120',
+        ], [], [
+            'razon_social' => 'razón social', 'nit' => 'NIT o cédula', 'dv' => 'dígito de verificación',
+            'direccion' => 'dirección', 'ciudad' => 'ciudad', 'email_facturacion' => 'correo para comprobantes',
+        ]);
+        $tienda->forceFill($datos)->save();
+        return redirect()->route('plan.pagos')->with('success', 'Datos de facturación guardados. Así salen en sus comprobantes de pago.');
+    }
+
     public function pagar(Request $request, Plan $plan)
     {
         abort_unless($plan->activo && !$plan->es_gratis, 404);
