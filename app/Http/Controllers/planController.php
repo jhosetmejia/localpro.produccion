@@ -20,7 +20,8 @@ class planController extends Controller
 
     public function index()
     {
-        $tienda = TiendaActual::tienda()->load('plan');
+        Wompi::revisarTienda(TiendaActual::tienda());
+        $tienda = TiendaActual::tienda()->refresh()->load('plan');
         return view('plan.index', [
             'tienda' => $tienda,
             'planes' => Plan::paraTienda($tienda, false),
@@ -33,6 +34,10 @@ class planController extends Controller
     // Pantalla completa al terminar la prueba (o vencer el plan): pagar mensual o anual, y fecha en que se borra la información
     public function vencido(Request $request)
     {
+        // Pagó con Wompi y no volvió (PSE): se confirma antes de mostrar el bloqueo
+        if (Wompi::revisarTienda(TiendaActual::tienda())) {
+            return redirect()->route('plan.pagos')->with('success', '¡Pago aprobado! Su plan quedó activo. Aquí tiene su comprobante de pago.');
+        }
         $tienda = TiendaActual::tienda()->load('plan');
         // LocalPro gratis: si un emprendedor invitado ya cumplió los pasos, se suma el mes y se desbloquea
         $rm = \App\Support\ReferidosMes::revisar($tienda);
