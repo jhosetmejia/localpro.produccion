@@ -70,4 +70,9 @@ return [
         'max_dia' => (int) env('GROQ_MAX_DIA', 900),
     ],
 
+    // 2026-11-30: Centro de control (/admin/centro) → ECO (carismatrade.com). Misma clave que CENTRO_LP_SECRETO del .env de ECO.
+    'centro' => [
+        'eco' => env('LPCHAT_SECRETO_ECO'),
+    ],
+
 ];

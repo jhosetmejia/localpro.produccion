@@ -26,6 +26,8 @@ class CentroControl
     public const SISTEMAS = [
         'pfn' => ['nombre' => 'Pasto Fight Night', 'url' => 'https://pastofightnight.com', 'color' => '#e5243b'],
         'nes' => ['nombre' => 'Nariño Exposhow', 'url' => 'https://narinoexposhow.com', 'color' => '#f5b400'],
+        // 2026-11-30 (Jhoset): ECO de Carisma Trade / Llantas Emotion. Clave en el .env: LPCHAT_SECRETO_ECO (= CENTRO_LP_SECRETO de ECO).
+        'eco' => ['nombre' => 'ECO · Carisma Trade', 'url' => 'https://carismatrade.com', 'color' => '#003366'],
     ];
 
     /** Todo junto. Cada sistema se guarda 20 s para no golpear los servidores si hay varias pestañas abiertas. */
@@ -80,7 +82,8 @@ class CentroControl
     public static function remoto(string $k): array
     {
         $cfg = self::SISTEMAS[$k];
-        $secreto = (string) config('lpchat.origenes.'.$k.'.secreto');
+        // PFN/NES usan la clave de LP Chat; ECO no es origen de LP Chat y tiene la suya (config services.centro).
+        $secreto = (string) (config('lpchat.origenes.'.$k.'.secreto') ?: config('services.centro.'.$k));
         if ($secreto === '') {
             return ['ok' => false, 'nombre' => $cfg['nombre'], 'url' => $cfg['url'], 'error' => 'Falta la clave LPCHAT_SECRETO_'.strtoupper($k).' en el .env de LocalPro.'];
         }
@@ -344,7 +347,7 @@ class CentroControl
     public static function fallasNavegador(string $k): array
     {
         $q = fn () => ErrorCliente::where('resuelto', false)
-            ->when(in_array($k, ['pfn', 'nes'], true), fn ($w) => $w->where('modulo', $k), fn ($w) => $w->where(fn ($x) => $x->whereNotIn('modulo', ['pfn', 'nes'])->orWhereNull('modulo')));
+            ->when(in_array($k, ['pfn', 'nes', 'eco'], true), fn ($w) => $w->where('modulo', $k), fn ($w) => $w->where(fn ($x) => $x->whereNotIn('modulo', ['pfn', 'nes', 'eco'])->orWhereNull('modulo')));
 
         return [
             'abiertas' => $q()->count(),
