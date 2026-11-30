@@ -28,6 +28,20 @@ class lpchatBotsController extends Controller
         return response()->json(['ok' => true, 'id' => $id]);
     }
 
+    /** ECO prueba la clave desde su pantalla Conexiones. Firma: hmac("probar|ts"). No escribe nada. */
+    public function probar(Request $request, string $bot): JsonResponse
+    {
+        abort_unless(LpChatBots::config($bot), 404);
+        $ts = (int) $request->input('ts', 0);
+        $firma = hash_hmac('sha256', 'probar|'.$ts, LpChatBots::secreto($bot));
+        if (! hash_equals($firma, (string) $request->input('firma', '')) || abs(time() - $ts) > 300) {
+            return response()->json(['ok' => false, 'mensaje' => 'La clave no coincide con la de LP Chat.'], 401);
+        }
+        $u = LpChatBots::cuenta($bot);
+
+        return response()->json(['ok' => true, 'bot' => $u?->nombre, 'enlace' => url('/chat/'.($u?->usuario ?? $bot))]);
+    }
+
     /** Súper admin: estado de cada asistente, su enlace y el secreto para pegarlo en el otro sistema. */
     public function admin()
     {

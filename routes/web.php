@@ -795,6 +795,7 @@ Route::prefix('chat')->name('lpchat.')->group(function () {
     Route::post('/api/usuarios/{origen}', [$K, 'usuarios'])->where('origen', '[a-z]+')->middleware('throttle:60,1')->name('usuarios');
     // 2026-11-29 (Jhoset): asistentes de otros sistemas (ECO · Garantía Total) escriben en LP Chat como su bot (firma HMAC).
     Route::post('/api/bot/{bot}/enviar', [\App\Http\Controllers\lpchatBotsController::class, 'enviar'])->where('bot', '[a-z0-9-]+')->middleware('throttle:120,1')->name('bot.enviar');
+    Route::post('/api/bot/{bot}/probar', [\App\Http\Controllers\lpchatBotsController::class, 'probar'])->where('bot', '[a-z0-9-]+')->middleware('throttle:30,1')->name('bot.probar');
     Route::get('/bots/admin', [\App\Http\Controllers\lpchatBotsController::class, 'admin'])->name('bots.admin');
     Route::get('/api/no-leidos/{origen}', [$K, 'noLeidos'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('noleidos');
     Route::get('/u/{codigo}', [$C, 'link'])->where('codigo', '[a-z0-9-]+')->name('link');
