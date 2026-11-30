@@ -93,7 +93,9 @@ class opinionController extends Controller
             $modulo = 'pfn';
         } elseif (preg_match('/(^|\.)narinoexposhow\.com$/i', $origen)) {
             $modulo = 'nes';
-        } elseif (in_array($modulo, ['pfn', 'nes'], true)) {
+        } elseif (preg_match('/(^|\.)carismatrade\.com$/i', $origen)) {
+            $modulo = 'eco'; // 2026-11-30: ECO (Carisma Trade / Llantas Emotion)
+        } elseif (in_array($modulo, ['pfn', 'nes', 'eco'], true)) {
             $modulo = 'panel';
         }
         // Los números cambiantes (ids, tiempos) no deben partir el mismo error en muchos

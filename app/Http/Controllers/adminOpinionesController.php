@@ -62,7 +62,20 @@ class adminOpinionesController extends Controller
         $escritas = Opinion::with(['user:id,name,email', 'tienda:id,nombre,telefono'])
             ->where('tipo', 'falla')->whereIn('estado', ['nuevo', 'revisando'])->latest()->limit(30)->get();
 
+        // 2026-11-30: en PFN, NES y ECO también salen los errores del SERVIDOR de ese sistema (los del Centro de control).
+        $servidor = null;
+        if ($modulo && isset(\App\Support\CentroControl::SISTEMAS[$modulo])) {
+            try {
+                $s = \App\Support\CentroControl::todo()['sistemas'][$modulo] ?? [];
+                $servidor = ['ok' => (bool) ($s['ok'] ?? false), 'error' => $s['error'] ?? null, 'grupos' => $s['errores']['grupos'] ?? [],
+                    'correos' => $s['envios']['correo'] ?? [], 'nombre' => $s['nombre'] ?? $modulo];
+            } catch (\Throwable $e) {
+                $servidor = ['ok' => false, 'error' => mb_substr($e->getMessage(), 0, 200), 'grupos' => [], 'correos' => [], 'nombre' => $modulo];
+            }
+        }
+
         return view('admin.fallas', [
+            'servidor' => $servidor,
             'errores' => $errores->map(fn ($e) => ['e' => $e, 'x' => \App\Support\ExplicarFalla::de($e)]),
             'escritas' => $escritas,
             'verResueltas' => $verResueltas,

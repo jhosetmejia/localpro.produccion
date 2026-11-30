@@ -41,7 +41,18 @@
 
     @php
         // Texto con todas las fallas que se ven (para pegárselo a Claude y que las arregle)
-        $textoTodo = "FALLAS DE LOCALPRO (" . now()->format('Y-m-d H:i') . ") · " . $errores->count() . " fallas\n";
+        $servidor = $servidor ?? null;
+        $nServ = $servidor ? count($servidor['grupos']) + count($servidor['correos']) : 0;
+        $textoTodo = "FALLAS DE " . ($servidor ? mb_strtoupper($servidor['nombre']) : 'LOCALPRO') . " (" . now()->format('Y-m-d H:i') . ") · " . $errores->count() . " del navegador" . ($servidor ? " · {$nServ} del servidor" : '') . "\n";
+        if ($servidor) {
+            foreach ($servidor['grupos'] as $g) {
+                $textoTodo .= "\n==================== " . ($g['id'] ?? 'S') . " (servidor) ====================\n"
+                    . "Mensaje: " . ($g['mensaje'] ?? '') . "\nArchivo: " . (($g['archivo'] ?? '') ?: '—') . "\nVeces (24 h): " . ($g['veces'] ?? 1) . " · Última: " . ($g['ultima'] ?? '') . "\n";
+            }
+            foreach ($servidor['correos'] as $c) {
+                $textoTodo .= "\n==================== Correo que falló ====================\n" . ($c['titulo'] ?? '') . "\nError: " . ($c['detalle'] ?? '') . "\nCuándo: " . ($c['ultimo'] ?? '') . "\n";
+            }
+        }
         foreach ($errores as $f) {
             $e = $f['e']; $x = $f['x'];
             $pila = implode("\n", array_slice(array_filter(array_map('trim', explode("\n", (string) $e->pila))), 0, 8));
@@ -57,7 +68,7 @@
         }
     @endphp
     <div class="d-flex gap-2 flex-wrap align-items-center mb-2">
-        <button type="button" class="btn btn-dark fw-bold" id="faCopiar" {{ $errores->count() ? '' : 'disabled' }}><i class="fa-solid fa-copy me-1"></i>Copiar todo ({{ $errores->count() }})</button>
+        <button type="button" class="btn btn-dark fw-bold" id="faCopiar" {{ ($errores->count() + $nServ) ? '' : 'disabled' }}><i class="fa-solid fa-copy me-1"></i>Copiar todo ({{ $errores->count() + $nServ }})</button>
         <span class="text-muted fw-semibold small">Copia las fallas de esta lista con su detalle técnico, listas para pegárselas a Claude.</span>
     </div>
     <textarea id="faTexto" hidden>{{ $textoTodo }}</textarea>
@@ -69,6 +80,29 @@
         @endforeach
         <a href="{{ route('admin.fallas', array_filter(['modulo' => $modulo, 'resueltas' => $verResueltas ? null : '1'])) }}">{{ $verResueltas ? 'Ocultar resueltas' : 'Ver también resueltas' }}</a>
     </div>
+
+    @if ($servidor)
+    <div class="mb-3">
+        <h3 class="mb-2"><i class="fa-solid fa-server me-1"></i>Errores del servidor de {{ $servidor['nombre'] }} (últimas 24 h)</h3>
+        @if (! $servidor['ok'])
+            <div class="alert alert-warning py-2 small mb-2">No se pudo leer el servidor: {{ $servidor['error'] }}</div>
+        @endif
+        @forelse ($servidor['grupos'] as $g)
+            <div class="border rounded-3 p-2 mb-2 small">
+                <div class="fw-bold">{{ $g['mensaje'] ?? '' }}</div>
+                <div class="text-muted">{{ $g['id'] ?? '' }} · {{ ($g['archivo'] ?? '') ?: 'sin archivo' }} · {{ $g['veces'] ?? 1 }} vez/veces · última {{ $g['ultima'] ?? '' }}</div>
+            </div>
+        @empty
+            @if ($servidor['ok'])<p class="text-muted small mb-2">Sin errores del servidor en las últimas 24 horas.</p>@endif
+        @endforelse
+        @foreach ($servidor['correos'] as $c)
+            <div class="border border-danger-subtle rounded-3 p-2 mb-2 small">
+                <div class="fw-bold">✉️ {{ $c['titulo'] ?? '' }}</div>
+                <div class="text-muted">{{ $c['detalle'] ?? '' }} · {{ $c['ultimo'] ?? '' }}</div>
+            </div>
+        @endforeach
+    </div>
+    @endif
 
     @forelse ($errores as $f)
     @php $e = $f['e']; $x = $f['x']; @endphp
