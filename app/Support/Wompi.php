@@ -120,7 +120,15 @@ class Wompi
             ->latest('id')->limit($max)->get()
             ->each(function ($pago) use (&$n) {
                 if ($tx = self::porReferencia($pago->referencia)) {
-                    $n += self::procesar($tx)?->estado === 'aprobado' ? 1 : 0;
+                    $ok = self::procesar($tx)?->estado === 'aprobado';
+                    $n += $ok ? 1 : 0;
+                    if ($ok) {
+                        // Ni el regreso del cliente ni el aviso de Wompi (webhook) lo activaron: queda en Fallas para revisarlo
+                        FallaPago::registrar('Pago aprobado en Wompi que no se había activado: el cliente no volvió a LocalPro después de pagar y el aviso de Wompi (webhook) no llegó. Se activó al revisar con Wompi.', $pago->fresh(), [
+                            'aprobado_en_wompi' => isset($tx['finalized_at']) ? \Carbon\Carbon::parse($tx['finalized_at'])->timezone(config('app.timezone'))->format('d/m/Y H:i') : null,
+                            'activado' => now()->format('d/m/Y H:i'),
+                        ]);
+                    }
                 }
             });
         return $n;
@@ -200,6 +208,10 @@ class Wompi
             if ($estado === 'APPROVED' && !$montoOk) {
                 Log::warning('Wompi: monto no coincide', ['ref' => $ref, 'tx' => $tx['id'] ?? null]);
                 $pago->update(['estado' => 'rechazado', 'nota' => 'Monto no coincide con el plan']);
+                FallaPago::registrar('Pago aprobado en Wompi pero NO se activó el plan: el valor cobrado no coincide con el del plan. Revisar y activarlo a mano.', $pago, [
+                    'cobrado' => Moneda::formato(((int) ($tx['amount_in_cents'] ?? 0)) / 100, (string) ($tx['currency'] ?? 'COP')),
+                    'esperado' => Moneda::formato(self::pesos($pago), 'COP'),
+                ]);
             } elseif ($estado === 'APPROVED') {
                 $pago->update(['nota' => mb_substr(trim(($pago->nota ? $pago->nota . ' · ' : '') . 'Wompi ' . ($tx['payment_method_type'] ?? '') . ' ' . ($tx['id'] ?? '')), 0, 250)]);
                 $pago->aprobar();
