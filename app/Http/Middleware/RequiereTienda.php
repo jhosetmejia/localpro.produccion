@@ -33,11 +33,15 @@ class RequiereTienda
             return redirect()->route('login')->withErrors('La tienda ' . $tienda->nombre . ' está suspendida. Comuníquese con LocalPro.');
         }
 
-        // Prueba o plan vencido: pantalla "Pague su plan" (solo puede ver eso y "Mi plan" para pagar)
-        if ($tienda->plan_vencido && !$user->es_superadmin && !$request->routeIs('plan.*')) {
-            return $request->expectsJson()
-                ? response()->json(['message' => 'Su plan venció. Active su plan para seguir usando LocalProo.'], 402)
-                : redirect()->route('plan.vencido');
+        // Prueba o plan vencido (2026-11-30, Jhoset): ve su panel y todas las funciones, pero bloqueadas (sin poder dar clic
+        // ni guardar nada) con la franja roja de pagar. Solo puede navegar para ver, pagar ("Mi plan") y salir.
+        if ($tienda->plan_vencido && !$user->es_superadmin && !$request->routeIs('plan.*', 'logout', 'beneficios.*')) {
+            if ($request->expectsJson() || !$request->isMethod('GET')) {
+                return $request->expectsJson()
+                    ? response()->json(['message' => 'Su plan venció el ' . $tienda->plan_vence->format('d/m/Y') . '. Pague su plan para seguir usando LocalProo.'], 402)
+                    : redirect()->route('plan.vencido');
+            }
+            view()->share('lpPlanBloqueado', true);
         }
 
         // Mientras no termine los pasos de configuración, el dueño sigue en el asistente

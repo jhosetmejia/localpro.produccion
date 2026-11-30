@@ -39,9 +39,7 @@ class homeController extends Controller
             return redirect()->route('login')->withErrors('La tienda está suspendida. Comuníquese con LocalPro.');
         }
 
-        if ($tienda->plan_vencido && !Auth::user()->es_superadmin) {
-            return redirect()->route('plan.index');
-        }
+        // Plan vencido: ve su panel bloqueado con la franja roja de pagar (RequiereTienda / layouts.app)
 
         // Creador de contenido: su inicio es Mis redes (publicar y programar sus videos)
         if ($tienda->tipo_negocio === 'creador') {

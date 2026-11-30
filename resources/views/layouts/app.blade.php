@@ -39,17 +39,50 @@
             </div>
             @endif
             @include('layouts.partials.donde-estoy')
-            @php $tPlan = \App\Support\TiendaActual::tienda(); @endphp
-            @if ($tPlan && $tPlan->plan_vence && $tPlan->dias_para_vencer !== null && $tPlan->dias_para_vencer <= 15 && $tPlan->dias_para_vencer >= 0 && !request()->routeIs('plan.*') && !request()->routeIs('panel') && auth()->user()?->can('editar-negocio'))
-            @php $urg = $tPlan->dias_para_vencer <= 7; $grat = !$tPlan->plan || (float) $tPlan->plan->precio <= 0; @endphp
-            <div style="background:{{ $urg ? '#2a0f1c' : '#0f1411' }};color:#fff;padding:.6rem 1.2rem;font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
-                <span><i class="fa-solid fa-hourglass-half me-1" style="color:{{ $urg ? '#ff5c9a' : '#2fd15a' }}"></i> {{ $tPlan->dias_para_vencer === 0 ? '¡Hoy es el último día de su ' . ($grat ? 'prueba gratis' : 'plan') . '!' : 'Le quedan ' . $tPlan->dias_para_vencer . ' ' . ($tPlan->dias_para_vencer === 1 ? 'día' : 'días') . ' de su ' . ($grat ? 'prueba gratis' : 'plan') . '.' }} <span style="color:#c9d3cc;font-weight:600">Pague antes del {{ $tPlan->plan_vence->format('d/m/Y') }} para no perder el acceso @if (\Illuminate\Support\Facades\Route::has('beneficios.index')) o <a href="{{ route('beneficios.index') }}#localpro-gratis" style="color:#a6f34a;font-weight:800">gane meses gratis invitando emprendedores</a>@endif.</span></span>
-                <a href="{{ route('plan.index') }}" class="btn btn-sm py-1 fw-bold" style="background:{{ $urg ? '#ff5c9a' : '#2fd15a' }};color:{{ $urg ? '#fff' : '#0b0d0c' }};border-radius:99px">Pagar ahora</a>
+            @php $tPlan = \App\Support\TiendaActual::tienda(); $lpBloq = ($lpPlanBloqueado ?? false) && !auth()->user()->es_superadmin; @endphp
+            {{-- 2026-11-30 (Jhoset): franja roja de pagar con la fecha límite; al vencer, el panel se ve pero bloqueado hasta que pague --}}
+            @if ($lpBloq)
+            <div class="lp-franja-pago">
+                <span><i class="fa-solid fa-lock me-1"></i> Su {{ !$tPlan->plan || (float) $tPlan->plan->precio <= 0 ? 'prueba gratis' : 'plan' }} venció el {{ $tPlan->plan_vence->format('d/m/Y') }}. <span class="sub">Pague para volver a usar LocalProo: su información sigue guardada.</span></span>
+                <a href="{{ route('plan.vencido') }}" class="lp-franja-btn">Pagar ahora</a>
+            </div>
+            @elseif ($tPlan && $tPlan->plan_vence && $tPlan->dias_para_vencer !== null && $tPlan->dias_para_vencer <= 15 && $tPlan->dias_para_vencer >= 0 && !request()->routeIs('plan.*') && auth()->user()?->can('editar-negocio'))
+            @php $grat = !$tPlan->plan || (float) $tPlan->plan->precio <= 0; @endphp
+            <div class="lp-franja-pago">
+                <span><i class="fa-solid fa-triangle-exclamation me-1"></i> {{ $tPlan->dias_para_vencer === 0 ? '¡Hoy es el último día de su ' . ($grat ? 'prueba gratis' : 'plan') . '!' : 'Le quedan ' . $tPlan->dias_para_vencer . ' ' . ($tPlan->dias_para_vencer === 1 ? 'día' : 'días') . ' de su ' . ($grat ? 'prueba gratis' : 'plan') . '.' }} <b>Fecha límite de pago: {{ $tPlan->plan_vence->format('d/m/Y') }}.</b> <span class="sub">Si no paga, desde el {{ $tPlan->plan_vence->copy()->addDay()->format('d/m/Y') }} no podrá usar LocalProo.</span></span>
+                <a href="{{ route('plan.index') }}" class="lp-franja-btn">Pagar ahora</a>
             </div>
             @endif
+            <style>
+            .lp-franja-pago{position:sticky;top:56px;z-index:1030;background:#d62839;color:#fff;padding:.65rem 1.2rem;font-weight:700;font-size:.92rem;display:flex;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap;align-items:center;box-shadow:0 6px 18px -8px rgba(214,40,57,.7)}
+            .lp-franja-pago .sub{font-weight:600;opacity:.92}
+            .lp-franja-btn{background:#fff;color:#d62839;font-weight:900;border-radius:99px;padding:.35rem 1.1rem;text-decoration:none;white-space:nowrap}
+            .lp-franja-btn:hover{color:#a3121f}
+            .lp-bloq-main{position:relative}
+            .lp-bloq-main>.lp-bloq-cont{pointer-events:none;user-select:none;filter:grayscale(.55);opacity:.6}
+            .lp-bloq-velo{position:absolute;inset:0;z-index:20;cursor:not-allowed}
+            .lp-bloq-aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:1060;background:#0b0d0c;color:#fff;border-radius:18px;padding:.8rem 1rem .8rem 1.2rem;display:none;align-items:center;gap:.8rem;box-shadow:0 18px 40px rgba(0,0,0,.35);font-weight:600;max-width:calc(100vw - 24px)}
+            .lp-bloq-aviso.on{display:flex}
+            </style>
+            @if ($lpBloq)
+            <main class="lp-bloq-main">
+                <div class="lp-bloq-cont" aria-hidden="true" inert>@yield('content')</div>
+                <div class="lp-bloq-velo" title="Pague su plan para usar esta función"></div>
+            </main>
+            <div class="lp-bloq-aviso" id="lp-bloq-aviso"><span>🔒 Esta función está bloqueada hasta que pague su plan.</span><a href="{{ route('plan.vencido') }}" class="lp-franja-btn" style="background:#d62839;color:#fff">Pagar</a></div>
+            <script>
+            (function () {
+                var av = document.getElementById('lp-bloq-aviso'), t;
+                document.querySelector('.lp-bloq-velo').addEventListener('click', function () { av.classList.add('on'); clearTimeout(t); t = setTimeout(function () { av.classList.remove('on'); }, 4000); });
+                // Nada de formularios ni teclas dentro del contenido bloqueado
+                document.addEventListener('submit', function (e) { if (e.target.closest('.lp-bloq-cont')) { e.preventDefault(); av.classList.add('on'); } }, true);
+            })();
+            </script>
+            @else
             <main>
                 @yield('content')
             </main>
+            @endif
 
             <x-footer />
 
