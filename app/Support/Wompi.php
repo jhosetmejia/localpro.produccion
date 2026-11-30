@@ -126,6 +126,26 @@ class Wompi
         return $n;
     }
 
+    /**
+     * Si el negocio tiene un pago con Wompi pendiente (de los últimos 3 días), pregunta a Wompi y lo aplica.
+     * Sirve cuando el cliente no volvió a LocalPro después de pagar (p. ej. PSE que se queda en la página de Wompi):
+     * apenas entra a su panel o a Mi plan, el plan queda activo. Máximo una consulta por minuto por negocio.
+     * Devuelve true si aprobó algún pago.
+     */
+    public static function revisarTienda(?\App\Models\Tienda $tienda): bool
+    {
+        if (!$tienda || !self::activo() || !config('services.wompi.private_key')) return false;
+        try {
+            $hay = PagoSuscripcion::where('tienda_id', $tienda->id)->where('metodo', 'wompi')->where('estado', 'pendiente')
+                ->where('created_at', '>=', now()->subDays(3))->exists();
+            if (!$hay || !\Illuminate\Support\Facades\Cache::add('wompi-revisar-t' . $tienda->id, 1, 60)) return false;
+            return self::verificarPendientes($tienda->id, 5) > 0;
+        } catch (\Throwable $e) {
+            report($e);
+            return false;
+        }
+    }
+
     // Pago de PRUEBA (valor bajo): activa el plan como uno real, sin comisiones ni contar como pago anterior
     public static function crearPagoPrueba(\App\Models\Tienda $tienda, \App\Models\Plan $plan, int $monto = 1500, ?int $usuario = null): PagoSuscripcion
     {

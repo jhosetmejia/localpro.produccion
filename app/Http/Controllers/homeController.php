@@ -39,6 +39,12 @@ class homeController extends Controller
             return redirect()->route('login')->withErrors('La tienda está suspendida. Comuníquese con LocalPro.');
         }
 
+        // Pagó con Wompi y no volvió a LocalPro (PSE a veces se queda en la página del banco o de Wompi): se confirma aquí
+        if (\App\Support\Wompi::revisarTienda($tienda)) {
+            $tienda->refresh();
+            session()->flash('success', '¡Pago aprobado! Su plan quedó activo' . ($tienda->plan_vence ? ' hasta el ' . $tienda->plan_vence->format('d/m/Y') : '') . '. Su comprobante de pago está en Mi plan → Facturación y comprobantes.');
+        }
+
         if ($tienda->plan_vencido && !Auth::user()->es_superadmin) {
             return redirect()->route('plan.index');
         }
