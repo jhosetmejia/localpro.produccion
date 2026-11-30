@@ -14,6 +14,13 @@ class wompiController extends Controller
         $evento = $request->all();
         if (!Wompi::eventoValido($evento)) {
             Log::warning('Wompi: firma inválida', ['ip' => $request->ip()]);
+            // Si es de Wompi y la firma no cuadra, el secreto de eventos está mal: los pagos no se activan solos
+            if (data_get($evento, 'data.transaction.reference')) {
+                \App\Support\FallaPago::registrar('Llegó un aviso de Wompi (webhook) con firma inválida: revisar WOMPI_EVENTS_SECRET en el .env. Mientras tanto los pagos solo se activan cuando el cliente vuelve o al revisar con Wompi.', null, [
+                    'referencia' => data_get($evento, 'data.transaction.reference'),
+                    'estado' => data_get($evento, 'data.transaction.status'),
+                ]);
+            }
             return response()->json(['ok' => false], 401);
         }
         if (data_get($evento, 'event') === 'transaction.updated' && is_array($tx = data_get($evento, 'data.transaction'))) {

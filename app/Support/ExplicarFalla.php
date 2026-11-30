@@ -27,6 +27,7 @@ class ExplicarFalla
             Str::contains($m, 'volver de otra app') => ['📱', 'Seguir editando después de salir a otra app'],
             Str::startsWith($m, 'Vista previa') || $fase === 'reproducir' => ['▶️', 'Ver su video en el editor (vista previa)'],
             Str::startsWith($m, 'El editor no arrancó') => ['🚫', 'Abrir el editor de video'],
+            $e->modulo === 'pagos' => ['💳', 'Pagar su plan de LocalPro (Wompi / PSE)'],
             $e->modulo === 'cut' => ['✂️', 'Usar el editor de video LocalProCut'],
             $e->modulo === 'panel' => ['🧾', 'Usar el panel' . self::seccion($pag)],
             default => ['🌐', 'Ver una página de LocalPro' . self::seccion($pag)],
@@ -35,6 +36,7 @@ class ExplicarFalla
         // ¿Qué pasó? (en palabras)
         $l = Str::lower($m);
         $paso = match (true) {
+            $e->modulo === 'pagos' => Str::limit($m, 300),
             Str::contains($l, ['decoding error', 'decoder error', 'decode']) => 'El celular no pudo leer una parte del video (video muy pesado, formato raro o con partes dañadas).',
             Str::contains($l, ['formato no compatible', 'no se puede convertir', 'not supported', 'notsupportederror', 'src not supported']) => 'El celular no reconoce el formato de ese archivo.',
             Str::contains($l, ['memoria', 'out of memory', 'quotaexceeded', 'allocation']) => 'Al celular se le acabó la memoria o el espacio.',
@@ -51,6 +53,11 @@ class ExplicarFalla
         $equipo = self::equipo((string) $e->navegador);
         $det = [];
         if (!empty($d['ext']) || !empty($d['tipo'])) $det['Archivo'] = trim(($d['ext'] ?? '') . ' ' . (($d['tipo'] ?? '?') !== '?' ? '(' . $d['tipo'] . ')' : ''));
+        if ($e->modulo === 'pagos') {
+            foreach (['negocio' => 'Negocio', 'telefono' => 'Teléfono', 'plan' => 'Plan', 'valor' => 'Valor', 'referencia' => 'Referencia', 'medio' => 'Medio', 'creado' => 'Inició el pago', 'aprobado_en_wompi' => 'Aprobado en Wompi', 'activado' => 'Activado en LocalPro', 'cobrado' => 'Cobrado', 'esperado' => 'Esperado', 'estado' => 'Estado'] as $k => $t) {
+                if (!empty($d[$k])) $det[$t] = $d[$k];
+            }
+        }
         if (isset($d['mb'])) $det['Tamaño'] = $d['mb'] . ' MB';
         if (!empty($d['px']) && $d['px'] !== '0x0') $det['Resolución del video'] = $d['px'];
         if (!empty($d['res'])) $det['Exportando en'] = $d['res'] . (isset($d['fps']) ? ' · ' . $d['fps'] . ' fps' : '');
@@ -73,6 +80,7 @@ class ExplicarFalla
     public static function equipo(string $ua): string
     {
         if ($ua === '') return 'Equipo desconocido';
+        if (str_starts_with($ua, 'Servidor')) return $ua;
         $so = match (true) {
             (bool) preg_match('/iPhone OS ([\d_]+)/', $ua, $m) => 'iPhone · iOS ' . str_replace('_', '.', $m[1]),
             (bool) preg_match('/iPad.*OS ([\d_]+)/', $ua, $m) => 'iPad · iOS ' . str_replace('_', '.', $m[1]),
