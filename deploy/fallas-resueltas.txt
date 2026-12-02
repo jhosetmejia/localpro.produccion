@@ -43,3 +43,5 @@ E43 2026-11-25 23:05 LocalProCut vista previa en Firefox: readyState 2 aunque el
 E44 2026-11-25 23:05 PFN /login: "Can't find variable: DarkReader" lo mete la extensión Dark Reader de Brave (iPhone), no es del código — ya no se reporta (lp-opinion.js y servidor filtran extensiones)
 E45 2026-11-30 17:00 NES /modelos/angel-bravo: r["@context"].toLowerCase lo mete una extensión de Safari (Mac) que lee los datos SEO de la página, no es del código — ya no se reporta
 E46 2026-11-30 17:00 NES /modelos/laura-sofia-ordonez-figueroa: mismo error de la extensión de Safari (r["@context"]) — ya no se reporta
+E47 2026-12-02 12:00 ECO campanita: "n is not defined" en el popup de notificación — el wire:poll de 60 s re-armaba el teleport; estado fuera del teleport con wire:ignore (eco 8e99b08)
+E48 2026-12-02 12:00 ECO campanita: "ver is not defined" — mismo arreglo de E47
