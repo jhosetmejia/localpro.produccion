@@ -68,7 +68,7 @@ class adminOpinionesController extends Controller
             try {
                 $s = \App\Support\CentroControl::todo()['sistemas'][$modulo] ?? [];
                 $servidor = ['ok' => (bool) ($s['ok'] ?? false), 'error' => $s['error'] ?? null, 'grupos' => $s['errores']['grupos'] ?? [],
-                    'correos' => $s['envios']['correo'] ?? [], 'nombre' => $s['nombre'] ?? $modulo];
+                    'correos' => self::correosFallidos($s['envios']['correo'] ?? []), 'nombre' => $s['nombre'] ?? $modulo];
             } catch (\Throwable $e) {
                 $servidor = ['ok' => false, 'error' => mb_substr($e->getMessage(), 0, 200), 'grupos' => [], 'correos' => [], 'nombre' => $modulo];
             }
@@ -124,5 +124,26 @@ class adminOpinionesController extends Controller
     {
         $n = ErrorCliente::where('resuelto', true)->where('ultima_vez', '<', now()->subDays(30))->delete();
         return back()->with('success', $n . ' error(es) viejos resueltos borrados.');
+    }
+
+    /**
+     * 2026-12-03: PFN/NES mandan en envios.correo el CUPO de cada proveedor (usados/límite/quedan), no fallas:
+     * antes salían como "Correo que falló" vacíos. Solo cuentan los que traen error o el proveedor que se quedó sin cupo hoy.
+     */
+    private static function correosFallidos(array $lista): array
+    {
+        $out = [];
+        foreach ($lista as $c) {
+            if (! is_array($c)) {
+                continue;
+            }
+            if (! empty($c['detalle']) || ! empty($c['error'])) {
+                $out[] = ['titulo' => $c['titulo'] ?? ($c['proveedor'] ?? 'Correo'), 'detalle' => $c['detalle'] ?? $c['error'], 'ultimo' => $c['ultimo'] ?? ''];
+            } elseif (isset($c['limite'], $c['quedan']) && $c['limite'] !== null && (int) $c['quedan'] <= 0) {
+                $out[] = ['titulo' => 'Proveedor ' . ($c['proveedor'] ?? '') . ' sin cupo hoy', 'detalle' => 'Usó ' . (int) ($c['usados'] ?? 0) . ' de ' . (int) $c['limite'] . ' correos; los siguientes salen por el proveedor de respaldo', 'ultimo' => now()->format('Y-m-d')];
+            }
+        }
+
+        return $out;
     }
 }
