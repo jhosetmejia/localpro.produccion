@@ -21,6 +21,7 @@ class evento360Controller extends Controller
         'hw-lp' => ['Halloween · LocalProo', '/audio/giro360/halloween.mp3'],
         'hw-bach' => ['Tocata de terror (Bach)', '/audio/giro360/tocata-bach.mp3'],
         'electro' => ['Electrónica · LocalProo', '/audio/giro360/electronica.mp3'],
+        'piano-canon' => ['Piano · Canon de Pachelbel', '/audio/giro360/piano-canon.mp3'],
     ];
 
     public function __construct()

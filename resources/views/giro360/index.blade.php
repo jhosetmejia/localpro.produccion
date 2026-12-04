@@ -185,9 +185,13 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     fiesta: [
       { id: 'electro', nombre: 'Electrónica · LocalProo', url: '/audio/giro360/electronica.mp3' }
     ],
+    // 2026-12-04: piano para 15 años, bodas y cumpleaños (Canon de Pachelbel, dominio público, interpretación propia)
+    piano: [
+      { id: 'piano-canon', nombre: 'Piano · Canon de Pachelbel', url: '/audio/giro360/piano-canon.mp3' }
+    ],
     sistema: window.CANCIONES_360 || []
   };
-  var TEMAS = [['sistema', 'LocalProo'], ['halloween', 'Halloween'], ['fiesta', 'Fiesta'], ['mis', 'Mis audios']];
+  var TEMAS = [['sistema', 'LocalProo'], ['halloween', 'Halloween'], ['fiesta', 'Fiesta'], ['piano', 'Piano'], ['mis', 'Mis audios']];
   var temporadaHalloween = new Date() < new Date(2026, 10, 3);
   var DEF_MUSICA = temporadaHalloween ? { tema: 'halloween', id: 'hw-lp' } : { tema: 'fiesta', id: 'electro' };
   // Entró por el QR de un evento: la canción del evento va de primera y queda puesta

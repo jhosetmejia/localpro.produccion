@@ -24,7 +24,8 @@ class giro360Controller extends Controller
                     return response()->view('giro360.index', ['evento360' => [
                         'token' => '', 'nombre' => \Illuminate\Support\Str::limit($nombre, 60, ''), 'negocio' => null,
                         'logos' => [['id' => 'ev0', 'nombre' => $l['nombre'], 'url' => '/storage/' . $l['archivo']]],
-                        'cancion' => null, 'desde' => 0,
+                        // Con piano de una (Canon de Pachelbel): el invitado puede cambiarla si quiere
+                        'cancion' => ['id' => 'piano-canon', 'nombre' => 'Piano · Canon de Pachelbel', 'url' => '/audio/giro360/piano-canon.mp3'], 'desde' => 0,
                     ]])->header('X-Robots-Tag', 'noindex');
                 }
             }
