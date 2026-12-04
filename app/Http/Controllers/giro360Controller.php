@@ -12,8 +12,23 @@ use Illuminate\Support\Facades\DB;
  */
 class giro360Controller extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        // 2026-12-04 (Jhoset): /360?logo=<id> abre el 360 con ese logo general de LocalProo ya puesto y su nombre arriba
+        // (QR rápido para un evento sin crear el alquiler). Solo logos de la lista general.
+        $id = (string) $request->query('logo', '');
+        if (preg_match('/^[a-z0-9]{10}$/', $id)) {
+            foreach (self::leerIndice('giro360/logos.json') as $l) {
+                if (($l['id'] ?? '') === $id) {
+                    $nombre = trim(strip_tags((string) $request->query('nombre', ''))) ?: $l['nombre'];
+                    return response()->view('giro360.index', ['evento360' => [
+                        'token' => '', 'nombre' => \Illuminate\Support\Str::limit($nombre, 60, ''), 'negocio' => null,
+                        'logos' => [['id' => 'ev0', 'nombre' => $l['nombre'], 'url' => '/storage/' . $l['archivo']]],
+                        'cancion' => null, 'desde' => 0,
+                    ]])->header('X-Robots-Tag', 'noindex');
+                }
+            }
+        }
         return view('giro360.index');
     }
 
