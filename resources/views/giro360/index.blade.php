@@ -238,12 +238,15 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     for (var q = 0; q < e.length; q++) { var x = Math.max(0, Math.min(1, (e[q] - lo) / ((hi - lo) || 1))); r[q] = 0.35 * Math.pow(3 / 0.35, Math.pow(x, 1.2)); }
     return r;
   }
+  // 2026-12-04: el video editado dura al menos lo grabado (+15 %) y mínimo 8 s. Antes, con canciones fuertes
+  // (p. ej. el piano) el video iba casi todo rápido y salía de 3 s. La forma rápido/lento la sigue poniendo la canción.
+  var MIN_FINAL = 8;
   function planRitmo(D) {
     var r = ritmo, cum = new Float32Array(r.length + 1), total = 0;
     for (var i = 0; i < r.length; i++) { cum[i] = total; total += r[i] * PASO; }
     cum[r.length] = total;
-    var esc = total < D ? D / total : 1, n = r.length;
-    for (var k = 0; k <= r.length; k++) if (cum[k] * esc >= D) { n = k; break; }
+    var n = Math.min(r.length, Math.max(1, Math.round(Math.max(D * 1.15, MIN_FINAL) / PASO)));
+    var esc = cum[n] > 0 ? D / cum[n] : 1;
     return { r: r, cum: cum, esc: esc, n: n, T: n * PASO };
   }
   // Sin música: rápido y luego lento
