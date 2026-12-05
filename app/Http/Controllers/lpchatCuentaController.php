@@ -334,6 +334,25 @@ class lpchatCuentaController extends Controller
         return response()->json(['ok' => true, 'mensajes' => $mensajes, 'ultimo' => $ultimo, 'leidos' => $leidos, 'grupos' => LpChat::$gruposExport]);
     }
 
+    /**
+     * 2026-12-05 (Jhoset): personas de otro sistema (?de=nes) que NO tienen cuenta unida en {origen} (pfn), para que su
+     * asistente (Mía de PFN) les escriba por LP Chat. Firma = hmac("dest:{de}:{desde}"). De 500 en 500 por id.
+     */
+    public function destinatarios(Request $request, string $origen)
+    {
+        $de = (string) $request->query('de', '');
+        $desde = (int) $request->query('desde', 0);
+        abort_unless(config('lpchat.origenes.'.$origen) && config('lpchat.origenes.'.$de) && $de !== $origen
+            && LpChat::firmaValida($origen, 'dest:'.$de.':'.$desde, $request->query('f')), 403);
+        $filas = \DB::table('lpchat_usuarios as u')
+            ->whereExists(fn ($q) => $q->from('lpchat_vinculos as v')->whereColumn('v.usuario_id', 'u.id')->where('v.origen', $de))
+            ->whereNotExists(fn ($q) => $q->from('lpchat_vinculos as v')->whereColumn('v.usuario_id', 'u.id')->where('v.origen', $origen))
+            ->where('u.id', '>', $desde)->orderBy('u.id')->limit(500)->get(['u.id', 'u.nombre', 'u.email']);
+
+        return response()->json(['ok' => true, 'personas' => $filas->map(fn ($f) => ['lp_id' => (int) $f->id, 'nombre' => (string) $f->nombre, 'email' => $f->email])->all(),
+            'ultimo' => (int) ($filas->max('id') ?? $desde)]);
+    }
+
     /** Cuántos mensajes sin leer tiene alguien de PFN/NES (para su campanita). Firma = hmac(origen_id). */
     public function noLeidos(Request $request, string $origen)
     {

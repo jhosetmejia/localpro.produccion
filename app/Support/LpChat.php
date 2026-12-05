@@ -455,6 +455,10 @@ class LpChat
 
             return $admin;
         }
+        // 2026-12-05 (Jhoset): PFN le escribe (Mía) a alguien de LP Chat que no tiene cuenta allá: viene con su id de aquí.
+        if (! $u && ! empty($p['lp_id'])) {
+            $u = U::find((int) $p['lp_id']);
+        }
         if (! $u && $email) {
             $u = U::where('email', $email)->first();
         }
