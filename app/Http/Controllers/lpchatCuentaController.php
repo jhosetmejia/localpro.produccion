@@ -116,6 +116,8 @@ class lpchatCuentaController extends Controller
         }
         $this->guard()->login($u, true);
         $request->session()->regenerate();
+        // 2026-12-05 (Jhoset): al entrar (o venir desde NES/PFN) siempre como la persona, nunca pegado en "Usar como empresa" de antes (salía como Abril Store).
+        $request->session()->forget('lpchat_empresa');
 
         return redirect()->to($this->destino($request));
     }
@@ -138,6 +140,8 @@ class lpchatCuentaController extends Controller
         $u = U::create(['nombre' => trim($d['nombre']), $id[0] => $id[1], 'password' => Hash::make($d['password'])]);
         $this->guard()->login($u, true);
         $request->session()->regenerate();
+        // 2026-12-05 (Jhoset): al entrar (o venir desde NES/PFN) siempre como la persona, nunca pegado en "Usar como empresa" de antes (salía como Abril Store).
+        $request->session()->forget('lpchat_empresa');
 
         return redirect()->to($this->destino($request));
     }
@@ -173,6 +177,8 @@ class lpchatCuentaController extends Controller
         abort_unless($u, 422, 'Faltan datos de la cuenta.');
         $this->guard()->login($u, true);
         $request->session()->regenerate();
+        // 2026-12-05 (Jhoset): al entrar (o venir desde NES/PFN) siempre como la persona, nunca pegado en "Usar como empresa" de antes (salía como Abril Store).
+        $request->session()->forget('lpchat_empresa');
         $destino = route('lpchat.index');
         if (! empty($p['abrir'])) {
             // Abrir de una el chat con alguien de ese mismo sistema (ej. un peleador que buscó en PFN, o Edgar del equipo de NES).
