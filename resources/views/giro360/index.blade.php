@@ -166,6 +166,8 @@ body.cam{padding:0;overflow:hidden;background:#000}
 window.CANCIONES_360 = {!! json_encode(\App\Http\Controllers\giro360Controller::cancionesJs(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};
 window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};</script>
 @verbatim
+<script src="/js/giro360-mp4.js?v=20261204"></script>
+<script src="/js/fix-webm-duration.js?v=1.0.6"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -430,6 +432,20 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     return null;
   }
   var editado = null, extEditado = 'mp4';
+  // MP4 fragmentado -> MP4 normal con duración (giro360-mp4.js); WebM -> se le escribe la duración (fix-webm-duration)
+  function arreglarArchivo(b, ms) {
+    return new Promise(function (ok) {
+      var listo = false, fin = function (x) { if (!listo) { listo = true; ok(x && x.size ? x : b); } };
+      setTimeout(function () { fin(b); }, 8000);
+      try {
+        if (/mp4/.test(b.type) && window.giro360Mp4 && b.arrayBuffer) {
+          b.arrayBuffer().then(function (ab) { var o = window.giro360Mp4.arreglar(ab); fin(o ? new Blob([o], { type: 'video/mp4' }) : b); }).catch(function () { fin(b); });
+        } else if (/webm/.test(b.type) && window.ysFixWebmDuration) {
+          window.ysFixWebmDuration(b, Math.round(ms), { logger: false }).then(fin, function () { fin(b); });
+        } else fin(b);
+      } catch (e) { fin(b); }
+    });
+  }
   function duracionDe(v) {
     // Los videos grabados en el navegador a veces no traen la duración: se busca al final
     return new Promise(function (ok) {
@@ -466,7 +482,13 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
         try { rec = new MediaRecorder(out, { mimeType: mime, videoBitsPerSecond: 10000000 }); } catch (e) { ver('listo'); return; }
         extEditado = mime.indexOf('mp4') > -1 ? 'mp4' : 'webm';
         rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
-        rec.onstop = function () { try { fuente && fuente.stop(); } catch (e) {} editado = new Blob(partes, { type: mime.split(';')[0] }); mostrarFinal(); };
+        // 2026-12-04: el archivo del navegador no trae la duración (la galería y WhatsApp lo ven de 1 s): se arregla aquí mismo
+        var tRec = 0;
+        rec.onstop = function () {
+          try { fuente && fuente.stop(); } catch (e) {}
+          var crudoEd = new Blob(partes, { type: mime.split(';')[0] }), ms = tRec ? performance.now() - tRec : durFinal * 1000;
+          arreglarArchivo(crudoEd, ms).then(function (b) { editado = b; mostrarFinal(); });
+        };
         var fin = false, rateAnt = 0, tIni = 0, logo = logoImg;
         function dibujar() {
           ctx.drawImage(v, 0, 0, W, H);
@@ -490,7 +512,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
           requestAnimationFrame(cuadro);
         }
         v.onended = function () { if (fin) return; fin = true; dibujar(); $('prog').style.width = '100%'; setTimeout(function () { try { rec.stop(); } catch (e) {} }, 250); };
-        v.currentTime = 0; dibujar(); rec.start(250);
+        v.currentTime = 0; dibujar(); rec.start(250); tRec = performance.now();
         v.playbackRate = Math.max(0.25, Math.min(4, plan ? plan.r[0] * plan.esc : (conEdicion ? velClasico(0) : 1)));
         v.play().then(function () {
           tIni = performance.now();
