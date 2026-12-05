@@ -229,6 +229,8 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
 
   // ===== Efecto: lo pone la canción (el video va rápido donde la música es fuerte y lento donde es suave) =====
   var PASO = 0.05;
+  // 2026-12-04 (Jhoset): la parte rápida iba muy rápida (3x): ahora máximo 2x. La lenta queda igual (0,35x).
+  var RAPIDO = 2, TOPE = 2.6;
   function analizarRitmo(buf) {
     var sr = buf.sampleRate, fin = Math.min(buf.length, Math.floor(90 * sr)), hop = Math.floor(PASO * sr), chs = [], e = [];
     for (var c = 0; c < Math.min(2, buf.numberOfChannels); c++) chs.push(buf.getChannelData(c));
@@ -237,7 +239,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     function suav(a, k) { var o = []; for (var i = 0; i < a.length; i++) { var s = 0, n = 0; for (var j = Math.max(0, i - k); j <= Math.min(a.length - 1, i + k); j++) { s += a[j]; n++; } o.push(s / n); } return o; }
     e = suav(suav(e, 5), 5);
     var ord = e.slice().sort(function (a, b) { return a - b; }), lo = ord[Math.floor(ord.length * .15)], hi = ord[Math.floor(ord.length * .92)], r = new Float32Array(e.length);
-    for (var q = 0; q < e.length; q++) { var x = Math.max(0, Math.min(1, (e[q] - lo) / ((hi - lo) || 1))); r[q] = 0.35 * Math.pow(3 / 0.35, Math.pow(x, 1.2)); }
+    for (var q = 0; q < e.length; q++) { var x = Math.max(0, Math.min(1, (e[q] - lo) / ((hi - lo) || 1))); r[q] = 0.35 * Math.pow(RAPIDO / 0.35, Math.pow(x, 1.2)); }
     return r;
   }
   // 2026-12-04: el video editado dura al menos lo grabado (+15 %) y mínimo 8 s. Antes, con canciones fuertes
@@ -252,7 +254,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     return { r: r, cum: cum, esc: esc, n: n, T: n * PASO };
   }
   // Sin música: rápido y luego lento
-  var CLASICO = [[0, 1.2], [0.12, 3], [0.48, 3], [0.62, 0.35], [0.94, 0.35], [1, 0.6]];
+  var CLASICO = [[0, 1.1], [0.12, 2], [0.48, 2], [0.62, 0.35], [0.94, 0.35], [1, 0.6]];
   function velClasico(x) { var p = CLASICO; for (var i = 1; i < p.length; i++) if (x <= p[i][0]) { var a = p[i - 1], b = p[i], t = (x - a[0]) / (b[0] - a[0]); t = (1 - Math.cos(Math.PI * t)) / 2; return a[1] + (b[1] - a[1]) * t; } return p[p.length - 1][1]; }
   function factorClasico() { var s = 0; for (var i = 0; i < 400; i++) s += 1 / velClasico((i + .5) / 400); return s / 400; }
 
@@ -503,17 +505,17 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
           var x = dur ? v.currentTime / dur : 0, r;
           if (plan) {
             var tau = (performance.now() - tIni) / 1000, i = Math.min(plan.r.length - 1, Math.floor(tau / PASO));
-            var esperado = Math.min(dur, plan.cum[i] * plan.esc), corr = Math.max(0.6, Math.min(1.6, 1 + (esperado - v.currentTime) * 1.2));
+            var esperado = Math.min(dur, plan.cum[i] * plan.esc), corr = Math.max(0.7, Math.min(1.3, 1 + (esperado - v.currentTime) * 1.2));
             r = plan.r[i] * plan.esc * corr;
           } else r = conEdicion ? velClasico(x) : 1;
-          r = Math.max(0.25, Math.min(4, r));
+          r = Math.max(0.25, Math.min(TOPE, r));
           if (Math.abs(r - rateAnt) > 0.02) { try { v.playbackRate = r; rateAnt = r; } catch (e) {} }
           dibujar(); $('prog').style.width = Math.min(100, x * 100).toFixed(1) + '%';
           requestAnimationFrame(cuadro);
         }
         v.onended = function () { if (fin) return; fin = true; dibujar(); $('prog').style.width = '100%'; setTimeout(function () { try { rec.stop(); } catch (e) {} }, 250); };
         v.currentTime = 0; dibujar(); rec.start(250); tRec = performance.now();
-        v.playbackRate = Math.max(0.25, Math.min(4, plan ? plan.r[0] * plan.esc : (conEdicion ? velClasico(0) : 1)));
+        v.playbackRate = Math.max(0.25, Math.min(TOPE, plan ? plan.r[0] * plan.esc : (conEdicion ? velClasico(0) : 1)));
         v.play().then(function () {
           tIni = performance.now();
           if (fuente) {
