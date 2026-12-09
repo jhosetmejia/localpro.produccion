@@ -45,3 +45,7 @@ E45 2026-11-30 17:00 NES /modelos/angel-bravo: r["@context"].toLowerCase lo mete
 E46 2026-11-30 17:00 NES /modelos/laura-sofia-ordonez-figueroa: mismo error de la extensión de Safari (r["@context"]) — ya no se reporta
 E47 2026-12-02 12:00 ECO campanita: "n is not defined" en el popup de notificación — el wire:poll de 60 s re-armaba el teleport; estado fuera del teleport con wire:ignore (eco 8e99b08)
 E48 2026-12-02 12:00 ECO campanita: "ver is not defined" — mismo arreglo de E47
+E49 2026-12-09 11:20 NES: el aviso de pago fallaba por "Session store not set" (arreglado en NES el 2026-12-02); nes:lp-pagos cada 10 min entrega los aprobados que no llegaron
+E50 2026-12-09 11:20 ECO Multimedia: el MutationObserver espera a que exista <body> (arreglado en ECO el 2026-12-04)
+E51 2026-12-09 11:20 Cut: las fotos HEIC del iPhone que Chrome de Android no abre se convierten a JPG en el celular (heic2any)
+E52 2026-12-09 11:20 ECO: si Livewire recibe HTML en vez de JSON, sale el aviso propio para recargar en vez de romper la página

@@ -1586,8 +1586,38 @@ async function abrirImagen(file) {
       } catch (e) { /* siguiente */ }
     }
   }
+  // 2026-12-09 (E51): foto HEIC del iPhone que este navegador no abre (Chrome de Android): se convierte a JPG aquí mismo
+  if (await esHeic(file)) {
+    const jpg = await heicAJpg(file).catch(() => null);
+    if (jpg) return conImg(jpg);
+  }
   // JPG cortado (descarga o envío incompleto de WhatsApp): se le pone el cierre que le falta y se abre lo que alcanzó a llegar
   return conImg(new Blob([file, new Uint8Array([0xFF, 0xD9])], { type: 'image/jpeg' }));
+}
+// 2026-12-09 (E51): HEIC/HEIF (iPhone). Se reconoce por nombre, tipo o por la cabecera "ftyp" del archivo.
+async function esHeic(file) {
+  if (/\.hei[cf]$/i.test(file.name || '') || /hei[cf]/i.test(file.type || '')) return true;
+  const b = new Uint8Array(await file.slice(4, 12).arrayBuffer().catch(() => new ArrayBuffer(0)));
+  const marca = String.fromCharCode(...b);
+  return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(marca);
+}
+let _heic2any = null;
+function cargarHeic2any() {
+  if (window.heic2any) return Promise.resolve(window.heic2any);
+  return _heic2any ??= new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = '/js/cut/vendor/heic/heic2any.min.js';
+    s.onload = () => window.heic2any ? ok(window.heic2any) : mal(new Error('heic2any no cargó'));
+    s.onerror = () => { _heic2any = null; mal(new Error('no se pudo bajar el convertidor HEIC')); };
+    document.head.appendChild(s);
+  });
+}
+async function heicAJpg(file) {
+  cargandoMsg(`Convirtiendo la foto "${file.name || 'HEIC'}" del iPhone a JPG…`);
+  const h = await cargarHeic2any();
+  let r = await h({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+  if (Array.isArray(r)) r = r[0];
+  return r;
 }
 async function convertirCompatible(c, errOriginal) {
   const input = new MB.Input({ source: new MB.BlobSource(c.file), formats: MB.ALL_FORMATS });
