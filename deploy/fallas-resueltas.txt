@@ -23,3 +23,29 @@ E19 2026-11-13 07:22 LocalProCut: imagen pegada en Android — se recarga el vid
 E17 2026-11-13 07:22 LocalProCut: imagen pegada en iPhone (4K HEVC .mov) — el iPhone ahora también usa la copia liviana 720p en la vista previa y se recarga sola si se pega
 E16 2026-11-13 07:22 LocalProCut: video que no arranca en iPhone (4K HEVC) — copia liviana 720p también en iPhone y recarga automática antes de reportar
 E20 2026-11-13 07:22 LocalProCut: "Decoding error" al exportar — el exportado ya se recuperaba solo (lector nuevo / método seguro); solo se reporta si de verdad tuvo que pasar al método seguro
+E29 2026-11-18 16:58 NES: script de Brave en iPhone (__firefox__ / standardSelectors), no es del código — ahora se filtra en lp-opinion.js y en el servidor
+E30 2026-11-18 16:58 NES: script de Brave en iPhone (__firefox__ / standardSelectors), no es del código — ahora se filtra en lp-opinion.js y en el servidor
+E31 2026-11-18 16:58 NES: script de Brave en iPhone (__firefox__ / standardSelectors), no es del código — ahora se filtra en lp-opinion.js y en el servidor
+E32 2026-11-18 16:58 NES: script de Brave en iPhone (__firefox__ / standardSelectors), no es del código — ahora se filtra en lp-opinion.js y en el servidor
+E33 2026-11-18 16:58 NES: script de Brave en iPhone (__firefox__ / standardSelectors), no es del código — ahora se filtra en lp-opinion.js y en el servidor
+E34 2026-11-18 16:58 NES: script de Brave en iPhone (__firefox__ / standardSelectors), no es del código — ahora se filtra en lp-opinion.js y en el servidor
+E35 2026-11-18 16:58 NES: script de Brave en iPhone (__firefox__ / standardSelectors), no es del código — ahora se filtra en lp-opinion.js y en el servidor
+E36 2026-11-18 16:58 NES: script de Brave en iPhone (__firefox__ / standardSelectors), no es del código — ahora se filtra en lp-opinion.js y en el servidor
+E37 2026-11-18 16:58 NES: script de Brave en iPhone (__firefox__ / standardSelectors), no es del código — ahora se filtra en lp-opinion.js y en el servidor
+E28 2026-11-18 16:58 NES: HiBrowser WebViewJavascriptBridge (navegador que se mete en la página) — filtrado también en el servidor
+E2 2026-11-18 16:58 LocalProCut: 'A network error occurred' es caída de internet del usuario, no falla del código — ya no se reporta
+E41 2026-11-23 16:40 LocalProCut: iPhone restauró la página vieja con el cut.js nuevo (#cutCalidad null) — ahora no se cae, recarga sola una vez y /cut va con no-cache
+E40 2026-11-23 16:40 LocalProCut: archivo que no se puede leer ni un byte (en la nube / WhatsApp a medio bajar) — ya se le explica a la persona, no es falla del código y ya no se reporta
+E39 2026-11-23 16:40 PFN registro: recortador de foto con doble toque en Confirmar (activeInput null) — arreglado en pfn-sistema
+E38 2026-11-23 16:40 NES: navigator.share no es función en WebView Honor — ahora se revisa typeof en todas las vistas de nes-sistema
+E42 2026-11-25 23:05 PFN /repeticiones: "Failed to connect to MetaMask" sale de la extensión MetaMask (chrome-extension://), no del código — ya no se reporta
+E43 2026-11-25 23:05 LocalProCut vista previa en Firefox: readyState 2 aunque el video avanzaba hacía creer que estaba pegado — ahora se mira si el tiempo del video avanza
+E44 2026-11-25 23:05 PFN /login: "Can't find variable: DarkReader" lo mete la extensión Dark Reader de Brave (iPhone), no es del código — ya no se reporta (lp-opinion.js y servidor filtran extensiones)
+E45 2026-11-30 17:00 NES /modelos/angel-bravo: r["@context"].toLowerCase lo mete una extensión de Safari (Mac) que lee los datos SEO de la página, no es del código — ya no se reporta
+E46 2026-11-30 17:00 NES /modelos/laura-sofia-ordonez-figueroa: mismo error de la extensión de Safari (r["@context"]) — ya no se reporta
+E47 2026-12-02 12:00 ECO campanita: "n is not defined" en el popup de notificación — el wire:poll de 60 s re-armaba el teleport; estado fuera del teleport con wire:ignore (eco 8e99b08)
+E48 2026-12-02 12:00 ECO campanita: "ver is not defined" — mismo arreglo de E47
+E49 2026-12-09 11:20 NES: el aviso de pago fallaba por "Session store not set" (arreglado en NES el 2026-12-02); nes:lp-pagos cada 10 min entrega los aprobados que no llegaron
+E50 2026-12-09 11:20 ECO Multimedia: el MutationObserver espera a que exista <body> (arreglado en ECO el 2026-12-04)
+E51 2026-12-09 11:20 Cut: las fotos HEIC del iPhone que Chrome de Android no abre se convierten a JPG en el celular (heic2any)
+E52 2026-12-09 11:20 ECO: si Livewire recibe HTML en vez de JSON, sale el aviso propio para recargar en vez de romper la página
