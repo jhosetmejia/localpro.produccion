@@ -353,9 +353,12 @@ class lpchatCuentaController extends Controller
         $filas = \DB::table('lpchat_usuarios as u')
             ->whereExists(fn ($q) => $q->from('lpchat_vinculos as v')->whereColumn('v.usuario_id', 'u.id')->where('v.origen', $de))
             ->whereNotExists(fn ($q) => $q->from('lpchat_vinculos as v')->whereColumn('v.usuario_id', 'u.id')->where('v.origen', $origen))
-            ->where('u.id', '>', $desde)->orderBy('u.id')->limit(500)->get(['u.id', 'u.nombre', 'u.email']);
+            ->where('u.id', '>', $desde)->orderBy('u.id')->limit(500)->get(['u.id', 'u.nombre', 'u.email', 'u.celular', 'u.etiqueta', 'u.sin_limite']);
 
-        return response()->json(['ok' => true, 'personas' => $filas->map(fn ($f) => ['lp_id' => (int) $f->id, 'nombre' => (string) $f->nombre, 'email' => $f->email])->all(),
+        // 2026-12-10 (Jhoset): también celular (para no repetir a quien ya está en PFN), etiqueta y sin_limite (equipo de NES:
+        // coordinadores/organizadores; las marcas patrocinadoras también lo tienen) para que PFN pueda excluir al equipo.
+        return response()->json(['ok' => true, 'personas' => $filas->map(fn ($f) => ['lp_id' => (int) $f->id, 'nombre' => (string) $f->nombre, 'email' => $f->email,
+            'celular' => $f->celular, 'etiqueta' => $f->etiqueta, 'sin_limite' => (bool) $f->sin_limite])->all(),
             'ultimo' => (int) ($filas->max('id') ?? $desde)]);
     }
 
