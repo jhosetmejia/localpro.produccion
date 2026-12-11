@@ -114,7 +114,7 @@
         var h = '';
         Object.keys(SIS).forEach(function (k) {
             var s = datos.sistemas[k] || {}, caido = !s.ok;
-            var f = s.fallas || {}, e = s.errores || {}, r = s.resumen || {}, nf = (e.n24 || 0) + (f.abiertas || 0);
+            var f = s.fallas || {}, e = s.errores || {}, r = s.resumen || {}, ns = e.n != null ? e.n : (e.n24 || 0), nf = ns + (f.abiertas || 0);
             h += '<div class="s' + (caido ? ' caido' : '') + '" style="--c:' + col(k) + '" data-tab="' + k + '">'
                 + '<h3><span>' + esc(SIS[k].nombre) + '</span>' + (caido ? '<span style="color:var(--rojo)">● Con problema</span>' : '<span style="color:var(--ok)">● En línea</span>') + '</h3>'
                 + '<small>' + (s.version ? 'versión ' + esc(s.version) + ' · ' : '') + (s.ms != null ? s.ms + ' ms' : '') + '</small>'
@@ -123,7 +123,7 @@
                 + cuadro(r.registrados && r.registrados.link, num(r.registrados ? r.registrados.n : null) + (r.registrados && r.registrados.activos != null ? ' <span style="font-size:.55em;font-weight:700;color:var(--ok);white-space:nowrap">/ ' + num(r.registrados.activos) + ' activos</span>' : ''), (r.registrados && r.registrados.label) || 'Registrados',
                     r.registrados && r.registrados.hoy ? '<em>+' + num(r.registrados.hoy) + ' hoy</em>' : (r.registrados && r.registrados.sub ? esc(r.registrados.sub) : ''), '', 'c3 reg', tendencia(r.registrados && r.registrados.serie))
                 + cuadro(r.ingresos_anio && r.ingresos_anio.link, plata(r.ingresos_anio ? r.ingresos_anio.n : null), 'Ingresos ' + ((r.ingresos_anio && r.ingresos_anio.anio) || 'del año'), '', '', 'c3')
-                + cuadro(fallasLink(k, f), num(nf), 'Fallas del sistema', num(e.n24 || 0) + ' del servidor · ' + num(f.abiertas || 0) + ' en celulares', nf ? 'var(--rojo)' : 'var(--ok)')
+                + cuadro(fallasLink(k, f), num(nf), 'Fallas del sistema', num(ns) + ' del servidor · ' + num(f.abiertas || 0) + ' en celulares', nf ? 'var(--rojo)' : 'var(--ok)')
                 + cuadro(r.mia && r.mia.link, num(r.mia ? r.mia.n : null), 'Preguntas de Mía sin responder', '', r.mia && r.mia.n ? 'var(--am)' : 'var(--ok)')
                 // 2026-11-25: tercera cajita: lo pendiente por atender en ese sistema (pagos, mensajes, opiniones…); abre su pestaña
                 + (function () { var np = pendientesActivos(s).length; return '<div data-tab="' + k + '"><b style="color:' + (np ? 'var(--am)' : 'var(--ok)') + '">' + num(np) + '</b><span>Pendientes por atender</span><small class="d-block" style="font-size:.7rem">' + (np ? 'ver la lista abajo' : 'todo al día') + '</small></div>'; })()

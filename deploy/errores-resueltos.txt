@@ -19,3 +19,4 @@ S-eco-84f3b1eef9 2026-12-02 12:00 ECO: ya no se piden almacenes a Avaesys para e
 S-eco-47730b553d 2026-12-02 12:00 ECO: Avaesys cURL 28 (no conecta en 10 s) — connectTimeout 20 s y 2 reintentos (eco 24ededf)
 S-eco-342459d9f0 2026-12-02 12:00 ECO: mismo arreglo del timeout de Avaesys en la sincronización por páginas
 S-pfn-fdfd62adbc 2026-12-03 16:55 PFN: Mía 413 de Groq (mensaje muy grande) — solo lo enseñado/peleas que tienen que ver + reintento liviano (pfn 62a1c81); respaldo con otra IA gratis
+S-eco-2ed66f34d4 2026-12-10 18:41 ECO: Emma — constante ROLES_EDITORES privada en MediatecaRecursoDetalle, ahora pública (eco 6e72a44)

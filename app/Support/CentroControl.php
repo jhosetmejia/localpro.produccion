@@ -291,7 +291,9 @@ class CentroControl
     public static function firmaError(string $msg): string
     {
         $m = preg_replace('/\s*\{".*$/s', '', $msg);
+        $m = preg_replace('/^\[?ERR-[A-Z0-9]+\]?\s+/', '', (string) $m); // 2026-12-10: "[ERR-FTCXSW] …" (código distinto en cada vez) = "…"
         $m = preg_replace('/^(ERROR-[A-Z0-9]+\s+)?([\w\\\\]+(Exception|Error):\s*)?/', '', (string) $m); // "ERROR-FI897G RuntimeException: …" = "…"
+        $m = preg_replace('/\s*\(View: [^)]*\)?/', '', (string) $m); // las rutas "(View: …)" vienen cortadas o repetidas: no cuentan
         $m = preg_replace('/[0-9a-f]{16,}/i', '#', (string) $m);
 
         return substr(md5(preg_replace('/\d+/', '#', trim((string) $m))), 0, 10);
@@ -339,6 +341,7 @@ class CentroControl
         usort($g, fn ($a, $b) => strcmp($b['ultima'], $a['ultima']));
         $err['grupos'] = $g;
         $err['n24'] = array_sum(array_column($g, 'veces'));
+        $err['n'] = count($g); // 2026-12-10: la tarjeta cuenta errores distintos, igual que la lista (antes sumaba las veces)
 
         return $err;
     }
