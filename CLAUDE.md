@@ -7,6 +7,7 @@ catálogo/tienda, red comercial de asesores con curso, blog SEO, prospectos por 
 Sitio en vivo: https://localproo.com
 
 ## Cómo trabajar con Jhoset
+- **iPhone y Android, bien de una vez** (2026-12-11, Jhoset): todo lo que se publique tiene que funcionar a la primera en iPhone (Safari/WebKit) y en Android (Chrome). Antes de publicar, prever las diferencias: grabación con MediaRecorder (iPhone solo MP4; en algunos Android el MP4 sale dañado → WebM), dibujar video en canvas (Safari lo da negro si el video no está visible en la página, y el HDR del iPhone también), cámara (linterna, zoom y lentes cambian por celular), compartir/descargar archivos, permisos y datos móviles lentos (imágenes livianas, nada que bloquee la carga). Si algo no se puede en un celular, dejar un plan B que igual le sirva a la persona. No esperar a que la gente lo encuentre en pleno evento (pasó con LocalPro 360 en un matrimonio).
 - Responder SIEMPRE en español, informal, corto y directo.
 - No hacer cosas que le pidan aprobar a cada rato: preferir un solo comando/script.
 - NUNCA dar comandos con placeholders; siempre valores reales completos.
