@@ -20,3 +20,9 @@ S-eco-47730b553d 2026-12-02 12:00 ECO: Avaesys cURL 28 (no conecta en 10 s) — 
 S-eco-342459d9f0 2026-12-02 12:00 ECO: mismo arreglo del timeout de Avaesys en la sincronización por páginas
 S-pfn-fdfd62adbc 2026-12-03 16:55 PFN: Mía 413 de Groq (mensaje muy grande) — solo lo enseñado/peleas que tienen que ver + reintento liviano (pfn 62a1c81); respaldo con otra IA gratis
 S-eco-2ed66f34d4 2026-12-10 18:41 ECO: Emma — constante ROLES_EDITORES privada en MediatecaRecursoDetalle, ahora pública (eco 6e72a44)
+S-pfn-936542de99 2026-12-12 11:25 Mía desde LP Chat (ping/cron) ahora tiene sesión propia (LpChatConexion::requestConSesion)
+S-pfn-2c2c830046 2026-12-12 11:25 Groq sin cupo por el bucle Mía ↔ IA de LocalPro; bucle cortado en los dos lados
+S-pfn-94547c7840 2026-12-12 11:25 Inscripción: textos más largos que la columna se recortan antes de guardar (PfnInscripcion saving)
+S-pfn-a4498ffacf 2026-12-12 11:25 Doble envío del registro con el mismo correo: vuelve al formulario con aviso en vez de error
+S-pfn-6faf2254a9 2026-12-12 11:25 Vista del panel de logística corregida el 11-dic (no se repitió)
+S-pfn-586ee902e9 2026-12-12 11:25 Vista del panel de logística corregida el 11-dic (no se repitió)
