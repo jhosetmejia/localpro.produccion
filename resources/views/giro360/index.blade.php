@@ -350,8 +350,12 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
 
   // ===== 1. Cámara directa =====
   var stream = null, facing = 'environment', grabadora = null, trozos = [], grabando = false, crudo = null, durCrudo = 0, wake = null;
+  // 2026-12-11: en algunos Android la grabación MP4 de la cámara salía dañada (franja verde rayada y parte negra).
+  // En Android se graba en WebM VP8 (estable) y a 1280x720; el iPhone sigue en MP4 (es lo único que tiene).
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function tipoCam() {
-    var l = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    var l = IOS ? ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm']
+               : ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4;codecs=avc1', 'video/mp4'];
     if (!window.MediaRecorder) return null;
     for (var i = 0; i < l.length; i++) if (MediaRecorder.isTypeSupported(l[i])) return l[i];
     return '';
@@ -361,7 +365,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || tipoCam() === null) return sinCamara();
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } } })
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: IOS ? 1920 : 1280 }, height: { ideal: IOS ? 1080 : 720 }, frameRate: { ideal: IOS ? 60 : 30 } } })
       .then(function (s) { stream = s; $('cam').srcObject = s; $('cam').play().catch(function () {}); $('sincam').hidden = true; })
       .catch(function () { sinCamara('No se pudo abrir la cámara aquí. Toque para abrir la cámara del celular.'); });
   }
@@ -380,7 +384,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
   };
   function empezar() {
     var tipo = tipoCam(); trozos = [];
-    try { grabadora = tipo ? new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 12000000 }) : new MediaRecorder(stream); }
+    try { grabadora = tipo ? new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: IOS ? 12000000 : 8000000 }) : new MediaRecorder(stream); }
     catch (e) { return sinCamara('Este celular no deja grabar aquí. Toque para abrir la cámara del celular.'); }
     grabadora.ondataavailable = function (e) { if (e.data && e.data.size) trozos.push(e.data); };
     grabadora.onstop = function () {
@@ -459,8 +463,8 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
       v.onloadedmetadata = null;
       Promise.all([duracionDe(v), Promise.race([Promise.all([pendiente || Promise.resolve(), logoPend || Promise.resolve()]), new Promise(function (ok) { setTimeout(ok, 8000); })])]).then(function (r) {
         var dur = r[0];
-        var W = v.videoWidth, H = v.videoHeight, k = Math.min(1, 1920 / Math.max(W, H));
-        W = Math.round(W * k / 2) * 2; H = Math.round(H * k / 2) * 2; cv.width = W; cv.height = H;
+        var W = v.videoWidth || 720, H = v.videoHeight || 1280, k = Math.min(1, (IOS ? 1920 : 1280) / Math.max(W, H));
+        W = Math.max(16, Math.round(W * k / 16) * 16); H = Math.max(16, Math.round(H * k / 16) * 16); cv.width = W; cv.height = H;
         var ctx = cv.getContext('2d'), out = cv.captureStream(30);
         var plan = (conEdicion && ritmo && musicaBuf) ? planRitmo(dur) : null;
         var durFinal = plan ? plan.T : (conEdicion ? dur * factorClasico() : dur);
