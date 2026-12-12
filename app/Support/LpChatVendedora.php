@@ -31,6 +31,9 @@ class LpChatVendedora
     /** Lo llaman LpChatBots::alEnviar (escribió en LP Chat) y LpChat::importar (escribió desde PFN/NES). */
     public static function alRecibir(int $chatId, U $persona, U $bot): void
     {
+        if (($adm = LpChat::cuentaAdmin()) && $adm->id === $persona->id) {
+            return; // el administrador (reportes de la campaña) no es un cliente
+        }
         Cache::put('lpchat_esc_'.$chatId.'_'.$bot->id, 'LocalPro', now()->addSeconds(25));
         app()->terminating(function () use ($chatId, $persona, $bot) {
             try {
@@ -207,6 +210,8 @@ class LpChatVendedora
         $origenesBot = DB::table('lpchat_vinculos')->where('usuario_id', $bot->id)->pluck('origen')->all();
         $origenes = array_values(array_intersect(['pfn', 'nes'], $origenesBot));
         if (! $origenes) {
+            self::reporte($bot, '⏳ Campaña LocalPro: esperando a que la cuenta de LocalPro quede unida a PFN/NES para empezar a enviar.', 'espera');
+
             return [0, -1];
         }
         $admin = LpChat::cuentaAdmin();
@@ -255,6 +260,33 @@ class LpChatVendedora
             }
         }
 
-        return [$n, max(0, $faltan - $n)];
+        $total = DB::table('lpchat_campana')->where('campana', self::CLAVE)->count();
+        $resto = max(0, $faltan - $n);
+        if ($n || $resto === 0) {
+            self::reporte($bot, ($resto === 0 ? '✅' : '📊').' Campaña LocalPro (PFN '.(in_array('pfn', $origenes, true) ? '✓' : '…').' · NES '.(in_array('nes', $origenes, true) ? '✓' : '…').'): '
+                .number_format($total, 0, ',', '.').' mensajes enviados'.($resto ? ', faltan '.number_format($resto, 0, ',', '.').' (van de a '.$tanda.' cada 5 min, 8 a. m. a 8 p. m.).' : '. ¡Listo!')
+                ."\nLos que respondan los atiende la IA y quedan en Prospectos: ".url('/admin/prospectos'), $resto === 0 ? 'fin:'.$total : 'avance');
+        }
+
+        return [$n, $resto];
+    }
+
+    /** 2026-12-12 (Jhoset): avance de la campaña al LP Chat del administrador (desde @localpro), máximo uno por hora. */
+    private static function reporte(U $bot, string $texto, string $tipo): void
+    {
+        try {
+            $admin = LpChat::cuentaAdmin();
+            if (! $admin || ! Cache::add('lpv_reporte_'.$tipo, 1, str_starts_with($tipo, 'fin') ? now()->addDays(30) : now()->addHour())) {
+                return;
+            }
+            $cid = ($c = LpChat::directo($bot->id, $admin->id)) ? (int) $c->id : LpChat::abrirDirecto($bot, $admin, 'contacto');
+            $id = DB::table('lpchat_mensajes')->insertGetId(['chat_id' => $cid, 'usuario_id' => $bot->id, 'texto' => LpChat::cifrar($texto),
+                'tipo' => null, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('lpchat_chats')->where('id', $cid)->update(['ultimo_id' => $id, 'updated_at' => now()]);
+            DB::table('lpchat_miembros')->where('chat_id', $cid)->where('usuario_id', $bot->id)->update(['leido_id' => $id]);
+            DB::table('lpchat_miembros')->where('chat_id', $cid)->where('usuario_id', $admin->id)->update(['estado' => 'activo', 'seccion' => 'mis']);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }
