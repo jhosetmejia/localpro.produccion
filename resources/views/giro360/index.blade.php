@@ -485,7 +485,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
           var crudoEd = new Blob(partes, { type: mime.split(';')[0] }), ms = tRec ? performance.now() - tRec : durFinal * 1000;
           arreglarArchivo(crudoEd, ms).then(function (b) { editado = b; mostrarFinal(); });
         };
-        var fin = false, rateAnt = 0, tIni = 0, logo = logoImg;
+        var fin = false, rateAnt = 0, tIni = 0, logo = logoImg, tUlt = -1, tQuieto = performance.now();
         function dibujar() {
           ctx.drawImage(v, 0, 0, W, H);
           if (logo) {
@@ -505,6 +505,10 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
           r = Math.max(0.25, Math.min(TOPE, r));
           if (Math.abs(r - rateAnt) > 0.02) { try { v.playbackRate = r; rateAnt = r; } catch (e) {} }
           dibujar(); $('prog').style.width = Math.min(100, x * 100).toFixed(1) + '%';
+          // 2026-12-11: seguro por si el video se queda quieto al final (algunos WebM de Android no avisan que terminaron)
+          var ahora = performance.now();
+          if (v.currentTime !== tUlt) { tUlt = v.currentTime; tQuieto = ahora; }
+          else if (ahora - tQuieto > (x > 0.85 ? 1500 : 5000)) { v.onended(); return; }
           requestAnimationFrame(cuadro);
         }
         v.onended = function () { if (fin) return; fin = true; dibujar(); $('prog').style.width = '100%'; setTimeout(function () { try { rec.stop(); } catch (e) {} }, 250); };
