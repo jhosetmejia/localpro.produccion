@@ -84,7 +84,7 @@ class evento360Controller extends Controller
         foreach ($request->file('logos', []) as $f) {
             if (count($logos) >= self::MAX_LOGOS) break;
             $nom = Str::limit(trim(preg_replace('/[-_]+/', ' ', pathinfo($f->getClientOriginalName(), PATHINFO_FILENAME))) ?: 'Logo', 40, '');
-            $logos[] = ['nombre' => strip_tags($nom), 'archivo' => $f->storeAs($carpeta, 'logo-' . Str::lower(Str::random(8)) . '.' . \App\Support\ArchivoSeguro::ext($f, \App\Support\ArchivoSeguro::IMAGEN, 'png'), 'public')];
+            $logos[] = ['nombre' => strip_tags($nom), 'archivo' => giro360Controller::logoLiviano($f->storeAs($carpeta, 'logo-' . Str::lower(Str::random(8)) . '.' . \App\Support\ArchivoSeguro::ext($f, \App\Support\ArchivoSeguro::IMAGEN, 'png'), 'public'))];
         }
 
         // Canción: una subida para el evento, una de la lista o ninguna

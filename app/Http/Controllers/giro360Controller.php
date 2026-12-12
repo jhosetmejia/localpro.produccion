@@ -168,6 +168,54 @@ class giro360Controller extends Controller
         return null;
     }
 
+    /**
+     * 2026-12-11: los logos llegaban de 2-5 MB y en los eventos (datos malos) no alcanzaban a cargar antes de
+     * producir, así que el video salía sin logo. Se pasan a WebP (con transparencia) de máximo 720 px: ~150-250 KB.
+     * Devuelve la ruta nueva (relativa al disco public) o la misma si no se pudo / no pesaba menos.
+     */
+    public static function logoLiviano(string $archivo, int $max = 720, bool $borrarOriginal = true): string
+    {
+        try {
+            $disco = \Illuminate\Support\Facades\Storage::disk('public');
+            $ruta = $disco->path($archivo);
+            if (!function_exists('imagewebp') || !is_file($ruta)) return $archivo;
+            $info = @getimagesize($ruta);
+            if (!$info || $info[0] * $info[1] > 40_000_000) return $archivo;
+            [$w, $h, $tipo] = $info;
+            $img = match ($tipo) {
+                IMAGETYPE_PNG => @imagecreatefrompng($ruta),
+                IMAGETYPE_JPEG => @imagecreatefromjpeg($ruta),
+                IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($ruta) : false,
+                default => false,
+            };
+            if (!$img) return $archivo;
+            if (!imageistruecolor($img)) imagepalettetotruecolor($img);
+            $k = min(1, $max / max($w, $h));
+            $nw = max(1, (int) round($w * $k));
+            $nh = max(1, (int) round($h * $k));
+            $nueva = imagecreatetruecolor($nw, $nh);
+            imagealphablending($nueva, false);
+            imagesavealpha($nueva, true);
+            imagefill($nueva, 0, 0, imagecolorallocatealpha($nueva, 0, 0, 0, 127));
+            imagecopyresampled($nueva, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+            imagedestroy($img);
+            $nuevoArchivo = preg_replace('/\.[a-z0-9]+$/i', '', $archivo) . '.webp';
+            if ($nuevoArchivo === $archivo) $nuevoArchivo = preg_replace('/\.webp$/', '-l.webp', $archivo);
+            $ok = imagewebp($nueva, $disco->path($nuevoArchivo), 82);
+            imagedestroy($nueva);
+            clearstatcache();
+            if (!$ok || !is_file($disco->path($nuevoArchivo)) || filesize($disco->path($nuevoArchivo)) >= filesize($ruta)) {
+                if ($nuevoArchivo !== $archivo) @unlink($disco->path($nuevoArchivo));
+                return $archivo;
+            }
+            if ($borrarOriginal) $disco->delete($archivo);
+            return $nuevoArchivo;
+        } catch (\Throwable $e) {
+            report($e);
+            return $archivo;
+        }
+    }
+
     // ===== Logos del 360 =====
     /** Logos para elegir: los del negocio (si es un negocio 360) y los de LocalProo. $soloPropios = solo los que esta cuenta puede quitar */
     public static function logosLista(bool $soloPropios = false): array
@@ -202,7 +250,7 @@ class giro360Controller extends Controller
         }
         $id = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(10));
         $ext = \App\Support\ArchivoSeguro::ext($request->file('logo'), \App\Support\ArchivoSeguro::IMAGEN, 'png');
-        $archivo = $request->file('logo')->storeAs($base . '/logos', \Illuminate\Support\Str::slug($d['nombre']) . '-' . $id . '.' . $ext, 'public');
+        $archivo = self::logoLiviano($request->file('logo')->storeAs($base . '/logos', \Illuminate\Support\Str::slug($d['nombre']) . '-' . $id . '.' . $ext, 'public'));
         $lista = self::logosLista(true);
         array_unshift($lista, ['id' => $id, 'nombre' => strip_tags($d['nombre']), 'archivo' => $archivo, 'creado' => now()->toDateTimeString()]);
         \Illuminate\Support\Facades\Storage::disk('public')->put($base . '/logos.json', json_encode($lista, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));

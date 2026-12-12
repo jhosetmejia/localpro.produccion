@@ -11,7 +11,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 @include('giro360._estilos')
 <style>
 /* Flujo del invitado: cámara a pantalla completa → una pantalla → descargar */
@@ -114,20 +114,6 @@ body.cam{padding:0;overflow:hidden;background:#000}
     <div class="hoja-l" id="hoja-l"></div>
     <button class="otro" id="hoja-x" type="button">Cerrar</button>
   </div>
-</div>
-<!-- Registro para el segundo video (el primero es gratis) -->
-<div class="hoja" id="registro" hidden>
-  <form class="hoja-c reg-c" id="reg-form" role="dialog" aria-modal="true" aria-labelledby="reg-t" novalidate>
-    <div class="hoja-t" id="reg-t">¿Grabamos otro? 🎬</div>
-    <p class="note">El primer video fue gratis. Para seguir grabando, déjenos su nombre y celular.</p>
-    <div class="field"><label class="lbl" for="reg-nombre">Nombre</label><input type="text" id="reg-nombre" autocomplete="name" placeholder="Nombre y apellido" maxlength="80"></div>
-    <div class="field"><label class="lbl" for="reg-cel">Celular (WhatsApp)</label><input type="tel" id="reg-cel" inputmode="tel" autocomplete="tel" placeholder="300 123 4567" maxlength="20"></div>
-    <label class="acepta"><input type="checkbox" id="reg-acepta"> <span>Autorizo el tratamiento de mis datos y de la ubicación desde donde me registro, para recibir mi video y ofertas por WhatsApp (Ley 1581 de 2012). <a href="/privacidad" target="_blank" rel="noopener">Política de datos</a></span></label>
-    <div class="ubic" id="reg-ubic">📍 Al continuar, el celular le pedirá permiso de ubicación.</div>
-    <div class="msg" id="reg-msg" hidden></div>
-    <button class="btn big" type="submit" id="reg-ok">Continuar y grabar</button>
-    <button class="otro" id="reg-x" type="button">Ahora no</button>
-  </form>
 </div>
 <!-- Código del operador: del tercer video en adelante (cada video se paga) -->
 <div class="hoja" id="codigo" hidden>
@@ -323,12 +309,16 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
   };
 
   // ===== Logo: sin logo, uno de los logos de LocalProo o uno propio =====
-  var LOGOS = (EV && EV.logos ? EV.logos : []).concat([{ id: 'hw2026', nombre: 'Halloween 2026', url: '/img/giro360/halloween-2026.png' }]).concat(window.LOGOS_360 || []);
-  var logoImg = null, logoNom = '', logoId = null;
+  var LOGOS = (EV && EV.logos ? EV.logos : []).concat(temporadaHalloween ? [{ id: 'hw2026', nombre: 'Halloween 2026', url: '/img/giro360/halloween-2026.png' }] : []).concat(window.LOGOS_360 || []);
+  var logoImg = null, logoNom = '', logoId = null, logoPend = null;
   function ponerLogo(src, nombre, id) {
     logoId = id || null; logoNom = nombre || '';
-    if (!src) { logoImg = null; $('logo-prev').hidden = true; $('t-logo').textContent = 'Sin logo'; return; }
-    var im = new Image(); im.onload = function () { logoImg = im; }; im.src = src;
+    if (!src) { logoImg = null; logoPend = null; $('logo-prev').hidden = true; $('t-logo').textContent = 'Sin logo'; return; }
+    // 2026-12-11: con datos malos el logo no alcanzaba a cargar y el video salía sin logo: producir() lo espera
+    logoImg = null;
+    var im = new Image();
+    logoPend = new Promise(function (ok) { im.onload = function () { if (logoId === (id || null)) logoImg = im; ok(); }; im.onerror = function () { ok(); }; });
+    im.src = src;
     $('logo-prev').src = src; $('logo-prev').hidden = false; $('t-logo').textContent = nombre || 'Mi logo';
   }
   ponerLogo(temporadaHalloween ? LOGOS[0].url : null, temporadaHalloween ? LOGOS[0].nombre : '', temporadaHalloween ? LOGOS[0].id : null);
@@ -467,7 +457,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     v.onerror = function () { ver('listo'); };
     v.onloadedmetadata = function () {
       v.onloadedmetadata = null;
-      Promise.all([duracionDe(v), Promise.race([pendiente || Promise.resolve(), new Promise(function (ok) { setTimeout(ok, 8000); })])]).then(function (r) {
+      Promise.all([duracionDe(v), Promise.race([Promise.all([pendiente || Promise.resolve(), logoPend || Promise.resolve()]), new Promise(function (ok) { setTimeout(ok, 8000); })])]).then(function (r) {
         var dur = r[0];
         var W = v.videoWidth, H = v.videoHeight, k = Math.min(1, 1920 / Math.max(W, H));
         W = Math.round(W * k / 2) * 2; H = Math.round(H * k / 2) * 2; cv.width = W; cv.height = H;
@@ -529,16 +519,14 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     };
   }
 
-  // ===== Registro: el primer video es gratis; para el segundo pide nombre, celular y ubicación =====
-  var URL_CLIENTE = '/360/cliente';
+  // ===== Cobro: sin registro de clientes (2026-12-11, Jhoset lo pidió quitar) =====
   function lsLeer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsPoner(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function videosHechos() { return parseInt(lsLeer('giro360-videos') || '0', 10) || 0; }
-  function registrado() { return lsLeer('giro360-registro') === '1'; }
   function conPase() { return lsLeer('giro360-pase') === '1'; }
-  // Video 1 gratis · video 2 pide datos · video 3 en adelante pide el código del operador (uno por video)
-  // En un evento (QR del evento) el alquiler ya está pago: no se pide el código del operador, solo los datos del invitado
-  function bloqueado() { var n = videosHechos(); return (n >= 1 && !registrado()) || (n >= 2 && !conPase() && !EV); }
+  // Videos 1 y 2 gratis · del 3 en adelante pide el código del operador (uno por video)
+  // En un evento (QR del evento) el alquiler ya está pago: no se pide nada
+  function bloqueado() { return videosHechos() >= 2 && !conPase() && !EV; }
   var luegoRegistro = null;
   function pedirCodigo(seguir) {
     luegoRegistro = seguir;
@@ -562,52 +550,8 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
   };
   function puedeGrabar(seguir) {
     if (!bloqueado()) return seguir();
-    if (registrado()) return pedirCodigo(seguir);
-    luegoRegistro = function () { if (bloqueado()) pedirCodigo(seguir); else seguir(); };
-    $('reg-msg').hidden = true; $('reg-ok').disabled = false; $('registro').hidden = false;
-    setTimeout(function () { $('reg-nombre').focus(); }, 50);
+    pedirCodigo(seguir);
   }
-  function celularOk(t) {
-    t = String(t || '').trim(); var intl = /^(\+|00)/.test(t), n = t.replace(/\D/g, '').replace(/^00/, '');
-    if (!intl && n.length === 10 && n[0] === '3') return true;
-    if (n.length === 12 && n.indexOf('573') === 0) return true;
-    if (n.indexOf('57') === 0) return false;
-    return intl && n.length >= 8 && n.length <= 15;
-  }
-  function ubicacion() {
-    return new Promise(function (ok) {
-      if (!navigator.geolocation) return ok(null);
-      var listo = false, t = setTimeout(function () { if (!listo) { listo = true; ok(null); } }, 12000);
-      navigator.geolocation.getCurrentPosition(
-        function (p) { if (listo) return; listo = true; clearTimeout(t); ok({ latitud: p.coords.latitude, longitud: p.coords.longitude, precision: Math.round(p.coords.accuracy || 0) }); },
-        function () { if (listo) return; listo = true; clearTimeout(t); ok(null); },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
-    });
-  }
-  $('reg-x').onclick = function () { $('registro').hidden = true; luegoRegistro = null; $('cam-ayuda').textContent = 'Para grabar otro video toque el botón y deje sus datos.'; };
-  $('reg-form').onsubmit = function (e) {
-    e.preventDefault();
-    var n = $('reg-nombre').value.trim(), c = $('reg-cel').value.trim(), m = $('reg-msg');
-    function error(t, el) { m.className = 'msg err'; m.textContent = t; m.hidden = false; if (el) el.focus(); }
-    if (n.length < 2) return error('Escriba su nombre.', $('reg-nombre'));
-    if (!celularOk(c)) return error('Revise el celular: 10 números que empiecen por 3 (ej: 300 123 4567). Si es de otro país, póngalo con + y el indicativo.', $('reg-cel'));
-    if (!$('reg-acepta').checked) return error('Para seguir debe aceptar el tratamiento de datos.', $('reg-acepta'));
-    $('reg-ok').disabled = true; m.className = 'msg'; m.textContent = '📍 Buscando su ubicación… (toque Permitir)'; m.hidden = false;
-    ubicacion().then(function (u) {
-      m.textContent = 'Guardando…';
-      var fd = new FormData(); fd.append('nombre', n.slice(0, 80)); fd.append('whatsapp', c.slice(0, 25)); fd.append('efecto', 'invitado'); fd.append('acepta', '1'); if (EV) fd.append('evento_token', EV.token);
-      if (u) { fd.append('latitud', u.latitud); fd.append('longitud', u.longitud); fd.append('precision', u.precision); }
-      return fetch(URL_CLIENTE, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 422) { var er = new Error(j.message || 'Revise los datos.'); er.v = 1; throw er; } if (!r.ok) throw new Error('red'); return j; }); });
-    }).then(function () {
-      lsPoner('giro360-registro', '1'); $('registro').hidden = true;
-      var s = luegoRegistro; luegoRegistro = null; if (s) s();
-    }).catch(function (er) {
-      $('reg-ok').disabled = false;
-      if (er && er.v) return error(er.message);
-      error('No hay señal para guardar. Revise el internet e intente otra vez.');
-    });
-  };
 
   // ===== 4. Descargar =====
   var esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -623,7 +567,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
   };
   $('otro').onclick = function () { puedeGrabar(function () { $('vid-final').pause(); editado = null; crudo = null; ver('cam'); abrirCamara(); }); };
 
-  // Si este celular ya gastó el gratis, no abre nada hasta poner datos / código
+  // Si este celular ya gastó los gratis, no abre nada hasta poner el código
   puedeGrabar(abrirCamara);
 })();
 </script>
