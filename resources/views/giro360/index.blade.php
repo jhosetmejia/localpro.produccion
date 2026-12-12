@@ -25,6 +25,12 @@ body.cam{padding:0;overflow:hidden;background:#000}
 .cam-top .brand i{width:28px;height:28px;font-size:.62rem}
 .redondo{appearance:none;border:0;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;cursor:pointer}
 .redondo svg{width:24px;height:24px}
+.cam-tools{position:absolute;z-index:2;right:max(14px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 84px);display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.redondo.on{background:#ffd60a;color:#111}
+.redondo .tx{font:800 .85rem var(--body)}
+.zooms{display:flex;gap:6px;background:rgba(0,0,0,.45);border-radius:99px;padding:5px}
+.zooms button{appearance:none;border:0;min-width:40px;height:36px;border-radius:99px;background:transparent;color:#fff;font:800 .85rem var(--body);cursor:pointer;padding:0 8px}
+.zooms button.on{background:#fff;color:#111}
 .cam-abajo{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 16px calc(env(safe-area-inset-bottom,0px) + 26px);background:linear-gradient(transparent,rgba(0,0,0,.65))}
 .cam-abajo p{margin:0;color:#fff;font-weight:600;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6);max-width:30ch}
 .rec{appearance:none;width:86px;height:86px;border-radius:50%;border:5px solid #fff;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
@@ -73,6 +79,12 @@ body.cam{padding:0;overflow:hidden;background:#000}
   <div class="cam-top">
     <div class="brand"><i>360</i>{{ !empty($evento360) ? \Illuminate\Support\Str::limit($evento360['nombre'], 28) : 'Giro 360' }}</div>
     <button class="redondo" id="voltear" type="button" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2"/><path d="M14 9.8l.3 1.8-1.8.2M10 16.2l-.3-1.8 1.8-.2"/></svg></button>
+  </div>
+  <!-- 2026-12-11: linterna, lente (gran angular) y zoom. Solo salen si el celular lo permite -->
+  <div class="cam-tools">
+    <button class="redondo" id="linterna" type="button" aria-label="Linterna" hidden><span aria-hidden="true">🔦</span></button>
+    <button class="redondo" id="lente" type="button" aria-label="Cambiar de lente (gran angular)" hidden><span class="tx" id="lente-t">L1</span></button>
+    <div class="zooms" id="zooms" hidden></div>
   </div>
   <div class="cuenta" id="cuenta" hidden></div>
   <div class="cam-abajo">
@@ -361,15 +373,76 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     return '';
   }
   function sinCamara(txt) { $('sincam').hidden = false; if (txt) $('sincam-txt').textContent = txt; }
+  // ===== Linterna, lentes (gran angular) y zoom =====
+  var traseras = [], lenteI = -1, linternaOn = false, zoomVal = null;
+  function pista() { return stream ? stream.getVideoTracks()[0] : null; }
+  function caps() { try { var t = pista(); return t && t.getCapabilities ? t.getCapabilities() : {}; } catch (e) { return {}; } }
+  function listarTraseras() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return Promise.resolve();
+    return navigator.mediaDevices.enumerateDevices().then(function (ds) {
+      var v = ds.filter(function (d) { return d.kind === 'videoinput'; });
+      var tr = v.filter(function (d) { return !/front|frontal|user|delantera|facetime/i.test(d.label || ''); });
+      traseras = tr.length ? tr : v;
+    }).catch(function () {});
+  }
+  function herramientas() {
+    var c = caps(), t = pista();
+    // Linterna
+    var hayLinterna = facing === 'environment' && !!c.torch;
+    $('linterna').hidden = !hayLinterna;
+    if (hayLinterna && linternaOn) { try { t.applyConstraints({ advanced: [{ torch: true }] }).catch(function () {}); } catch (e) {} }
+    $('linterna').classList.toggle('on', hayLinterna && linternaOn);
+    // Lentes traseros (en muchos Android el gran angular es otro lente)
+    $('lente').hidden = !(facing === 'environment' && traseras.length > 1);
+    $('lente-t').textContent = 'L' + (Math.max(0, lenteI) + 1);
+    // Zoom
+    var z = $('zooms'); z.innerHTML = '';
+    if (c.zoom && c.zoom.max > c.zoom.min) {
+      var mn = c.zoom.min, mx = c.zoom.max, ops = [];
+      [0.5, 0.6, 1, 2, 3].forEach(function (x) { if (x >= mn - 0.001 && x <= mx + 0.001 && ops.indexOf(x) < 0) ops.push(x); });
+      if (ops.indexOf(mn) < 0 && mn < 1) ops.unshift(Math.round(mn * 10) / 10);
+      if (ops.length < 2) ops = [mn, Math.min(mx, mn * 2)];
+      var actual = zoomVal != null ? zoomVal : (t.getSettings ? t.getSettings().zoom : 1);
+      ops.forEach(function (x) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = (x < 1 ? String(x).replace(/^0/, '') : x) + 'x';
+        if (Math.abs(x - actual) < 0.05) b.className = 'on';
+        b.onclick = function () { zoomVal = Math.max(mn, Math.min(mx, x)); try { t.applyConstraints({ advanced: [{ zoom: zoomVal }] }).then(herramientas, function () {}); } catch (e) {} };
+        z.appendChild(b);
+      });
+      z.hidden = false;
+      if (zoomVal != null) { try { t.applyConstraints({ advanced: [{ zoom: Math.max(mn, Math.min(mx, zoomVal)) }] }).catch(function () {}); } catch (e) {} }
+    } else z.hidden = true;
+  }
+  $('linterna').onclick = function () {
+    var t = pista(); if (!t) return; linternaOn = !linternaOn;
+    try { t.applyConstraints({ advanced: [{ torch: linternaOn }] }).catch(function () { linternaOn = false; herramientas(); }); } catch (e) { linternaOn = false; }
+    $('linterna').classList.toggle('on', linternaOn);
+  };
+  $('lente').onclick = function () { if (grabando || traseras.length < 2) return; lenteI = (lenteI + 1) % traseras.length; zoomVal = null; abrirCamara(); };
+
   function abrirCamara() {
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || tipoCam() === null) return sinCamara();
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: IOS ? 1920 : 1280 }, height: { ideal: IOS ? 1080 : 720 }, frameRate: { ideal: IOS ? 60 : 30 } } })
-      .then(function (s) { stream = s; $('cam').srcObject = s; $('cam').play().catch(function () {}); $('sincam').hidden = true; })
-      .catch(function () { sinCamara('No se pudo abrir la cámara aquí. Toque para abrir la cámara del celular.'); });
+    var vc = { width: { ideal: IOS ? 1920 : 1280 }, height: { ideal: IOS ? 1080 : 720 }, frameRate: { ideal: IOS ? 60 : 30 } };
+    if (facing === 'environment' && lenteI >= 0 && traseras[lenteI] && traseras[lenteI].deviceId) vc.deviceId = { exact: traseras[lenteI].deviceId };
+    else vc.facingMode = facing;
+    navigator.mediaDevices.getUserMedia({ audio: false, video: vc })
+      .then(function (s) {
+        stream = s; $('cam').srcObject = s; $('cam').play().catch(function () {}); $('sincam').hidden = true;
+        // Lente actual en la lista (los nombres de los lentes solo se ven después de dar permiso)
+        listarTraseras().then(function () {
+          if (lenteI < 0) { var id = (s.getVideoTracks()[0].getSettings() || {}).deviceId; traseras.forEach(function (d, k) { if (d.deviceId === id) lenteI = k; }); }
+          herramientas();
+        });
+        setTimeout(herramientas, 600);
+      })
+      .catch(function () {
+        if (vc.deviceId) { lenteI = -1; return abrirCamara(); }
+        sinCamara('No se pudo abrir la cámara aquí. Toque para abrir la cámara del celular.');
+      });
   }
-  $('voltear').onclick = function () { if (grabando) return; facing = facing === 'environment' ? 'user' : 'environment'; abrirCamara(); };
+  $('voltear').onclick = function () { if (grabando) return; facing = facing === 'environment' ? 'user' : 'environment'; lenteI = -1; zoomVal = null; linternaOn = false; abrirCamara(); };
 
   var tCuenta = null, tReloj = null;
   $('rec').onclick = function () {
