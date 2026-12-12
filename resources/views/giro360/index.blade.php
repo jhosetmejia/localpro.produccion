@@ -529,9 +529,14 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     var mime = tipoSalida(), cv = $('cv');
     if (!mime || !cv.captureStream) { ver('final'); aviso('Este navegador no puede editar video. Abra el link en Chrome (Android) o Safari actualizado (iPhone).'); return; }
     ver('proceso'); $('prog').style.width = '0';
-    var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+    // 2026-12-11: en iPhone (Safari) un video que no está en la página se dibuja NEGRO (salía solo el logo).
+    // Se pone dentro de la página, diminuto y casi transparente, y se quita al terminar.
+    v.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:0.01;pointer-events:none;z-index:-1';
+    document.body.appendChild(v);
+    var quitarV = function () { try { v.pause(); v.remove(); } catch (e) {} };
     v.src = URL.createObjectURL(crudo);
-    v.onerror = function () { ver('listo'); };
+    v.onerror = function () { quitarV(); ver('listo'); };
     v.onloadedmetadata = function () {
       v.onloadedmetadata = null;
       Promise.all([duracionDe(v), Promise.race([Promise.all([pendiente || Promise.resolve(), logoPend || Promise.resolve()]), new Promise(function (ok) { setTimeout(ok, 8000); })])]).then(function (r) {
@@ -555,6 +560,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
         var tRec = 0;
         rec.onstop = function () {
           try { fuente && fuente.stop(); } catch (e) {}
+          quitarV();
           var crudoEd = new Blob(partes, { type: mime.split(';')[0] }), ms = tRec ? performance.now() - tRec : durFinal * 1000;
           arreglarArchivo(crudoEd, ms).then(function (b) { editado = b; mostrarFinal(); });
         };
