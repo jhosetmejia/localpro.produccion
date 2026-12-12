@@ -34,6 +34,15 @@ class LpChatVendedora
         if (($adm = LpChat::cuentaAdmin()) && $adm->id === $persona->id) {
             return; // el administrador (reportes de la campaña) no es un cliente
         }
+        if (self::esAsistente($persona)) {
+            return; // 2026-12-12: nunca conversar con otra IA (Mía de PFN/NES): quedaban en bucle
+        }
+        // Freno de seguridad: máximo 20 respuestas por chat al día.
+        $k = 'lpv_cuenta_'.$chatId.'_'.now('America/Bogota')->toDateString();
+        if ((int) Cache::get($k, 0) >= 20) {
+            return;
+        }
+        Cache::put($k, (int) Cache::get($k, 0) + 1, now()->addDays(2));
         Cache::put('lpchat_esc_'.$chatId.'_'.$bot->id, 'LocalPro', now()->addSeconds(25));
         app()->terminating(function () use ($chatId, $persona, $bot) {
             try {
@@ -44,6 +53,19 @@ class LpChatVendedora
                 Cache::forget('lpchat_esc_'.$chatId.'_'.$bot->id);
             }
         });
+    }
+
+    /** Cuentas de asistentes (Mía de PFN/NES, bots, equipo): con ellas no se conversa ni se les manda la campaña. */
+    public static function esAsistente(U $u): bool
+    {
+        if (is_string($u->origen) && str_starts_with($u->origen, 'bot:')) {
+            return true;
+        }
+        if (preg_match('/asistente/iu', (string) $u->etiqueta) || preg_match('/^m[ií]a\s*[·\-|]/iu', trim((string) $u->nombre))) {
+            return true;
+        }
+
+        return DB::table('lpchat_vinculos')->where('usuario_id', $u->id)->whereIn('origen_id', ['mia', 'equipo'])->exists();
     }
 
     public static function responder(int $chatId, U $persona, U $bot): void
@@ -79,7 +101,7 @@ class LpChatVendedora
                 self::prospecto($persona, $m[1]);
                 $txt = trim(str_replace($m[0], '', $txt));
             }
-            $txt = trim(preg_replace('/\[(SIN_DATO|REPORTE:[a-z]+)\]/u', '', $txt));
+            $txt = trim(preg_replace('/\[\s*(SIN_DATO|REPORTE\s*:\s*[a-z]+)\s*\]/iu', '', $txt));
             $chat = DB::table('lpchat_chats')->where('id', $chatId)->first();
             if ($chat && $txt !== '') {
                 usleep(random_int(800, 1800) * 1000); // que se vea "escribiendo…" un momento
@@ -219,7 +241,8 @@ class LpChatVendedora
         $q = DB::table('lpchat_vinculos as v')->join('lpchat_usuarios as u', 'u.id', '=', 'v.usuario_id')
             ->whereIn('v.origen', $origenes)->whereNotIn('v.usuario_id', $excluir)
             ->where(fn ($w) => $w->whereNull('u.origen')->orWhere('u.origen', 'not like', 'bot:%'))
-            ->whereNotIn('v.origen_id', ['mia', 'equipo'])
+            ->whereNotExists(fn ($w) => $w->from('lpchat_vinculos as x')->whereColumn('x.usuario_id', 'v.usuario_id')->whereIn('x.origen_id', ['mia', 'equipo']))
+            ->where(fn ($w) => $w->whereNull('u.etiqueta')->orWhere('u.etiqueta', 'not like', '%Asistente%'))
             ->whereNotExists(fn ($w) => $w->from('lpchat_campana as k')->whereColumn('k.usuario_id', 'v.usuario_id')->where('k.campana', self::CLAVE))
             ->select('v.usuario_id', DB::raw("MAX(CASE WHEN v.origen = 'pfn' THEN 'pfn' ELSE 'nes' END) as origen"))
             ->groupBy('v.usuario_id')->orderBy('v.usuario_id');
@@ -228,7 +251,7 @@ class LpChatVendedora
         foreach ($q->limit($tanda)->get() as $f) {
             DB::table('lpchat_campana')->insertOrIgnore(['campana' => self::CLAVE, 'usuario_id' => $f->usuario_id, 'created_at' => now()]);
             $u = U::find($f->usuario_id);
-            if (! $u || LpChat::bloqueado($bot->id, $u->id)) {
+            if (! $u || LpChat::bloqueado($bot->id, $u->id) || self::esAsistente($u)) {
                 continue;
             }
             // Si ya hablaban, no se repite.
