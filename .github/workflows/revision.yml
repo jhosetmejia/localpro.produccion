@@ -29,7 +29,7 @@ jobs:
           exit $fallas
 
       - name: Dependencias
-        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts --ignore-platform-req=php
 
       - name: Entorno de prueba
         run: |
