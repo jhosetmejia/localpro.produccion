@@ -741,6 +741,14 @@ class LpChat
             if (empty($m['leido']) && $fecha->gt(now()->subMinutes(30)) && (! $de->sin_limite || self::hablaronLosDos($cid))) {
                 $avisar[] = $para->id;
             }
+            // 2026-12-12 (Jhoset): le respondieron a LocalPro desde PFN/NES -> contesta la IA de LocalPro.
+            try {
+                if ($fecha->gt(now()->subHours(6)) && ($cb = \App\Support\LpChatBots::claveDe($para)) && ! empty(\App\Support\LpChatBots::config($cb)['interno'])) {
+                    \App\Support\LpChatVendedora::alRecibir($cid, $de, $para);
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
             $n++;
         }
         if ($avisar) {

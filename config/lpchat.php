@@ -17,6 +17,16 @@ return [
     // 2026-11-29 (Jhoset): asistentes de otros sistemas (ver App\Support\LpChatBots). Se les escribe en localproo.com/chat/<clave>.
     // El secreto va en el .env o se crea solo (lo ve el súper admin en /chat/bots/admin) y el mismo va en el otro sistema.
     'bots' => [
+        // 2026-12-12 (Jhoset): cuenta oficial de LocalPro (patrocinador de PFN/NES). La atiende la IA de LocalPro (App\Support\LpChatVendedora).
+        'localpro' => [
+            'nombre' => 'LocalPro',
+            'bio' => 'Software para tu negocio: caja, inventario, facturación DIAN, tienda en línea y más. ¡Escríbenos!',
+            'etiqueta' => 'Software para negocios · Patrocinador PFN y NES',
+            'usuario' => 'localpro',
+            'email' => 'chat@localproo.com',
+            'foto' => resource_path('lpchat/localpro-logo.png'),
+            'interno' => true,
+        ],
         'moviservice' => [
             'nombre' => 'Moviservice Garantía Total',
             'bio' => 'Activa tu Garantía Total, consulta cómo va o reporta un daño en tus llantas.',

@@ -1,0 +1,260 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\LpchatUsuario as U;
+use App\Models\Prospecto;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * 2026-12-12 (Jhoset): cuenta oficial de LocalPro en LP Chat (@localpro, bot "localpro" con 'interno' => true).
+ * - Campaña: a toda la gente de PFN y NES en LP Chat le llega UNA vez el mensaje "somos patrocinadores / aliados…"
+ *   (lpchat:campana-localpro, en tandas). En PFN y NES se ve en su chat porque LocalPro tiene cuenta allá
+ *   (chat@localproo.com, unida a esta cuenta de LP Chat por el correo).
+ * - Quien le responde (aquí, en PFN o en NES) lo atiende la IA de LocalPro (la misma base de Mía de LocalPro) y hace
+ *   todo el ciclo de venta: entiende el negocio, muestra lo que le sirve, lleva a crear la cuenta gratis y resuelve dudas.
+ *   Cada persona que responde queda como Prospecto (Admin → Prospectos, fuente "LP Chat") y los datos que da se guardan.
+ */
+class LpChatVendedora
+{
+    public const CLAVE = 'localpro';
+
+    public static function bot(): ?U
+    {
+        return LpChatBots::cuenta(self::CLAVE);
+    }
+
+    /** Lo llaman LpChatBots::alEnviar (escribió en LP Chat) y LpChat::importar (escribió desde PFN/NES). */
+    public static function alRecibir(int $chatId, U $persona, U $bot): void
+    {
+        Cache::put('lpchat_esc_'.$chatId.'_'.$bot->id, 'LocalPro', now()->addSeconds(25));
+        app()->terminating(function () use ($chatId, $persona, $bot) {
+            try {
+                self::responder($chatId, $persona, $bot);
+            } catch (\Throwable $e) {
+                report($e);
+            } finally {
+                Cache::forget('lpchat_esc_'.$chatId.'_'.$bot->id);
+            }
+        });
+    }
+
+    public static function responder(int $chatId, U $persona, U $bot): void
+    {
+        $lock = Cache::lock('lpv_resp_'.$chatId, 60);
+        if (! $lock->get()) {
+            return; // ya está respondiendo esta conversación
+        }
+        try {
+            $filas = DB::table('lpchat_mensajes')->where('chat_id', $chatId)->whereNull('tipo')->orderByDesc('id')->limit(16)->get(['id', 'usuario_id', 'texto', 'adjunto_tipo'])->reverse()->values();
+            $ultima = $filas->last();
+            if (! $ultima || (int) $ultima->usuario_id === (int) $bot->id) {
+                return; // lo último ya lo respondió
+            }
+            self::prospecto($persona, null);
+            $hist = [];
+            foreach ($filas as $f) {
+                $t = trim((string) LpChat::leer($f->texto));
+                if ($t === '' && $f->adjunto_tipo) {
+                    $t = '('.$f->adjunto_tipo.')';
+                }
+                if ($t === '') {
+                    continue;
+                }
+                $hist[] = ['role' => (int) $f->usuario_id === (int) $bot->id ? 'assistant' : 'user', 'content' => mb_substr($t, 0, 1500)];
+            }
+            $txt = self::ia($hist, $persona);
+            if ($txt === null) {
+                $txt = '¡Gracias por escribirnos! 🙌 En un momento alguien del equipo de LocalPro te responde por aquí. Mientras tanto puedes crear tu cuenta gratis (1 mes de prueba): '.route('registro');
+            }
+            // [PROSPECTO: ...] -> se guarda y se quita del mensaje.
+            if (preg_match('/\[PROSPECTO:([^\]]*)\]/u', $txt, $m)) {
+                self::prospecto($persona, $m[1]);
+                $txt = trim(str_replace($m[0], '', $txt));
+            }
+            $txt = trim(preg_replace('/\[(SIN_DATO|REPORTE:[a-z]+)\]/u', '', $txt));
+            $chat = DB::table('lpchat_chats')->where('id', $chatId)->first();
+            if ($chat && $txt !== '') {
+                usleep(random_int(800, 1800) * 1000); // que se vea "escribiendo…" un momento
+                LpChat::enviar($chat, $bot, mb_substr($txt, 0, 3500));
+            }
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private static function ia(array $hist, U $p): ?string
+    {
+        $key = (string) config('services.groq.key');
+        $hoy = 'asistente_ia:'.now('America/Bogota')->toDateString();
+        if ($key === '' || (int) Cache::get($hoy, 0) >= (int) config('services.groq.max_dia')) {
+            return null;
+        }
+        Cache::put($hoy, (int) Cache::get($hoy, 0) + 1, now()->addDays(2));
+        $de = DB::table('lpchat_vinculos')->where('usuario_id', $p->id)->pluck('origen')->unique()->all();
+        $evento = in_array('pfn', $de, true) ? 'Pasto Fight Night (PFN)' : (in_array('nes', $de, true) ? 'Nariño ExpoShow (NES)' : 'LP Chat');
+        $sistema = \App\Http\Controllers\AsistenteController::baseConocimiento()."\n\n".implode("\n", [
+            'ESTE CHAT: respondes en LP Chat como la cuenta oficial de LocalPro (@localpro). Le escribimos a esta persona porque LocalPro es patrocinador/aliado de '.$evento.' y ella respondió.',
+            'PERSONA: se llama '.(trim(strtok((string) $p->nombre, ' ')) ?: 'sin nombre').($p->ciudad ? ', de '.$p->ciudad : '').'. Viene de '.$evento.'. No sabemos si tiene negocio: averígualo.',
+            'TU TRABAJO ES TODO EL CICLO DE VENTA, paso a paso y con calidez (no todo de una vez):',
+            '1) Entiende qué negocio tiene (o quiere montar), cómo lo maneja hoy y qué le duele (inventario, caja, facturación DIAN, clientes, vender por internet…).',
+            '2) Muéstrale lo que LocalPro hace para ESE negocio, con el link exacto, y resuelve sus dudas e inquietudes (precios solo los de los PLANES de arriba).',
+            '3) Llévalo a crear su cuenta gratis (1 mes de prueba): '.route('registro').' y ofrécele que el equipo le ayuda a dejarlo listo.',
+            '4) Pídele con naturalidad los datos que falten: nombre del negocio, tipo de negocio, ciudad, celular y correo.',
+            'Cada vez que la persona te dé datos nuevos de su negocio o de contacto, pon AL FINAL, en una línea aparte, exactamente: [PROSPECTO: negocio | tipo de negocio | ciudad | celular | correo | qué necesita] (deja vacío lo que no sepas). Solo con lo que la persona dijo, nunca inventes.',
+            'Si no le interesa, agradécele con amabilidad por apoyar el evento y no insistas. Si es un peleador, modelo o asistente preguntando cosas del evento, dile con amabilidad que eso lo atiende el chat del evento y vuelve a lo tuyo.',
+            'Respuestas cortas (máximo 4 frases), sin markdown ni asteriscos, con uno o dos emojis y UNA pregunta al final.',
+        ]);
+        $msgs = array_merge([['role' => 'system', 'content' => $sistema]], $hist);
+        foreach ([config('services.groq.model'), config('services.groq.model_respaldo')] as $modelo) {
+            try {
+                $r = Http::timeout(25)->withToken($key)->acceptJson()->post('https://api.groq.com/openai/v1/chat/completions', [
+                    'model' => $modelo, 'messages' => $msgs, 'temperature' => 0.5, 'max_tokens' => 900, 'reasoning_effort' => 'low',
+                ]);
+                $txt = trim(str_replace('**', '', (string) $r->json('choices.0.message.content')));
+                if ($r->successful() && $txt !== '') {
+                    return $txt;
+                }
+                Log::warning('LP Chat vendedora ('.$modelo.'): http '.$r->status());
+            } catch (\Throwable $e) {
+                Log::warning('LP Chat vendedora ('.$modelo.'): '.$e->getMessage());
+            }
+        }
+
+        return null;
+    }
+
+    /** Deja (o completa) a la persona como Prospecto. $datos = "negocio | tipo | ciudad | celular | correo | necesidad". */
+    public static function prospecto(U $p, ?string $datos): void
+    {
+        try {
+            $marca = '[lp:'.$p->id.']';
+            $pr = Prospecto::where('notas', 'like', '%'.$marca.'%')->first();
+            $nuevo = ! $pr;
+            $d = array_map('trim', explode('|', (string) $datos)) + array_fill(0, 6, '');
+            $correo = filter_var($d[4] ?: $p->email, FILTER_VALIDATE_EMAIL) ? mb_strtolower($d[4] ?: $p->email) : null;
+            if (! $pr && $correo) {
+                $pr = Prospecto::where('correo', $correo)->first();
+            }
+            $pr = $pr ?: new Prospecto(['estado' => 'respondio', 'segmento' => 'lpchat', 'fuente' => 'LP Chat · '.route('lpchat.index')]);
+            $pr->empresa = mb_substr($d[0] !== '' ? $d[0] : ($pr->empresa ?: (string) $p->nombre ?: 'Persona de LP Chat'), 0, 150);
+            $pr->nombre = $pr->nombre ?: mb_substr((string) $p->nombre, 0, 120);
+            $pr->ciudad = mb_substr($d[2] !== '' ? $d[2] : ($pr->ciudad ?: (string) $p->ciudad), 0, 80) ?: null;
+            $tel = $d[3] !== '' ? $d[3] : ($pr->telefono ?: (string) $p->celular);
+            $pr->telefono = $tel !== '' ? mb_substr($tel, 0, 40) : null;
+            if ($correo && (! $pr->correo || $pr->correo === $correo) && ! Prospecto::where('correo', $correo)->where('id', '!=', (int) $pr->id)->exists()) {
+                $pr->correo = $correo;
+            }
+            if (! in_array($pr->estado, ['registrado'], true)) {
+                $pr->estado = 'respondio'; // nunca le cae la secuencia de correos
+            }
+            $info = trim(($d[1] !== '' ? 'Tipo: '.$d[1].'. ' : '').($d[5] !== '' ? 'Necesita: '.$d[5].'.' : ''));
+            $notas = trim(str_replace($marca, '', (string) $pr->notas));
+            $pr->notas = mb_substr($marca.' '.($info !== '' ? $info : $notas), 0, 500);
+            $pr->save();
+            if ($datos !== null && trim(str_replace('|', '', $datos)) !== '') {
+                self::avisarAdmin($p, $pr);
+            } elseif ($nuevo) {
+                Log::info('LP Chat vendedora: nuevo prospecto '.$pr->id.' ('.$p->nombre.')');
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private static function avisarAdmin(U $p, Prospecto $pr): void
+    {
+        $w = \App\Models\User::where('es_superadmin', true)->orderBy('id')->first();
+        if (! $w || ! $w->email || ! Cache::add('lpv_aviso_'.$pr->id.'_'.md5((string) $pr->notas.$pr->telefono.$pr->correo), 1, now()->addDays(3))) {
+            return;
+        }
+        $chat = ($b = self::bot()) ? LpChat::directo($b->id, $p->id) : null;
+        $txt = "Nuevo interesado en LocalPro desde LP Chat (campaña PFN/NES):\n\n"
+            .'Persona: '.$p->nombre."\nNegocio: ".$pr->empresa."\nCiudad: ".($pr->ciudad ?: '—')."\nCelular: ".($pr->telefono ?: '—')."\nCorreo: ".($pr->correo ?: '—')
+            ."\nNotas: ".str_replace('[lp:'.$p->id.']', '', (string) $pr->notas)
+            ."\n\nConversación: ".route('lpchat.index', $chat ? ['chat' => $chat->id] : [])."\nProspectos: ".url('/admin/prospectos');
+        try {
+            Mail::raw($txt, fn ($m) => $m->to($w->email)->subject('🟢 Interesado en LocalPro: '.$pr->empresa));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Texto de la campaña según de dónde viene la persona. */
+    public static function textoCampana(U $p, string $origen): string
+    {
+        $nom = trim((string) strtok((string) $p->nombre, ' '));
+        $ev = $origen === 'pfn' ? 'Pasto Fight Night 🥊' : 'Nariño ExpoShow ✨';
+
+        return '¡Hola'.($nom !== '' ? ' '.$nom : '').'! 👋 Somos LocalPro, patrocinadores de '.$ev."\n\n"
+            .'Con LocalPro se hizo la plataforma con la que hoy manejamos el evento: inscripciones, entradas con QR y mucho más, sin gastar papel. 🙌'."\n\n"
+            .'¿Tienes un negocio o emprendimiento? Tenemos sistemas administrativos para todo tipo de negocio: caja, inventario, facturación electrónica DIAN, tienda en línea y más, desde tu celular. 📲'."\n\n"
+            .'Si necesitas software para tu negocio, escríbenos por aquí: estamos para ayudarte. 💚 Conoce más: '.url('/');
+    }
+
+    /** Envía la campaña a una tanda. Devuelve [enviados, faltan]. */
+    public static function campana(int $tanda = 150): array
+    {
+        $bot = self::bot();
+        if (! $bot) {
+            return [0, 0];
+        }
+        // En PFN/NES se ve solo si LocalPro ya tiene cuenta allá (vínculo); mientras tanto se espera.
+        $origenesBot = DB::table('lpchat_vinculos')->where('usuario_id', $bot->id)->pluck('origen')->all();
+        $origenes = array_values(array_intersect(['pfn', 'nes'], $origenesBot));
+        if (! $origenes) {
+            return [0, -1];
+        }
+        $admin = LpChat::cuentaAdmin();
+        $excluir = array_filter([$bot->id, $admin?->id]);
+        $q = DB::table('lpchat_vinculos as v')->join('lpchat_usuarios as u', 'u.id', '=', 'v.usuario_id')
+            ->whereIn('v.origen', $origenes)->whereNotIn('v.usuario_id', $excluir)
+            ->where(fn ($w) => $w->whereNull('u.origen')->orWhere('u.origen', 'not like', 'bot:%'))
+            ->whereNotIn('v.origen_id', ['mia', 'equipo'])
+            ->whereNotExists(fn ($w) => $w->from('lpchat_campana as k')->whereColumn('k.usuario_id', 'v.usuario_id')->where('k.campana', self::CLAVE))
+            ->select('v.usuario_id', DB::raw("MAX(CASE WHEN v.origen = 'pfn' THEN 'pfn' ELSE 'nes' END) as origen"))
+            ->groupBy('v.usuario_id')->orderBy('v.usuario_id');
+        $faltan = (clone $q)->get()->count();
+        $n = 0;
+        foreach ($q->limit($tanda)->get() as $f) {
+            DB::table('lpchat_campana')->insertOrIgnore(['campana' => self::CLAVE, 'usuario_id' => $f->usuario_id, 'created_at' => now()]);
+            $u = U::find($f->usuario_id);
+            if (! $u || LpChat::bloqueado($bot->id, $u->id)) {
+                continue;
+            }
+            // Si ya hablaban, no se repite.
+            $c = LpChat::directo($bot->id, $u->id);
+            if ($c && DB::table('lpchat_mensajes')->where('chat_id', $c->id)->where('usuario_id', $bot->id)->exists()) {
+                continue;
+            }
+            $cid = $c ? (int) $c->id : LpChat::abrirDirecto($bot, $u, 'contacto');
+            $id = DB::table('lpchat_mensajes')->insertGetId(['chat_id' => $cid, 'usuario_id' => $bot->id, 'texto' => LpChat::cifrar(self::textoCampana($u, $f->origen)),
+                'created_at' => now(), 'updated_at' => now()]);
+            DB::table('lpchat_chats')->where('id', $cid)->update(['ultimo_id' => $id, 'updated_at' => now()]);
+            // Al bot no se le llena la lista con los que no responden (como a los envíos masivos del equipo).
+            DB::table('lpchat_miembros')->where('chat_id', $cid)->where('usuario_id', $bot->id)->update(['leido_id' => $id, 'estado' => 'oculto']);
+            DB::table('lpchat_miembros')->where('chat_id', $cid)->where('usuario_id', $u->id)->whereIn('estado', ['salio', 'oculto', 'solicitud'])->update(['estado' => 'activo']);
+            $n++;
+        }
+        // Que PFN y NES lo traigan ya (una sola vez por tanda).
+        if ($n) {
+            foreach ($origenes as $o) {
+                $base = rtrim((string) config('lpchat.origenes.'.$o.'.volver'), '/');
+                $s = (string) config('lpchat.origenes.'.$o.'.secreto');
+                if ($base !== '' && $s !== '') {
+                    $ts = (string) time();
+                    try {
+                        Http::timeout(4)->get($base.'/lpchat/ping', ['ts' => $ts, 'f' => hash_hmac('sha256', 'ping:'.$ts, $s)]);
+                    } catch (\Throwable $e) {
+                    }
+                }
+            }
+        }
+
+        return [$n, max(0, $faltan - $n)];
+    }
+}

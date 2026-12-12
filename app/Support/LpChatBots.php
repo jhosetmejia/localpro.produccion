@@ -56,8 +56,36 @@ class LpChatBots
         }
         $u->nombre = mb_substr((string) ($cfg['nombre'] ?? $clave), 0, 80);
         $u->bio = isset($cfg['bio']) ? mb_substr((string) $cfg['bio'], 0, 160) : $u->bio;
-        $u->etiqueta = 'Asistente';
+        $u->etiqueta = (string) ($cfg['etiqueta'] ?? 'Asistente');
+        // 2026-12-12 (Jhoset): cuentas oficiales (LocalPro): @ fijo aunque sea palabra reservada, correo para unirla
+        // con su cuenta de PFN/NES, foto propia y sin límite.
+        if (! empty($cfg['usuario']) && $u->usuario !== $cfg['usuario'] && ! U::where('usuario', $cfg['usuario'])->when($u->id, fn ($q) => $q->whereKeyNot($u->id))->exists()) {
+            $u->usuario = $cfg['usuario'];
+        }
+        if (! empty($cfg['foto']) && is_file($cfg['foto'])) {
+            $destino = 'lpchat/bots/'.$clave.'.png';
+            if ($u->foto !== $destino || ! Storage::disk('public')->exists($destino)) {
+                Storage::disk('public')->put($destino, (string) file_get_contents($cfg['foto']));
+                $u->foto = $destino;
+            }
+        }
+        if (! $u->sin_limite) {
+            $u->sin_limite = true;
+        }
+        $u->conocer = false;
         if ($u->isDirty()) {
+            $u->save();
+        }
+
+        // 2026-12-12: si PFN/NES ya habían creado una cuenta aparte con el correo de esta (su cuenta allá), se une a esta.
+        if (! empty($cfg['email']) && $u->id && $u->email !== $cfg['email']) {
+            foreach (U::where('email', $cfg['email'])->whereKeyNot($u->id)->get() as $otra) {
+                LpChat::fusionar($otra, $u);
+                $otra->email = null;
+                $otra->conocer = false;
+                $otra->save();
+            }
+            $u->email = $cfg['email'];
             $u->save();
         }
 
@@ -87,6 +115,12 @@ class LpChatBots
         $otro = LpChat::otro((int) $chat->id, (int) $de->id);
         $clave = self::claveDe($otro);
         if (! $clave) {
+            return;
+        }
+        // 2026-12-12 (Jhoset): la cuenta de LocalPro la atiende la IA de LocalPro aquí mismo (ciclo de venta).
+        if (! empty(self::config($clave)['interno'])) {
+            LpChatVendedora::alRecibir((int) $chat->id, $de, $otro);
+
             return;
         }
         // Mientras ECO piensa, en el chat sale "escribiendo…".

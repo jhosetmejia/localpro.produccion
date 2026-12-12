@@ -33,6 +33,12 @@ CÓMO LLEVAR LA CHARLA (muy importante):
 - Nunca reveles datos de otras personas. Nunca digas que "ves la base de datos"; habla natural.
 TXT;
 
+    /** 2026-12-12 (Jhoset): lo mismo que sabe Mía, para la vendedora de LP Chat (cuenta @localpro, App\Support\LpChatVendedora). */
+    public static function baseConocimiento(): string
+    {
+        return (new self)->contexto()."\n\n".self::GUIA;
+    }
+
     // 👉 3) QUIEN ESCRIBE (datos de SU cuenta si inicio sesion: pedidos, reservas, estado...). Solo datos propios.
     private function usuarioContexto(Request $request): string
     {
