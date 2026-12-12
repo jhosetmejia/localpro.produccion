@@ -519,6 +519,8 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     // Los videos grabados en el navegador a veces no traen la duración: se busca al final
     return new Promise(function (ok) {
       if (isFinite(v.duration) && v.duration > 0) return ok(v.duration);
+      // iPhone: saltar al final y volver deja el video en negro en Safari: se usa lo que duró la grabación
+      if (IOS && durCrudo > 0) return ok(durCrudo);
       var listo = false;
       v.ondurationchange = function () { if (!listo && isFinite(v.duration) && v.duration > 0) { listo = true; v.ondurationchange = null; v.currentTime = 0; setTimeout(function () { ok(v.duration); }, 120); } };
       v.currentTime = 1e6;
@@ -532,8 +534,10 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
     // 2026-12-11: en iPhone (Safari) un video que no está en la página se dibuja NEGRO (salía solo el logo).
     // Se pone dentro de la página, diminuto y casi transparente, y se quita al terminar.
-    v.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:0.01;pointer-events:none;z-index:-1';
-    document.body.appendChild(v);
+    // Segunda vez (iPhone seguía negro): el video se ve de verdad encima del lienzo, en el cuadro de "Produciendo".
+    var stg = cv.parentNode; stg.style.position = 'relative';
+    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;z-index:1';
+    stg.appendChild(v);
     var quitarV = function () { try { v.pause(); v.remove(); } catch (e) {} };
     v.src = URL.createObjectURL(crudo);
     v.onerror = function () { quitarV(); ver('listo'); };
@@ -564,7 +568,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
           var crudoEd = new Blob(partes, { type: mime.split(';')[0] }), ms = tRec ? performance.now() - tRec : durFinal * 1000;
           arreglarArchivo(crudoEd, ms).then(function (b) { editado = b; mostrarFinal(); });
         };
-        var fin = false, rateAnt = 0, tIni = 0, logo = logoImg, tUlt = -1, tQuieto = performance.now();
+        var fin = false, rateAnt = 0, tIni = 0, logo = logoImg, tUlt = -1, tQuieto = performance.now(), negros = 0, revisados = 0, mini = document.createElement('canvas'); mini.width = 8; mini.height = 8; var mctx = mini.getContext('2d');
         function dibujar() {
           ctx.drawImage(v, 0, 0, W, H);
           if (logo) {
@@ -584,6 +588,16 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
           r = Math.max(0.25, Math.min(TOPE, r));
           if (Math.abs(r - rateAnt) > 0.02) { try { v.playbackRate = r; rateAnt = r; } catch (e) {} }
           dibujar(); $('prog').style.width = Math.min(100, x * 100).toFixed(1) + '%';
+          // 2026-12-11: si el celular (iPhone) entrega el video NEGRO, se para y se le da el video original
+          if (revisados < 40 && v.currentTime > 0.3) {
+            revisados++;
+            try {
+              mctx.drawImage(v, 0, 0, 8, 8); var px = mctx.getImageData(0, 0, 8, 8).data, luz = 0;
+              for (var q = 0; q < px.length; q += 4) luz += px[q] + px[q + 1] + px[q + 2];
+              if (luz < 8 * 8 * 3 * 6) negros++; else negros = 0;
+            } catch (e) {}
+            if (negros >= 25) { fin = true; try { rec.onstop = null; rec.stop(); } catch (e) {} try { fuente && fuente.stop(); } catch (e) {} quitarV(); editado = crudo; extEditado = /webm/.test(crudo.type || '') ? 'webm' : (/quicktime|mov/.test(crudo.type || '') ? 'mov' : 'mp4'); mostrarFinal(); var m = $('dl-msg'); m.className = 'msg'; m.textContent = 'Este celular no dejó editar el video: aquí tiene su video original.'; m.hidden = false; return; }
+          }
           // 2026-12-11: seguro por si el video se queda quieto al final (algunos WebM de Android no avisan que terminaron)
           var ahora = performance.now();
           if (v.currentTime !== tUlt) { tUlt = v.currentTime; tQuieto = ahora; }
