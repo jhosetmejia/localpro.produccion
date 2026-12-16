@@ -93,7 +93,9 @@ for PAR in "pfn pastofightnight\.com" "nes narinoexposhow\.com"; do
       HECHO[$LLAVEB]="$SIS"
       FD=""; tiene gdrive && FD="gdrive:$GD/fotos-$SIS"; [ -z "$FD" ] && [ -n "$B2DEST" ] && tiene respaldo && FD="$B2DEST/fotos-$SIS"
       if [ -n "$FD" ]; then
-        if rclone copy --transfers 8 --checkers 16 --retries 3 --exclude 'video-tmp/**' ":s3:$BUCKET" "$FD" 2>>/var/log/localpro-respaldo.log; then
+        # 2026-12-16: si un archivo cambió en Backblaze (p. ej. alguien lo cifró o lo dañó), la versión buena que ya estaba en la copia
+        # no se pisa: se pasa a fotos-anteriores-<sistema>/<día> y nunca se borra sola.
+        if rclone copy --backup-dir "${FD%/*}/fotos-anteriores-$SIS/$DIA" --transfers 8 --checkers 16 --retries 3 --exclude 'video-tmp/**' ":s3:$BUCKET" "$FD" 2>>/var/log/localpro-respaldo.log; then
           log "$SIS fotos OK → ${FD%%:*}"; RES="$RES $SIS-fotos=OK"
         else log "$SIS fotos ERROR"; OK=0; RES="$RES $SIS-fotos=FALLÓ"; fi
       else RES="$RES $SIS-fotos=sin-destino"; fi
@@ -113,4 +115,6 @@ for S in pfn nes; do
 done
 FUERA="solo en el servidor"; { [ -n "$B2DEST" ] && tiene respaldo; } && FUERA="Backblaze"; tiene gdrive && FUERA="$FUERA + Google Drive"; [ -s "$KEY" ] || FUERA="solo en el servidor (falta la llave de cifrado)"
 echo "$(date '+%F %T') $([ $OK = 1 ] && echo OK || echo 'FALLÓ (ver /var/log/localpro-respaldo.log)') ·$RES · afuera: $FUERA" > "$EST"
+# La copia completa (con fotos) deja su propio estado: la rápida de cada 6 horas tapaba la falla. Lo lee localpro:vigilar-respaldos
+[ $RAPIDO = 0 ] && cp "$EST" "$EST-completo"
 log "listo:$RES"

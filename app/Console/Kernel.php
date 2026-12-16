@@ -19,6 +19,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('wompi:conciliar')->everyTenMinutes()->withoutOverlapping();
         // Vigilante de errores: si alguien recibe un error, le llega un correo al súper administrador
         $schedule->command('localpro:vigilar-errores')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('localpro:vigilar-respaldos')->hourlyAt(35)->withoutOverlapping();
         // Opiniones y fallas que manda la gente (botón Opinar) + errores del navegador: correo al súper administrador
         $schedule->command('localpro:opiniones --avisar')->everyTenMinutes()->withoutOverlapping();
         // LocalProCut: ciudad aproximada de cada visita (y se borra la IP)
