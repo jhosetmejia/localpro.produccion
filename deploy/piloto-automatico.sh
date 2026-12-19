@@ -97,6 +97,19 @@ if [ -n "$OID" ] && [ "$OID" != "$HECHA" ]; then
       R="recuperadas $OK, sin copia en el servidor $NO (esas hay que volver a subirlas)" ;;
     activar-llamadas) bash "$RAIZ/deploy/activar-llamadas.sh" >> /var/log/localpro-llamadas.log 2>&1; R="$(cat /var/lib/localpro/llamadas 2>/dev/null || echo falló)" ;;  # 2026-11-28 TURN para llamadas de LP Chat
     diagnostico) : ;;  # solo refresca el reporte con más detalle
+    pagos-nes|pagos-nes:*)  # 2026-12-19 (Jhoset): plata de NES de un día (solo totales, solo lectura). pagos-nes = ayer; pagos-nes:AAAA-MM-DD = ese día
+      FECHA="${ACC#pagos-nes}"; FECHA="${FECHA#:}"
+      if [ -n "$FECHA" ] && ! [[ "$FECHA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then R="fecha inválida (use AAAA-MM-DD)"
+      else
+        NESR="$(for d in /home/*/htdocs/*/; do d="${d%/}"; [ -f "$d/artisan" ] && grep -Eqs '^APP_URL="?https?://(www\.)?narinoexposhow\.com/?"?$' "$d/.env" && { echo "$d"; break; }; done)"
+        NPHP="$(command -v php8.3 || command -v php)"
+        if [ -z "$NESR" ]; then R="NES no está en este servidor"
+        else
+          (cd "$NESR" && sudo -u "$(stat -c %U "$NESR")" timeout 60 "$NPHP" artisan nes:pagos-dia $FECHA) > "$EST/pagos-nes.tmp" 2>&1
+          { echo "Generado: $(ahora)"; cat "$EST/pagos-nes.tmp"; } | cut -c1-300 | head -40 > "$EST/pagos-nes"; rm -f "$EST/pagos-nes.tmp"
+          R="listo (ver 'Plata NES' en el reporte)"
+        fi
+      fi ;;
     *) R="acción desconocida, no se hizo nada" ;;
   esac
   echo "$(ahora) $OID $ACC: $R" > "$EST/resultado-orden"
@@ -135,6 +148,7 @@ set +o pipefail   # en el reporte, que no haya errores (grep sin resultados) no 
   echo "Google Drive: $(rclone listremotes 2>/dev/null | grep -qx 'gdrive:' && echo "conectado · $(rclone about gdrive: 2>/dev/null | awk '/^(Used|Total):/{printf "%s %s %s  ", $1, $2, $3}')" || echo 'NO CONECTADO (deploy/activar-google-drive.sh)')"
   echo "Simulacro de restauración: $(cat /var/lib/localpro/prueba-respaldo 2>/dev/null || echo 'aún no se ha hecho')"
   [ -s /var/lib/localpro/pruebas-estado ] && echo "Sitio de pruebas: $(cat /var/lib/localpro/pruebas-estado)"
+  [ -s "$EST/pagos-nes" ] && { echo; echo "--- Plata NES (orden pagos-nes, solo totales) ---"; cat "$EST/pagos-nes"; }
   echo; echo "--- Vigilante (últimas líneas) ---"; tail -n "$N" /var/log/localpro-vigilante.log 2>/dev/null | limpio
   echo; echo "--- Última actualización (últimas líneas) ---"; tail -n "$N" "$LOGACT" 2>/dev/null | limpio
   echo; echo "--- Errores recientes de Laravel ---"
