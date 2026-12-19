@@ -36,6 +36,11 @@
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-gem"></i></div>
                     Planes y cobros
                 </a>
+                @php $brebPend = \Illuminate\Support\Facades\Schema::hasColumn('pagos_externos', 'breb_at') ? \App\Models\PagoExterno::whereNotNull('breb_at')->where('estado', 'pendiente')->count() : 0; @endphp
+                <a class="nav-link {{ $on('admin.pagosBreb*') }}" href="{{ route('admin.pagosBreb') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-bolt"></i></div>
+                    Pagos Bre-B @if ($brebPend)<span class="badge rounded-pill ms-auto" style="background:#a6f34a;color:#0b0d0c">{{ $brebPend }}</span>@endif
+                </a>
                 @php $impPend = \App\Models\Importacion::where('tipo', 'solicitud')->where('estado', 'pendiente')->count(); @endphp
                 <a class="nav-link {{ $on('admin.importaciones') }}" href="{{ route('admin.importaciones') }}">
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-file-import"></i></div>

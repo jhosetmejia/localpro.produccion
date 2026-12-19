@@ -64,6 +64,10 @@ class adminPlanController extends Controller
             'meta_graph_version' => ['nullable', 'regex:/^v\d+\.\d+$/'],
             'youtube_client_id' => ['nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9._\-]*$/'],
             'youtube_client_secret' => 'nullable|string|max:200',
+            'breb_llave' => 'nullable|string|max:80',
+            'breb_titular' => 'nullable|string|max:80',
+            'breb_banco' => 'nullable|string|max:40',
+            'breb_qr' => 'nullable|image|max:4096',
         ], [
             'youtube_client_id.regex' => 'El ID de cliente de Google termina en .apps.googleusercontent.com y no lleva espacios.',
             'meta_graph_version.regex' => 'La versión de la API va así: v24.0',
@@ -93,6 +97,14 @@ class adminPlanController extends Controller
             Ajuste::guardar('tasa_ves_usd', $nueva);
         }
         \App\Support\Moneda::olvidar();
+        // 2026-12-19 (Jhoset): Bre-B (sin comisión) para NES/PFN. Vacía = solo Wompi.
+        if ($request->has('breb_llave')) {
+            Ajuste::guardar('breb_llave', trim(strip_tags((string) $request->input('breb_llave'))));
+            Ajuste::guardar('breb_titular', trim(strip_tags((string) $request->input('breb_titular'))));
+            Ajuste::guardar('breb_banco', trim(strip_tags((string) $request->input('breb_banco'))));
+        }
+        if ($request->hasFile('breb_qr')) Ajuste::guardar('breb_qr', $request->file('breb_qr')->store('breb', 'public'));
+        elseif ($request->boolean('breb_quitar_qr')) Ajuste::guardar('breb_qr', '');
         if ($request->filled('productos_paquete_cantidad')) Ajuste::guardar('productos_paquete_cantidad', (int) $request->input('productos_paquete_cantidad'));
         if ($request->has('ejemplos_tiendas')) Ajuste::guardar(asesorEjemplosController::AJUSTE, mb_substr(strtoupper(preg_replace('/[^A-Za-z0-9,\-]/', '', str_replace([' ', ';'], ',', (string) $request->input('ejemplos_tiendas')))), 0, 300));
         if ($request->has('meta_config_id')) Ajuste::guardar('meta_config_id', preg_replace('/\D/', '', (string) $request->input('meta_config_id')));

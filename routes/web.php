@@ -106,6 +106,10 @@ Route::post('/webhooks/wompi', [wompiController::class, 'evento'])->middleware('
 // 2026-11-30: pagos con Wompi de NES por medio de LocalPro (cuenta compartida). Servidor a servidor con firma HMAC.
 Route::post('/api/pagos-externos/{origen}', [\App\Http\Controllers\pagosExternosController::class, 'crear'])->where('origen', '[a-z]+')->middleware('throttle:60,1')->name('pagosExternos.crear');
 Route::post('/api/pagos-externos/{origen}/estado', [\App\Http\Controllers\pagosExternosController::class, 'estado'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('pagosExternos.estado');
+// 2026-12-19 (Jhoset): página de pago de NES/PFN con Bre-B (sin comisión) o Wompi. Enlaces firmados.
+Route::get('/pago/{ref}', [\App\Http\Controllers\pagoDirectoController::class, 'show'])->where('ref', '[A-Z0-9\-]+')->middleware(['signed:relative', 'throttle:60,1'])->name('pagoDirecto.show');
+Route::get('/pago/{ref}/wompi', [\App\Http\Controllers\pagoDirectoController::class, 'wompi'])->where('ref', '[A-Z0-9\-]+')->middleware(['signed:relative', 'throttle:20,1'])->name('pagoDirecto.wompi');
+Route::post('/pago/{ref}/comprobante', [\App\Http\Controllers\pagoDirectoController::class, 'comprobante'])->where('ref', '[A-Z0-9\-]+')->middleware(['signed:relative', 'throttle:6,1'])->name('pagoDirecto.comprobante');
 Route::get('/pagos-externos/retorno', [\App\Http\Controllers\pagosExternosController::class, 'retorno'])->middleware('throttle:60,1')->name('pagosExternos.retorno');
 Route::get('/webhooks/meta', [metaWebhookController::class, 'verificar']);
 // Páginas legales (las pide Meta para aprobar la app)
@@ -731,6 +735,11 @@ Route::middleware(['auth', 'superadmin'])->prefix('admin')->name('admin.')->grou
     Route::post('/tiendas/{tienda}/ventas-historicas', [adminTiendaController::class, 'ventasHistoricas'])->name('tiendas.ventasHistoricas');
     Route::get('/marketplace', [\App\Http\Controllers\adminMarketplaceController::class, 'index'])->name('marketplace');
     Route::post('/marketplace', [\App\Http\Controllers\adminMarketplaceController::class, 'guardar'])->name('marketplace.guardar');
+    // 2026-12-19 (Jhoset): pagos Bre-B de NES/PFN por aprobar (comprobante)
+    Route::get('/pagos-breb', [\App\Http\Controllers\pagoDirectoController::class, 'admin'])->name('pagosBreb');
+    Route::get('/pagos-breb/{pago}/comprobante', [\App\Http\Controllers\pagoDirectoController::class, 'archivo'])->whereNumber('pago')->name('pagosBreb.archivo');
+    Route::post('/pagos-breb/{pago}/aprobar', [\App\Http\Controllers\pagoDirectoController::class, 'aprobar'])->whereNumber('pago')->name('pagosBreb.aprobar');
+    Route::post('/pagos-breb/{pago}/rechazar', [\App\Http\Controllers\pagoDirectoController::class, 'rechazar'])->whereNumber('pago')->name('pagosBreb.rechazar');
     Route::get('/planes', [adminPlanController::class, 'index'])->name('planes.index');
     Route::post('/planes', [adminPlanController::class, 'guardar'])->name('planes.guardar');
     Route::post('/salir-de-tienda', [adminTiendaController::class, 'salir'])->name('tiendas.salir');
