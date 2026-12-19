@@ -19,7 +19,7 @@
         @endunless
     </div>
 
-    <form method="post" action="{{ route('admin.planes.guardar') }}">
+    <form method="post" action="{{ route('admin.planes.guardar') }}" enctype="multipart/form-data">
         @csrf
         <div class="lp-box mb-3">
             <h3>Planes (precios en COP · y en US$ para Venezuela; si Venezuela está en bolívares se pasan con la tasa)</h3>
@@ -60,6 +60,17 @@
                 <div class="col-md-2"><label class="form-label">Productos por paquete</label><input type="number" min="1" name="productos_paquete_cantidad" class="form-control" value="{{ $paqCantidad }}"></div>
                 <div class="col-md-3 text-end"><button class="btn btn-primary btn-lg"><i class="fa-solid fa-floppy-disk me-1"></i>Guardar</button></div>
                 <div class="col-12">
+            <div class="mt-3" id="breb" style="border:1.5px solid #cfe3ff;background:#f4f8ff;border-radius:18px;padding:1rem 1.1rem">
+                <b><i class="fa-solid fa-bolt me-1" style="color:#2563eb"></i>Bre-B · cobrar sin comisión (NES y PFN)</b>
+                <small class="text-muted d-block mb-2">Con llave puesta, la página de pago de NES/PFN ofrece primero <b>Bre-B</b> (la persona transfiere a su llave y sube el comprobante; usted aprueba en <a href="{{ route('admin.pagosBreb') }}">Pagos Bre-B</a> y se entrega solo) y Wompi queda como segunda opción. Vacía = todo sigue solo con Wompi.</small>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-4"><label class="form-label">Llave Bre-B</label><input name="breb_llave" class="form-control fw-bold" maxlength="80" value="{{ \App\Support\BreB::llave() }}" placeholder="Celular, correo, cédula o @llave"></div>
+                    <div class="col-md-4"><label class="form-label">A nombre de</label><input name="breb_titular" class="form-control" maxlength="80" value="{{ \App\Support\BreB::titular() }}" placeholder="Como sale al transferir"></div>
+                    <div class="col-md-4"><label class="form-label">Banco o billetera</label><input name="breb_banco" class="form-control" maxlength="40" value="{{ \App\Support\BreB::banco() }}" placeholder="Ej. Nequi"></div>
+                    <div class="col-md-6"><label class="form-label">QR de la app del banco (opcional)</label><input type="file" name="breb_qr" accept="image/*" class="form-control"></div>
+                    <div class="col-md-6 small">@if (\App\Support\BreB::qrUrl())<img src="{{ \App\Support\BreB::qrUrl() }}" alt="QR" style="height:64px;border-radius:8px;vertical-align:middle"> <label class="ms-2"><input type="checkbox" name="breb_quitar_qr" value="1"> Quitar QR</label>@else<span class="text-muted">Sin QR: la gente paga copiando la llave.</span>@endif</div>
+                </div>
+            </div>
             <div class="mt-3" style="border:1.5px solid #cfeedd;background:#f3faf5;border-radius:18px;padding:1rem 1.1rem">
                 <b><i class="fa-solid fa-coins me-1" style="color:#16b34a"></i>Venezuela · dólares y bolívares</b>
                 <small class="text-muted d-block mb-2">Las tiendas, contadores y asesores de Venezuela trabajan en <b>dólares</b> (precios, reportes, plan y comisiones) y <b>cobran en dólares o en bolívares</b> a la tasa del día: la caja muestra el total en $ y en Bs, y los pagos en Bs (Pago Móvil, punto de venta, efectivo en Bs) se pasan solos a dólares. Los precios nunca hay que convertirlos.</small>

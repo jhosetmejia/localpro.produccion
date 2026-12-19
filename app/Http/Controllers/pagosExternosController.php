@@ -19,7 +19,7 @@ class pagosExternosController extends Controller
         if (! PagosExternos::firmaValida($origen, $cuerpo, $request->header('X-LPChat-Firma'))) {
             return response()->json(['ok' => false, 'error' => 'Firma inválida'], 401);
         }
-        if (! Wompi::activo()) {
+        if (! Wompi::activo() && ! \App\Support\BreB::activo()) {
             return response()->json(['ok' => false, 'error' => 'El pago en línea no está disponible en este momento.'], 503);
         }
         $d = json_decode($cuerpo, true) ?: [];
@@ -49,7 +49,7 @@ class pagosExternosController extends Controller
         }
         $pago = PagosExternos::crear($origen, $d);
 
-        return response()->json(['ok' => true, 'referencia' => $pago->referencia, 'url' => PagosExternos::urlCheckout($pago)]);
+        return response()->json(['ok' => true, 'referencia' => $pago->referencia, 'url' => PagosExternos::urlPago($pago)]);
     }
 
     /** NES pregunta el estado de un pago (si sigue pendiente, se le pregunta a Wompi). */

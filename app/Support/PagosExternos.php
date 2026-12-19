@@ -100,6 +100,47 @@ class PagosExternos
         return 'https://checkout.wompi.co/p/?'.http_build_query($q);
     }
 
+    /**
+     * 2026-12-19 (Jhoset): a dónde se manda a la persona. Con llave Bre-B puesta va a la página de pago de LocalPro
+     * (Bre-B sin comisión o Wompi); sin llave, directo a Wompi como siempre.
+     */
+    public static function urlPago(PagoExterno $p): string
+    {
+        if (BreB::activo()) {
+            return url(\Illuminate\Support\Facades\URL::signedRoute('pagoDirecto.show', ['ref' => $p->referencia], now()->addDays(3), false));
+        }
+
+        return self::urlCheckout($p);
+    }
+
+    /** Bre-B: el súper admin vio la plata en la cuenta y aprueba. Se entrega igual que un pago de Wompi. */
+    public static function aprobarManual(PagoExterno $p, int $porId): PagoExterno
+    {
+        $p = DB::transaction(function () use ($p, $porId) {
+            $p = PagoExterno::whereKey($p->id)->lockForUpdate()->first();
+            if ($p->estado !== 'aprobado') {
+                $p->forceFill(['estado' => 'aprobado', 'aprobado_at' => now(), 'medio' => 'BREB', 'revisado_por' => $porId, 'nota' => 'Bre-B aprobado a mano'])->save();
+            }
+
+            return $p;
+        });
+        if (! $p->notificado_at) {
+            self::avisar($p);
+        }
+
+        return $p;
+    }
+
+    public static function rechazarManual(PagoExterno $p, int $porId, string $motivo): PagoExterno
+    {
+        if ($p->estado === 'pendiente') {
+            $p->forceFill(['estado' => 'rechazado', 'revisado_por' => $porId, 'nota' => mb_substr('Bre-B: '.$motivo, 0, 250)])->save();
+            self::avisar($p);
+        }
+
+        return $p;
+    }
+
     /** Aplica una transacción de Wompi a su pago externo. Devuelve el pago (o null si no es nuestro). */
     public static function procesar(array $tx): ?PagoExterno
     {
