@@ -64,7 +64,7 @@
             <div class="mt-3" id="onepay" style="border:1.5px solid #dcd5ff;background:#f7f5ff;border-radius:18px;padding:1rem 1.1rem">
                 <b><i class="fa-solid fa-bolt me-1" style="color:#5b3fd6"></i>Bre-B con OnePay · comisión fija para pagos grandes</b>
                 <small class="text-muted d-block mb-2">Los planes desde el valor de abajo se ofrecen por <b>Bre-B</b> (QR desde cualquier banco, se activa solo). Lo demás sigue con Wompi.
-                    Estado: @if ($op::activo())<b style="color:#11702f">{{ $op::esPruebas() ? 'activo en MODO DE PRUEBA (sk_test, no mueve plata)' : 'activo con llave real' }}</b>@else<b>apagado (sin llave)</b>@endif
+                    Estado: @if ($op::activo())<b style="color:#11702f">{{ $op::esPruebas() ? 'MODO DE PRUEBA (sk_test, no mueve plata): solo lo ve usted con su sesión de súper admin' : 'activo con llave real' }}</b>@else<b>apagado (sin llave)</b>@endif
                     · Aviso de pagos (webhook): {{ $op::tiene('onepay_webhook_secreto') && $op::tiene('onepay_webhook_token') ? 'configurado ✅' : 'falta' }}.
                     En OnePay → Desarrolladores → Webhooks registre: <code>{{ route('webhooks.onepay') }}</code></small>
                 <div class="row g-2 align-items-end">

@@ -63,6 +63,11 @@ class OnePay
     /** ¿Este pago va por Bre-B? Solo pesos colombianos y desde el umbral. */
     public static function aplica(float $pesos, string $moneda = 'COP'): bool
     {
+        // Con llave de PRUEBA solo lo ve el súper admin (para probar en producción sin que los clientes vean un QR de prueba)
+        if (self::esPruebas() && ! (auth()->check() && auth()->user()->es_superadmin)) {
+            return false;
+        }
+
         return self::activo() && $moneda === Moneda::COP && $pesos >= self::umbral();
     }
 
