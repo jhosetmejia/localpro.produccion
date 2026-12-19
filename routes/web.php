@@ -102,6 +102,10 @@ Route::get('/api/nes/tienda', function (\Illuminate\Http\Request $request) {
     return response()->json($t ? ['existe' => true, 'nombre' => $t->nombre, 'url' => $t->url_catalogo] : ['existe' => (bool) $u]);
 })->middleware('throttle:120,1')->name('nes.tienda');
 Route::get('/sitemap.xml', [catalogoController::class, 'sitemap'])->name('sitemap');
+// 2026-12-19 (Jhoset): Bre-B con OnePay para planes (aviso firmado + página con el QR que se confirma sola)
+Route::post('/webhooks/onepay', [\App\Http\Controllers\onepayController::class, 'aviso'])->middleware('throttle:120,1')->name('webhooks.onepay');
+Route::get('/pagar/breb/{ref}', [\App\Http\Controllers\onepayController::class, 'pagina'])->where('ref', '[A-Za-z0-9\-]+')->middleware(['signed:relative', 'throttle:60,1'])->name('onepay.pagina');
+Route::get('/pagar/breb/{ref}/estado', [\App\Http\Controllers\onepayController::class, 'estado'])->where('ref', '[A-Za-z0-9\-]+')->middleware(['signed:relative', 'throttle:60,1'])->name('onepay.estado');
 Route::post('/webhooks/wompi', [wompiController::class, 'evento'])->middleware('throttle:60,1');
 // 2026-11-30: pagos con Wompi de NES por medio de LocalPro (cuenta compartida). Servidor a servidor con firma HMAC.
 Route::post('/api/pagos-externos/{origen}', [\App\Http\Controllers\pagosExternosController::class, 'crear'])->where('origen', '[a-z]+')->middleware('throttle:60,1')->name('pagosExternos.crear');

@@ -60,6 +60,21 @@
                 <div class="col-md-2"><label class="form-label">Productos por paquete</label><input type="number" min="1" name="productos_paquete_cantidad" class="form-control" value="{{ $paqCantidad }}"></div>
                 <div class="col-md-3 text-end"><button class="btn btn-primary btn-lg"><i class="fa-solid fa-floppy-disk me-1"></i>Guardar</button></div>
                 <div class="col-12">
+            @php $op = \App\Support\OnePay::class; @endphp
+            <div class="mt-3" id="onepay" style="border:1.5px solid #dcd5ff;background:#f7f5ff;border-radius:18px;padding:1rem 1.1rem">
+                <b><i class="fa-solid fa-bolt me-1" style="color:#5b3fd6"></i>Bre-B con OnePay · comisión fija para pagos grandes</b>
+                <small class="text-muted d-block mb-2">Los planes desde el valor de abajo se ofrecen por <b>Bre-B</b> (QR desde cualquier banco, se activa solo). Lo demás sigue con Wompi.
+                    Estado: @if ($op::activo())<b style="color:#11702f">{{ $op::esPruebas() ? 'activo en MODO DE PRUEBA (sk_test, no mueve plata)' : 'activo con llave real' }}</b>@else<b>apagado (sin llave)</b>@endif
+                    · Aviso de pagos (webhook): {{ $op::tiene('onepay_webhook_secreto') && $op::tiene('onepay_webhook_token') ? 'configurado ✅' : 'falta' }}.
+                    En OnePay → Desarrolladores → Webhooks registre: <code>{{ route('webhooks.onepay') }}</code></small>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3"><label class="form-label small fw-bold mb-1">Llave privada (sk_…)</label><input name="onepay_llave" type="password" class="form-control" value="" autocomplete="new-password" placeholder="{{ $op::activo() ? 'Guardada (vacío = no cambiar)' : 'sk_test_…' }}"></div>
+                    <div class="col-md-3"><label class="form-label small fw-bold mb-1">Secreto del webhook (whsec_…)</label><input name="onepay_webhook_secreto" type="password" class="form-control" value="" autocomplete="new-password" placeholder="{{ $op::tiene('onepay_webhook_secreto') ? 'Guardado (vacío = no cambiar)' : 'whsec_…' }}"></div>
+                    <div class="col-md-3"><label class="form-label small fw-bold mb-1">Token del webhook</label><input name="onepay_webhook_token" type="password" class="form-control" value="" autocomplete="new-password" placeholder="{{ $op::tiene('onepay_webhook_token') ? 'Guardado (vacío = no cambiar)' : 'Token de autenticación' }}"></div>
+                    <div class="col-md-2"><label class="form-label small fw-bold mb-1">Desde (pesos)</label><input name="onepay_umbral" type="number" min="1000" step="1000" class="form-control" value="{{ $op::umbral() }}"></div>
+                    <div class="col-md-1 small"><label><input type="checkbox" name="onepay_quitar" value="1"> Quitar</label></div>
+                </div>
+            </div>
             <div class="mt-3" style="border:1.5px solid #cfeedd;background:#f3faf5;border-radius:18px;padding:1rem 1.1rem">
                 <b><i class="fa-solid fa-coins me-1" style="color:#16b34a"></i>Venezuela · dólares y bolívares</b>
                 <small class="text-muted d-block mb-2">Las tiendas, contadores y asesores de Venezuela trabajan en <b>dólares</b> (precios, reportes, plan y comisiones) y <b>cobran en dólares o en bolívares</b> a la tasa del día: la caja muestra el total en $ y en Bs, y los pagos en Bs (Pago Móvil, punto de venta, efectivo en Bs) se pasan solos a dólares. Los precios nunca hay que convertirlos.</small>

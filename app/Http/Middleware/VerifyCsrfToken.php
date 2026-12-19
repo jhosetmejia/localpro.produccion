@@ -13,6 +13,7 @@ class VerifyCsrfToken extends Middleware
      */
     protected $except = [
         'webhooks/wompi',
+        'webhooks/onepay', // 2026-12-19: aviso de OnePay (firma HMAC)
         'api/pagos-externos/*', // NES pide pagos con Wompi servidor a servidor (firma HMAC)
         'webhooks/meta',
         'baja/*',

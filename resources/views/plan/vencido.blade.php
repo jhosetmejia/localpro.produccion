@@ -105,6 +105,9 @@ body{margin:0;min-height:100vh;font-family:'Plus Jakarta Sans',system-ui,sans-se
                 @if ($puedePagar)
                     <form method="post" action="{{ route('plan.pagar', $p) }}">@csrf
                         @include('plan._donacion')
+                        @if (\App\Support\OnePay::aplica((float) $p->precioEn($mc), $mc))
+                        <button type="submit" name="breb" value="1" style="margin-bottom:8px"><i class="fa-solid fa-bolt"></i> Pagar {{ $fmt($p->precioEn($mc)) }} con Bre-B</button>
+                        @endif
                         <button type="submit">
                             @if ($wompi)<i class="fa-solid fa-credit-card"></i> Pagar {{ $fmt($p->precioEn($mc)) }} @else<i class="fa-brands fa-whatsapp"></i> Pagar con LocalProo @endif
                         </button>
