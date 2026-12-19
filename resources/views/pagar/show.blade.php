@@ -28,7 +28,7 @@
 
     @if ($errors->any())<div class="msg mal">{{ $errors->first() }}</div>@endif
 
-    @if (!$wompi)
+    @if (!$wompi && !$onepay)
         <div class="card">
             <b>El pago en línea todavía no está disponible.</b>
             <p class="mb-0" style="color:var(--mut)">Escríbanos y le ayudamos a pagar su plan.</p>
@@ -51,7 +51,14 @@
             @if ($p->descripcion)<p style="color:var(--mut);margin:.2rem 0 .8rem">{{ $p->descripcion }}</p>@endif
             <form method="post" action="{{ url(\Illuminate\Support\Facades\URL::signedRoute('pagar.ir', ['tienda' => $tienda->id, 'plan' => $p->id], null, false)) }}" style="margin:0">
                 @csrf
-                <button class="btn btn-g btn-block"><i class="fa-solid fa-credit-card"></i> Pagar {{ $p->precioTexto($tienda) }}</button>
+                @php $breb = $onepay && \App\Support\OnePay::aplica((float) $p->precioEn($mc), $mc); @endphp
+                @if ($breb)
+                <button class="btn btn-g btn-block" name="breb" value="1"><i class="fa-solid fa-bolt"></i> Pagar {{ $p->precioTexto($tienda) }} con Bre-B</button>
+                <small style="display:block;text-align:center;color:var(--mut);margin:.35rem 0 .5rem">Desde la app de cualquier banco o Nequi · se activa al instante</small>
+                @endif
+                @if ($wompi)
+                <button class="btn {{ $breb ? 'btn-l' : 'btn-g' }} btn-block"><i class="fa-solid fa-credit-card"></i> {{ $breb ? 'Tarjeta, PSE o Nequi' : 'Pagar ' . $p->precioTexto($tienda) }}</button>
+                @endif
             </form>
         </div>
         @endforeach

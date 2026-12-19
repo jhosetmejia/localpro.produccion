@@ -118,7 +118,8 @@ class planController extends Controller
         abort_unless($plan->sirvePara($tienda), 404);
         $donar = \App\Support\Donacion::activa() && $request->boolean('donar') ? \App\Support\Donacion::monto() : 0;
 
-        if (!self::wompiActivo()) {
+        $breb = $request->boolean('breb') && \App\Support\OnePay::activo();
+        if (!$breb && !self::wompiActivo()) {
             $tel = preg_replace('/\D/', '', (string) Ajuste::valor('soporte_whatsapp'));
             $m = $tienda->moneda_cobro;
             $msg = "Hola LocalPro, quiero pagar el plan {$plan->nombre} (" . \App\Support\Moneda::formato($plan->precioEn($m), $m, true) . ") para la tienda {$tienda->nombre} (#{$tienda->id}).";
@@ -133,6 +134,14 @@ class planController extends Controller
             // Todo lo cubre el saldo por referidos: se activa sin pasar por Wompi
             $pago->aprobar();
             return redirect()->route('plan.index')->with('success', '🎁 ¡Su plan ' . $plan->nombre . ' quedó activo con su saldo por referidos! Vence el ' . optional($pago->fresh()->periodo_hasta)->format('d/m/Y') . '.');
+        }
+        // 2026-12-19: Bre-B con OnePay (comisión fija) para los pagos grandes
+        if ($breb && \App\Support\OnePay::aplica(Wompi::pesos($pago), (string) $pago->moneda)) {
+            return onepayController::iniciar($pago);
+        }
+        if (!self::wompiActivo()) {
+            $pago->update(['estado' => 'rechazado', 'nota' => 'Sin medio de pago disponible']);
+            return back()->withErrors('El pago en línea aún no está disponible. Comuníquese con LocalPro.');
         }
         $url = Wompi::urlCheckout($pago, route('plan.retorno', ['ref' => $pago->referencia]), Auth::user()->email, Auth::user()->name, $tienda->telefono);
 

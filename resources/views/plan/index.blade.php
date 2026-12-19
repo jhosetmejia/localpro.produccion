@@ -102,6 +102,9 @@
                 @can('editar-negocio')
                 <form method="post" action="{{ route('plan.pagar', $p) }}">@csrf
                     @include('plan._donacion')
+                    @if (\App\Support\OnePay::aplica((float) $p->precioEn($tienda->moneda_cobro), $tienda->moneda_cobro))
+                    <button class="btn btn-success w-100 mb-2" name="breb" value="1"><i class="fa-solid fa-bolt me-1"></i>Pagar con Bre-B (desde su banco)</button>
+                    @endif
                     <button class="btn {{ $wompi ? 'btn-primary' : 'btn-success' }} w-100">
                         @if ($wompi)<i class="fa-solid fa-credit-card me-1"></i>Pagar en línea @else<i class="fa-brands fa-whatsapp me-1"></i>Pagar con LocalPro @endif
                     </button>
