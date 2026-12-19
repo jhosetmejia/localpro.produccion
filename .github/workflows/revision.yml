@@ -29,7 +29,7 @@ jobs:
           exit $fallas
 
       - name: Dependencias
-        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+        run: composer remove --dev laravel/pint --no-update --no-interaction && composer install --no-interaction --prefer-dist --no-progress --no-scripts
 
       - name: Entorno de prueba
         run: |

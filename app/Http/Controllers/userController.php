@@ -160,6 +160,10 @@ class userController extends Controller
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         $n = count($elegidos);
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'n' => $n, 'permisos' => $elegidos,
+                'msg' => $n ? "Guardado ({$n} permisos extra)" : 'Guardado: solo permisos de caja']);
+        }
         return redirect()->route('users.index')->with('success', $n
             ? "Permisos de {$user->name} guardados ({$n} extra)"
             : "{$user->name} quedó solo con los permisos de caja");

@@ -9,6 +9,8 @@
   if (window.LPOpinion) return;
   var C = window.LP_OPINION || {};
   var MODULO = C.modulo || 'panel';
+  // 2026-11-18: PFN y NES cargan este archivo desde localproo.com y mandan sus fallas al mismo panel
+  var REMOTO = C.remoto ? String(C.remoto).replace(/\/$/, '') : '';
   var OSCURO = C.tema === 'oscuro';
   var recientes = [];          // últimos errores (van pegados al reporte manual)
   var enviados = 0;            // errores automáticos enviados en esta página (máximo 6)
@@ -35,18 +37,25 @@
   }
 
   function enviarJSON(url, cuerpo) {
-    return fetch(url, {
-      method: 'POST', credentials: 'same-origin', keepalive: true,
+    return fetch(REMOTO + url, {
+      method: 'POST', credentials: REMOTO ? 'omit' : 'same-origin', keepalive: true,
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token(), 'X-Requested-With': 'XMLHttpRequest' },
       body: JSON.stringify(cuerpo),
     });
   }
 
   /* ---------- errores que se reportan solos ---------- */
-  function ruido(msg, archivo) {
+  function ruido(msg, archivo, pila) {
     msg = String(msg || '');
+    // Código que mete el navegador o la app (no es de la página): la pila solo dice <anonymous>, sin archivo real
+    if (pila && /<anonymous>/.test(pila) && !/https?:\/\//.test(pila)) return true;
+    // Extensiones del navegador (Dark Reader, MetaMask, traductores…): su pila sale de chrome-extension:// y similares
+    if (pila && /(chrome|moz|safari|safari-web)-extension:\/\//i.test(pila)) return true;
+    if (/DarkReader|MetaMask/i.test(msg)) return true;
+    if (/\["@context"\]/.test(msg)) return true; // extensión de Safari que lee los datos SEO (JSON-LD) de la página (E45, E46)
     if (!msg || msg === 'Script error.' || msg === 'Script error') return true;           // de otro dominio: no dice nada
-    if (/ResizeObserver loop|Non-Error promise rejection captured|AbortError|The user aborted|cancelado|Load failed$|Failed to fetch$|NetworkError when attempting/i.test(msg)) return true;
+    if (/LPCUT_EN_APP_SIN_WEBGL|window\.ethereum|ethereum\.|selectedAddress|__gCrWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|WebViewJavascriptBridge|WeixinJSBridge|AlipayJSBridge|JSBridge|HiBrowser|_AutofillCallbackHandler|__firefox__|standardSelectors/i.test(msg)) return true; // billeteras y apps/navegadores que se meten en la página (Brave, MetaMask, Instagram, HiBrowser, WeChat)
+    if (/ResizeObserver loop|Non-Error promise rejection captured|AbortError|The user aborted|cancelado|Load failed$|Failed to fetch$|NetworkError when attempting|A network error occurred|Network request failed/i.test(msg)) return true;
     if (archivo && !/^\//.test(archivo) && archivo.indexOf(location.origin) !== 0) return true; // extensiones del navegador, anuncios, etc.
     return false;
   }
@@ -72,7 +81,7 @@
   window.addEventListener('error', function (e) {
     if (!e || e.target && e.target !== window && !e.message) return; // fallas de carga de imágenes/videos: no son errores del código
     var archivo = e.filename || '';
-    if (ruido(e.message, archivo)) return;
+    if (ruido(e.message, archivo, e.error && e.error.stack)) return;
     var donde = archivo ? archivo.replace(location.origin, '').replace(/\?.*$/, '') + ':' + (e.lineno || 0) + ':' + (e.colno || 0) : '';
     reportarError(e.message, donde, e.error && e.error.stack);
   }, true);
@@ -81,7 +90,7 @@
     var pila = r && r.stack ? String(r.stack) : '';
     var m = pila.match(/(https?:\/\/[^\s)]+):(\d+):(\d+)/);
     var archivo = m ? m[1] : '';
-    if (ruido(msg, archivo || null)) return;
+    if (ruido(msg, archivo || null, pila)) return;
     reportarError('Promesa sin atender: ' + msg, archivo ? archivo.replace(location.origin, '').replace(/\?.*$/, '') + ':' + m[2] : '', pila);
   });
 
@@ -262,10 +271,13 @@
     if (C.boton === false || document.querySelector('.lpo-fab')) return;
     estilos();
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'lpo-fab'; b.title = 'Opinar o reportar una falla';
-    b.setAttribute('aria-label', 'Opinar o reportar una falla');
-    b.innerHTML = '💬<span><b>Opinar</b> · ¿algo falla?</span>';
-    b.onclick = function () { abrir(); };
+    // 2026-11-13 (Jhoset): el botón ahora abre el chat con Mía (ella también recibe las fallas).
+    // Donde Mía no está (p. ej. LocalProCut) sigue abriendo el formulario de opinar. El formulario queda en el menú.
+    var mia = typeof window.miaAbrir === 'function';
+    b.type = 'button'; b.className = 'lpo-fab'; b.title = mia ? 'Hablar con Mía' : 'Opinar o reportar una falla';
+    b.setAttribute('aria-label', b.title);
+    b.innerHTML = mia ? '💬<span><b>Mía</b> · ¿te ayudo?</span>' : '💬<span><b>Opinar</b> · ¿algo falla?</span>';
+    b.onclick = function () { if (typeof window.miaAbrir === 'function') window.miaAbrir(); else abrir(); };
     document.body.appendChild(b);
   }
 

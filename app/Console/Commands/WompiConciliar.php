@@ -20,6 +20,8 @@ class WompiConciliar extends Command
         }
         $n = Wompi::verificarPendientes(null, 200);
         $this->info("Pagos aprobados ahora: $n");
+        $e = \App\Support\PagosExternos::conciliar();
+        $this->info("Pagos de NES aprobados ahora: $e");
         return self::SUCCESS;
     }
 }

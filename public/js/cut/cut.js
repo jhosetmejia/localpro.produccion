@@ -5,9 +5,14 @@ import { Motor, TRANSICIONES, EFECTOS, FILTROS, ANIMACIONES } from './motor.js';
 import * as SUB from './subtitulos.js';
 import * as BEL from './belleza.js';
 import * as FON from './fondo.js';
+import * as PL from './plantillas.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// 2026-11-23 (E41): si el navegador restauró una página vieja (sin piezas nuevas) con este cut.js nuevo, se recarga una sola vez
+if (!document.getElementById('cutCalidad')) {
+  try { if (!sessionStorage.getItem('cutRecarga')) { sessionStorage.setItem('cutRecarga', '1'); location.reload(); } } catch (e) {}
+} else { try { sessionStorage.removeItem('cutRecarga'); } catch (e) {} }
 const fmt = (t) => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t % 60), d = Math.floor((t % 1) * 10); return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${d}`; };
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const contar = (tipo, datos) => { try { window.cutContar?.(tipo, datos); } catch (e) { /* el contador nunca debe dañar el editor */ } };
@@ -471,6 +476,7 @@ function vigilarPegada(c, cv) {
   }
 }
 function reportarVideo(msg, c) {
+  if (!c) return; // 2026-11-18: al volver de otra app sin clips no hay qué reportar
   const v = c.el || {};
   window.LPOpinion?.error(new Error(msg), {
     fase: 'reproducir', ios: IOS, paused: v.paused, readyState: v.readyState, networkState: v.networkState, error: v.error?.code || null,
@@ -615,9 +621,13 @@ function relojVideo(L, ahora) {
     // El clip llegó a su final: pasar al siguiente
     if (v.ended || v.currentTime >= c.out - 0.04) return Math.max(S.t, L.start[i] + largo(c));
     if (S._esperaId !== c.id) { S._esperaId = c.id; S._espera = 0; }
-    if (v.paused || v.seeking || v.readyState < 3) {
+    // Firefox deja readyState en 2 aunque el video va bien: si el tiempo del video sigue avanzando, está sonando (E43)
+    if (v.currentTime !== c._rvT) { c._rvT = v.currentTime; c._rvMov = ahora; }
+    const avanza = !v.paused && !v.seeking && v.readyState >= 2 && ahora - (c._rvMov || 0) < 500;
+    if (!avanza && (v.paused || v.seeking || v.readyState < 3)) {
       S._espera ||= ahora;
       if (ahora - S._espera > 1500 && !c._relRec) { c._relRec = true; S._espera = ahora; pedirCopiaVista(c); recargarVideo(c); return S.t; } // 1º se recarga
+      if (ahora - S._espera > 1500 && c._vistaP && !c.urlVista) { if (!c._avisoCopia) { c._avisoCopia = 1; aviso('Este video es muy pesado para la vista previa de este celular (' + (c.w || '') + 'x' + (c.h || '') + '). Estoy preparando una copia liviana; en un momento se ve fluido. El video final sale con la calidad original.'); } return null; } // 2026-11-18
       if (ahora - S._espera > 1500) { if (!S._esperaRep) { S._esperaRep = true; reportarVideo('Vista previa: el video no arranca o se detiene (la línea sigue sola)', c); } return null; } // si no arranca en 1.5 s, sigue con el reloj normal
       return S.t;
     }
@@ -1327,8 +1337,9 @@ async function textoAVoz(poner) {
   ttsOcupado = true; pinta(3, 'Preparando la voz…');
   contar('texto_a_voz', { voz: voz.id, letras: texto.length });
   try {
-    trabVoz ||= new Worker(new URL('./voz.js', import.meta.url), { type: 'module' });
-    const r = await new Promise((ok, mal) => {
+    // 2026-11-18: si la voz no carga (celular sin memoria con muchos videos, o la red se cortó) se reintenta una vez con un trabajador nuevo
+    const hablarUnaVez = () => new Promise((ok, mal) => {
+      trabVoz ||= new Worker(new URL('./voz.js', import.meta.url), { type: 'module' });
       trabVoz.onmessage = (e) => {
         const d = e.data;
         if (d.tipo === 'descarga') pinta(d.pct * 0.8, `Bajando la voz (solo la primera vez) ${d.pct}%`);
@@ -1340,6 +1351,16 @@ async function textoAVoz(poner) {
       trabVoz.onerror = (e) => mal(new Error(e.message || 'La voz no cargó'));
       trabVoz.postMessage({ tipo: 'hablar', texto, voz, lento: v.lento || 1 });
     });
+    let r;
+    try { r = await hablarUnaVez(); } catch (e1) {
+      try { trabVoz?.terminate(); } catch (e2) { /* nada */ } trabVoz = null;
+      pinta(5, 'Reintentando la voz…');
+      await new Promise(x => setTimeout(x, 800));
+      try { r = await hablarUnaVez(); } catch (e3) {
+        if (/no cargó/i.test(e3.message)) e3.message = 'La voz no cargó. Revise su internet' + (S.clips.length > 8 ? ' o cierre otras apps (el celular se quedó sin memoria con tantos videos)' : '') + ' e intente de nuevo.';
+        throw e3;
+      }
+    }
     const wav = wavDe(r.pcm, r.sr);
     if (prog) prog.hidden = true;
     if (!poner) {
@@ -1647,15 +1668,18 @@ async function agregarArchivos(lista) {
         try { await prepararClip(c); } catch (e2) { c.tipo = antes; throw e1; } // el aviso habla de lo que parecía (antes decía "formato de video" a una foto)
       }
       S.clips.push(reg(c));
+      if (!IOS && c.tipo === 'video') pedirCopiaVista(c); // 2026-11-18: 4K en Android → copia liviana desde ya
       await DB.put('archivos', c.fileId, c.file);
     } catch (e) {
       if (e?.soloAudio) { await agregarMusica(f, f.name, `"${f.name}" no tiene imagen, solo sonido: lo agregué como audio 🎵`); continue; }
       const heic = /\.hei[cf]$/i.test(f.name) || /hei[cf]/i.test(f.type);
+      const cabeza = await f.slice(0, 12).arrayBuffer().then(b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(' ')).catch(() => '?');
+      if (cabeza === '?') aviso(`No pude leer "${f.name}" (${Math.round(f.size / 1e6)} MB). Si está en Google Fotos o en la nube, descárguelo primero al celular y vuelva a agregarlo; si lo estaba pasando por WhatsApp, espere a que termine de bajar.`, 'mal'); else
       aviso(heic ? `"${f.name}" es una foto HEIC del iPhone y este navegador no la abre. Compártala como JPG o en el iPhone ponga Ajustes → Cámara → Formatos → Más compatible.`
         : c.tipo === 'imagen' ? `No pude abrir la foto "${f.name}" (puede estar dañada o incompleta). Ábrala en la galería y compártala de nuevo, o tómele captura de pantalla.`
         : `"${f.name}" usa un formato que este celular no puede leer en el navegador. Pruebe abrirlo en Chrome actualizado o grábelo en "Más compatible" (H.264).`, 'mal');
-      const cabeza = await f.slice(0, 12).arrayBuffer().then(b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(' ')).catch(() => '?');
-      window.LPOpinion?.error(new Error('No abrió un archivo: ' + (e?.message || e)), { fase: 'agregar', cabeza, tipo: f.type || '?', ext: (f.name.match(/\.\w+$/) || [''])[0].toLowerCase(), mb: Math.round(f.size / 1e5) / 10, real: real || '?', como: c.tipo });
+      // 2026-11-23 (E40): si ni siquiera se pueden leer los bytes, el archivo no está en el celular (nube/WhatsApp a medio bajar): ya se le explica, no es falla del código
+      if (cabeza !== '?') window.LPOpinion?.error(new Error('No abrió un archivo: ' + (e?.message || e)), { fase: 'agregar', cabeza, tipo: f.type || '?', ext: (f.name.match(/\.\w+$/) || [''])[0].toLowerCase(), mb: Math.round(f.size / 1e5) / 10, real: real || '?', como: c.tipo });
     }
   }
   cargandoMsg(null);
@@ -1726,7 +1750,7 @@ function mover(d) {
 }
 
 /* ---------- panel de herramientas ---------- */
-const TITULOS = { plantillas: 'Plantilla de texto', letra: 'Letra automática', 'f-opacidad': 'Opacidad', 'f-fondo': 'Eliminar fondo', 'f-mascara': 'Máscara', 'm-vol': 'Volumen', 'm-fade': 'Desvanecer', 'm-efx': 'Efectos de audio', 'm-vel': 'Velocidad', voz: 'Texto a voz', volumen: 'Volumen', animaciones: 'Animaciones', recortar: 'Recortar', editar: 'Editar', audio: 'Audio', texto: 'Texto', efectos: 'Efectos', superposicion: 'Superposición', subtitulos: 'Subtítulos', filtros: 'Filtros', ajustar: 'Ajustar', stickers: 'Stickers', formato: 'Relación de aspecto', fondo: 'Fondo', velocidad: 'Velocidad', transicion: 'Transición', belleza: 'Belleza del rostro', capa: 'Capa', portada: 'Portada' };
+const TITULOS = { marca: 'Kit de marca', plantillas: 'Plantilla de texto', letra: 'Letra automática', 'f-opacidad': 'Opacidad', 'f-fondo': 'Eliminar fondo', 'f-mascara': 'Máscara', 'm-vol': 'Volumen', 'm-fade': 'Desvanecer', 'm-efx': 'Efectos de audio', 'm-vel': 'Velocidad', voz: 'Texto a voz', volumen: 'Volumen', animaciones: 'Animaciones', recortar: 'Recortar', editar: 'Editar', audio: 'Audio', texto: 'Texto', efectos: 'Efectos', superposicion: 'Superposición', subtitulos: 'Subtítulos', filtros: 'Filtros', ajustar: 'Ajustar', stickers: 'Stickers', formato: 'Relación de aspecto', fondo: 'Fondo', velocidad: 'Velocidad', transicion: 'Transición', belleza: 'Belleza del rostro', capa: 'Capa', portada: 'Portada' };
 function abrirTab(t) {
   S.tab = t;
   pintarBarra();
@@ -1874,6 +1898,7 @@ function pintarBarra() {
 }
 barra.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.plantillas != null) return PL.abrirPlantillas();
   if (b.dataset.volver != null) { S.barraClip = false; S.barraAudio = false; S.barraTexto = false; S.sel = null; S.selM = null; S.selC = null; abrirTab(null); pintarLinea(); return; }
   if (b.dataset.acc === 'c-eliminar') { S.capas = S.capas.filter(x => x.id !== S.selC); S.selC = null; abrirTab(null); pintarLinea(); guardar(); return; }
   if (b.dataset.tab === 'audio' && innerWidth < 1000) return abrirBarraAudio();
@@ -2139,6 +2164,7 @@ function chips(nombre, opciones, actual) {
 function pintarPanel() {
   const p = $('#cutPanelCuerpo');
   if (!S.tab) { p.innerHTML = ''; return; }
+  if (S.tab === 'marca') return PL.panelMarca(p); // 2026-11-30: Kit de marca (como CapCut)
   const c = clipSel();
   const m = S.musica.find(x => x.id === S.selM);
   if (S.tab === 'editar') {
@@ -2836,7 +2862,30 @@ function tarjetaPelea(ad) {
     <img class="pelea-logo" src="/img/anuncios/pfn-logo.png" alt="PFN">
     <span class="pelea-txt"><small>🥊 ${esc(info)}</small><b>${esc(m ? m[1] : sub)}</b>${m ? `<span>${esc(m[2])}</span>` : ''}<i class="ir">Entradas →</i></span></a>`;
 }
+// Diseño de comedia (Festival del Humor): telón, reflector y micrófono
+function tarjetaHumor(ad) {
+  const tit = String(ad.t || '').split('·')[0].trim() || 'El mejor comediante de Pasto';
+  const fecha = ad.fecha || String(ad.t || '').split('·')[1]?.trim() || '';
+  return `<a class="aj-anuncio ad-humor" href="${esc(ad.u)}" target="_blank" rel="noopener"><em>Anuncio</em>
+    <svg class="humor-fondo" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="hmF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14040a"/><stop offset="1" stop-color="#2b0710"/></linearGradient>
+        <linearGradient id="hmT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a0f1c"/><stop offset=".5" stop-color="#b3192b"/><stop offset="1" stop-color="#6a0c17"/></linearGradient>
+        <radialGradient id="hmL" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#fff6cf" stop-opacity=".75"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="400" height="200" fill="url(#hmF)"/>
+      <path d="M232 0 L262 0 L360 200 L170 200 Z" fill="url(#hmL)" opacity=".55"/>
+      <ellipse cx="292" cy="186" rx="70" ry="12" fill="#fff6cf" opacity=".25"/>
+      <g fill="url(#hmT)">${[0, 1, 2, 3].map(i => `<path d="M${330 + i * 18} 0 Q${338 + i * 18} 100 ${328 + i * 18} 200 L${346 + i * 18} 200 Q${352 + i * 18} 100 ${346 + i * 18} 0 Z" opacity="${0.75 + (i % 2) * 0.2}"/>`).join('')}</g>
+      <path d="M0 0 L400 0 L400 16 Q300 30 200 18 Q100 30 0 16 Z" fill="#8f1322"/>
+      <g stroke="#cfcfcf" stroke-width="3" fill="none"><path d="M292 92 L292 186"/><path d="M272 186 L312 186"/></g>
+      <rect x="284" y="64" width="16" height="30" rx="8" fill="#2b2b2b" stroke="#9a9a9a" stroke-width="2"/>
+      <g fill="#ffd166">${[[230, 40], [250, 120], [372, 60], [210, 90], [388, 140]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1 + (i % 2) * 0.8}" opacity=".8"/>`).join('')}</g>
+    </svg>
+    <span class="humor-txt"><small>🎤 FESTIVAL DEL HUMOR${fecha ? ' · ' + esc(fecha) : ''}</small><b>${esc(tit)}</b><span>${esc(ad.s || 'Regístrate y participa')}</span><i class="ir">Regístrate →</i></span></a>`;
+}
 function tarjetaAd(ad) {
+  if (ad.d === 'humor') return tarjetaHumor(ad);
   if (ad.d === 'moda') return tarjetaModa(ad);
   if (ad.d === 'pelea') return tarjetaPelea(ad);
   const txt = `<i>${esc(ad.e || '📢')}</i><span><b>${esc(ad.t)}</b><small>${esc(ad.s || '')}</small></span><span class="ir">Ver</span>`;
@@ -2928,12 +2977,13 @@ function pintarAjExp() {
 }
 function abrirAjExp(si) {
   const m = $('#cutAjExp'), b = $('#cutCalidad');
+  if (!m || !b) return; // página vieja guardada por el navegador (sin el panel de calidad)
   si = si ?? m.hidden;
   if (si) { pausar(); document.documentElement.style.setProperty('--alto-top', Math.round($('.cut-top').getBoundingClientRect().bottom) + 'px'); pintarAjExp(); }
   m.hidden = !si; b.classList.toggle('on', si);
 }
-$('#cutCalidad').addEventListener('click', () => abrirAjExp());
-$('#cutAjExp').addEventListener('click', (e) => { if (e.target.id === 'cutAjExp') abrirAjExp(false); });
+$('#cutCalidad')?.addEventListener('click', () => abrirAjExp());
+$('#cutAjExp')?.addEventListener('click', (e) => { if (e.target.id === 'cutAjExp') abrirAjExp(false); });
 pintarCalidad();
 /* ---------- X arriba: guarda y vuelve a "Mis proyectos" (como CapCut) ---------- */
 $('#cutCerrar').addEventListener('click', async () => {
@@ -3879,6 +3929,18 @@ document.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfe
 try {
   motor = new Motor();
 } catch (e) {
+  // 2026-11-18: el navegador de Instagram/Facebook/TikTok no trae la parte gráfica: se ofrece abrir en Chrome/Safari
+  const enApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|TikTok|musical_ly|Snapchat|; wv\)/i.test(navigator.userAgent);
+  if (enApp) {
+    window.__cut = true;
+    const android = /Android/i.test(navigator.userAgent);
+    const intent = 'intent://' + location.host + '/cut#Intent;scheme=https;package=com.android.chrome;end';
+    $('#cutVacio').hidden = false;
+    $('#cutVacio').innerHTML = `<h2>Ábralo en ${android ? 'Chrome' : 'Safari'}</h2><p>El navegador de esta app (Instagram, Facebook o TikTok) no deja usar el editor de video.</p>`
+      + (android ? `<a class="grande" href="${intent}">Abrir en Chrome</a>` : `<p>Toque <b>⋯</b> arriba a la derecha y elija <b>Abrir en el navegador</b>.</p>`)
+      + `<p style="font-size:.85rem;color:#aaa">O copie este enlace: <b>${location.host}/cut</b></p>`;
+    throw new Error('LPCUT_EN_APP_SIN_WEBGL');
+  }
   $('#cutVacio').innerHTML = `<h2>Su navegador no alcanza</h2><p>${esc(e.message)}</p>`;
   throw e;
 }
@@ -3888,6 +3950,23 @@ abrirTab(innerWidth >= 1000 ? 'editar' : null);
 registrarHist();
 requestAnimationFrame(bucle);
 recuperar();
+/* 2026-11-30 (Jhoset): Plantillas de video y Kit de marca, como CapCut (plantillas.js) */
+PL.iniciar({
+  S, DB, uid, reg, lay, largo, aviso, preguntar, cargandoMsg, prepararClip, abrirImagen, cargarCapaImagen, limpiarEditor, guardarYa, irA, abrirTab, pintarLinea,
+  guardar: () => guardar(), contar,
+  listo: () => {
+    cargandoMsg(null);
+    S.sel = S.clips[0]?.id || null; S.t = 0;
+    ajustarVista(); pintarLinea(); pintarPanel();
+    HIST.pila = []; HIST.pos = -1; registrarHist(); guardarYa();
+    irA(0); setTimeout(() => reproducir(), 300);
+  },
+  listoCapa: () => { pintarLinea(); guardar(); },
+}).catch(() => {});
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-ir-plantillas]')) PL.abrirPlantillas();
+  else if (e.target.closest('[data-ir-kit]')) PL.abrirKit();
+});
 document.fonts.load('900 40px Montserrat');
 document.fonts.load('italic 700 40px "Playfair Display"');
 document.fonts.load('700 40px "Space Mono"');

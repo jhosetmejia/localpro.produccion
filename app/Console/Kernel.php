@@ -17,8 +17,13 @@ class Kernel extends ConsoleKernel
     {
         // $schedule->command('inspire')->hourly();
         $schedule->command('wompi:conciliar')->everyTenMinutes()->withoutOverlapping();
+        // 2026-12-19: Bre-B con OnePay: pagos pendientes cuyo aviso no llegó
+        $schedule->command('onepay:conciliar')->everyFiveMinutes()->withoutOverlapping();
         // Vigilante de errores: si alguien recibe un error, le llega un correo al súper administrador
         $schedule->command('localpro:vigilar-errores')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('localpro:vigilar-respaldos')->hourlyAt(35)->withoutOverlapping();
+        $schedule->command('localpro:vigilar-centro')->everyTenMinutes()->withoutOverlapping(15);
+        $schedule->command('localpro:vigilar-centro --resumen')->dailyAt('07:00')->withoutOverlapping();
         // Opiniones y fallas que manda la gente (botón Opinar) + errores del navegador: correo al súper administrador
         $schedule->command('localpro:opiniones --avisar')->everyTenMinutes()->withoutOverlapping();
         // LocalProCut: ciudad aproximada de cada visita (y se borra la IP)
@@ -37,6 +42,12 @@ class Kernel extends ConsoleKernel
         // Consultorios: recordatorio por correo de las citas de mañana, con enlace para confirmar o cancelar
         $schedule->command('consultorio:recordatorios')->dailyAt('09:05')->withoutOverlapping();
         // Separados por vencer: correo al cliente 3 días antes, el día que vence y al día siguiente
+        // LP Chat: los chats guardan 7 días y los estados 24 horas
+        $schedule->command('lpchat:limpiar')->hourlyAt(17)->withoutOverlapping(30);
+        // 2026-12-12: LocalPro (patrocinador de PFN/NES) le escribe una vez a esa gente; responde la IA de LocalPro
+        $schedule->command('lpchat:campana-localpro')->everyFiveMinutes()->withoutOverlapping(10)->runInBackground();
+        // LP Chat: copia aquí las fotos de PFN/NES (llegan como enlaces de Backblaze que se vencen)
+        $schedule->command('lpchat:fotos')->everyFiveMinutes()->withoutOverlapping(10)->runInBackground();
         $schedule->command('separados:avisos')->dailyAt('09:20')->withoutOverlapping();
         // Prospección: busca firmas contables y su correo; envía la secuencia repartida en el día (lunes a viernes, 8 a 5)
         $schedule->command('prospectos:buscar')->dailyAt('06:30')->withoutOverlapping(60)->runInBackground();

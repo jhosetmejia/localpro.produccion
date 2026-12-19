@@ -21,6 +21,7 @@ class pagarController extends Controller
             'tienda' => $tienda->load('plan'),
             'planes' => Plan::paraTienda($tienda),
             'wompi' => Wompi::activo(),
+            'onepay' => \App\Support\OnePay::activo(),
             'soporte' => preg_replace('/\D/', '', (string) Ajuste::valor('soporte_whatsapp')),
         ]);
     }
@@ -28,7 +29,9 @@ class pagarController extends Controller
     public function ir(Request $request, Tienda $tienda, Plan $plan)
     {
         abort_unless($plan->activo && !$plan->es_gratis && $plan->sirvePara($tienda), 404);
-        if (!Wompi::activo()) {
+        // 2026-12-19: Bre-B con OnePay (comisión fija) para los pagos grandes
+        $breb = $request->boolean('breb') && \App\Support\OnePay::activo();
+        if (!$breb && !Wompi::activo()) {
             return back()->withErrors('El pago en línea aún no está disponible. Comuníquese con LocalPro.');
         }
         $pago = self::crearPago($tienda, $plan, Auth::id(), Auth::check() ? 'Pagado desde enlace por ' . Auth::user()->name : 'Pagado desde enlace de pago');
@@ -36,6 +39,14 @@ class pagarController extends Controller
             // Todo lo cubre el saldo por referidos: se activa sin pasar por Wompi
             $pago->aprobar();
             return view('pagar.retorno', ['pago' => $pago->fresh(['tienda', 'plan']), 'tienda' => $tienda]);
+        }
+
+        if ($breb && \App\Support\OnePay::aplica(Wompi::pesos($pago), (string) $pago->moneda)) {
+            return onepayController::iniciar($pago);
+        }
+        if (!Wompi::activo()) {
+            $pago->update(['estado' => 'rechazado', 'nota' => 'Sin medio de pago disponible']);
+            return back()->withErrors('El pago en línea aún no está disponible. Comuníquese con LocalPro.');
         }
 
         return redirect()->away(Wompi::urlCheckout($pago, route('pagar.retorno', ['ref' => $pago->referencia]), $tienda->email, $tienda->nombre, $tienda->telefono));

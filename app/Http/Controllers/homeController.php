@@ -45,9 +45,7 @@ class homeController extends Controller
             session()->flash('success', '¡Pago aprobado! Su plan quedó activo' . ($tienda->plan_vence ? ' hasta el ' . $tienda->plan_vence->format('d/m/Y') : '') . '. Su comprobante de pago está en Mi plan → Facturación y comprobantes.');
         }
 
-        if ($tienda->plan_vencido && !Auth::user()->es_superadmin) {
-            return redirect()->route('plan.index');
-        }
+        // Plan vencido: ve su panel bloqueado con la franja roja de pagar (RequiereTienda / layouts.app)
 
         // Creador de contenido: su inicio es Mis redes (publicar y programar sus videos)
         if ($tienda->tipo_negocio === 'creador') {

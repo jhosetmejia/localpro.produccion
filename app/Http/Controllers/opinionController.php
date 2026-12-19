@@ -79,9 +79,25 @@ class opinionController extends Controller
         if (preg_match('/bot\b|googlebot|bingbot|crawler|spider|slurp|lighthouse|headlesschrome|pagespeed|facebookexternalhit/i', (string) $request->userAgent())) {
             return response()->json(['ok' => true]);
         }
+        // Scripts que meten los navegadores (Brave __firefox__/standardSelectors, HiBrowser, billeteras) y caídas de internet:
+        // no son fallas del código. Se filtran también aquí por si el navegador tiene guardado un lp-opinion.js viejo.
+        if ($this->esRuido($d['mensaje'], (string) ($d['pila'] ?? ''))) {
+            return response()->json(['ok' => true]);
+        }
         $mensaje = Str::limit(trim($d['mensaje']), 480, '…');
         $donde = $this->limpiarDonde($d['donde'] ?? null);
         $modulo = $this->modulo($d['modulo'] ?? null);
+        // 2026-11-18: fallas de PFN y NES (llegan desde su dominio); el módulo lo decide el dominio, no lo que mande la página
+        $origen = (string) parse_url((string) ($request->headers->get('Origin') ?: $request->headers->get('Referer')), PHP_URL_HOST);
+        if (preg_match('/(^|\.)pastofightnight\.com$/i', $origen)) {
+            $modulo = 'pfn';
+        } elseif (preg_match('/(^|\.)narinoexposhow\.com$/i', $origen)) {
+            $modulo = 'nes';
+        } elseif (preg_match('/(^|\.)carismatrade\.com$/i', $origen)) {
+            $modulo = 'eco'; // 2026-11-30: ECO (Carisma Trade / Llantas Emotion)
+        } elseif (in_array($modulo, ['pfn', 'nes', 'eco'], true)) {
+            $modulo = 'panel';
+        }
         // Los números cambiantes (ids, tiempos) no deben partir el mismo error en muchos
         $firma = sha1($modulo . '|' . preg_replace('/\d+(\.\d+)?/', '#', $mensaje) . '|' . preg_replace('/\?v=\d+/', '', (string) $donde));
         $ahora = now();
@@ -112,6 +128,18 @@ class opinionController extends Controller
             ]);
         }
         return response()->json(['ok' => true]);
+    }
+
+    public static function esRuido(string $msg, string $pila = ''): bool
+    {
+        if ($pila !== '' && str_contains($pila, '<anonymous>') && !preg_match('#https?://#', $pila)) {
+            return true;
+        }
+        // Extensiones del navegador (Dark Reader, MetaMask, traductores…): no son fallas del código (E42, E44)
+        if (preg_match('#(chrome|moz|safari|safari-web)-extension://#i', $pila) || preg_match('/DarkReader|MetaMask|\["@context"\]/i', $msg)) { // E45, E46: extensión de Safari que lee el JSON-LD
+            return true;
+        }
+        return (bool) preg_match('/__firefox__|standardSelectors|window\.ethereum|ethereum\.|selectedAddress|__gCrWeb|webkit\.messageHandlers|instantSearchSDKJSBridge|WebViewJavascriptBridge|WeixinJSBridge|AlipayJSBridge|JSBridge|HiBrowser|_AutofillCallbackHandler|A network error occurred|Network request failed|Failed to fetch|Load failed|NetworkError when attempting|^Script error\.?$/i', $msg);
     }
 
     // "Mis reportes": lo que la persona nos ha escrito y lo que le contestamos

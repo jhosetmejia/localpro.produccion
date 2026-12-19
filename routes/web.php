@@ -85,10 +85,32 @@ Route::get('/t/{slug}/carta-ia', [catalogoController::class, 'cartaIa'])->where(
 Route::get('/t/{slug}/carta/imprimir', [catalogoController::class, 'cartaImprimir'])->where('slug', '[a-z0-9-]+')->middleware('throttle:60,1')->name('catalogo.carta.imprimir');
 Route::get('/t/{slug}/p/{producto}', [catalogoController::class, 'producto'])->where(['slug' => '[a-z0-9-]+', 'producto' => '[0-9]+(-[a-z0-9-]*)?'])->middleware('throttle:120,1')->name('catalogo.producto');
 // LocalProo Marketplace: todas las tiendas en línea y sus productos en un solo lugar
+// Asistente IA de la página (burbuja de ayuda)
+Route::post('/asistente/ia', [\App\Http\Controllers\AsistenteController::class, 'responder'])->middleware('throttle:15,1')->name('asistente.ia');
+Route::post('/asistente/voz', [\App\Http\Controllers\AsistenteController::class, 'voz'])->middleware('throttle:6,1')->name('asistente.voz');
 Route::get('/marketplace', [\App\Http\Controllers\marketplaceController::class, 'index'])->middleware('throttle:120,1')->name('marketplace');
 Route::get('/mercado', fn () => redirect()->route('marketplace', request()->query(), 301));
+// 2026-11-17 (Jhoset): Nariño ExpoShow pregunta (servidor a servidor, firmado) si su marca ya creó su cuenta/tienda aquí.
+Route::get('/api/nes/tienda', function (\Illuminate\Http\Request $request) {
+    $email = strtolower(trim((string) $request->query('email')));
+    $ts = (int) $request->query('ts');
+    $firma = \App\Support\ConexionNes::firma($email.'|'.$ts);
+    abort_unless($firma && hash_equals($firma, (string) $request->query('f')) && abs(time() - $ts) < 600, 403);
+    $u = \App\Models\User::whereRaw('LOWER(email) = ?', [$email])->first();
+    $t = $u?->tienda;
+
+    return response()->json($t ? ['existe' => true, 'nombre' => $t->nombre, 'url' => $t->url_catalogo] : ['existe' => (bool) $u]);
+})->middleware('throttle:120,1')->name('nes.tienda');
 Route::get('/sitemap.xml', [catalogoController::class, 'sitemap'])->name('sitemap');
+// 2026-12-19 (Jhoset): Bre-B con OnePay para planes (aviso firmado + página con el QR que se confirma sola)
+Route::post('/webhooks/onepay', [\App\Http\Controllers\onepayController::class, 'aviso'])->middleware('throttle:120,1')->name('webhooks.onepay');
+Route::get('/pagar/breb/{ref}', [\App\Http\Controllers\onepayController::class, 'pagina'])->where('ref', '[A-Za-z0-9\-]+')->middleware(['signed:relative', 'throttle:60,1'])->name('onepay.pagina');
+Route::get('/pagar/breb/{ref}/estado', [\App\Http\Controllers\onepayController::class, 'estado'])->where('ref', '[A-Za-z0-9\-]+')->middleware(['signed:relative', 'throttle:60,1'])->name('onepay.estado');
 Route::post('/webhooks/wompi', [wompiController::class, 'evento'])->middleware('throttle:60,1');
+// 2026-11-30: pagos con Wompi de NES por medio de LocalPro (cuenta compartida). Servidor a servidor con firma HMAC.
+Route::post('/api/pagos-externos/{origen}', [\App\Http\Controllers\pagosExternosController::class, 'crear'])->where('origen', '[a-z]+')->middleware('throttle:60,1')->name('pagosExternos.crear');
+Route::post('/api/pagos-externos/{origen}/estado', [\App\Http\Controllers\pagosExternosController::class, 'estado'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('pagosExternos.estado');
+Route::get('/pagos-externos/retorno', [\App\Http\Controllers\pagosExternosController::class, 'retorno'])->middleware('throttle:60,1')->name('pagosExternos.retorno');
 Route::get('/webhooks/meta', [metaWebhookController::class, 'verificar']);
 // Páginas legales (las pide Meta para aprobar la app)
 foreach (['privacidad' => 'privacidad', 'terminos' => 'terminos', 'eliminar-datos' => 'eliminar'] as $ruta => $vista) {
@@ -108,6 +130,8 @@ Route::get('/cut', function () {
         'Referrer-Policy' => 'strict-origin-when-cross-origin',
         'X-Frame-Options' => 'SAMEORIGIN',
         'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
+        // Que el celular no guarde la página vieja: siempre HTML al día con el cut.js nuevo (E41)
+        'Cache-Control' => 'no-cache, must-revalidate',
     ]);
 })->name('cut');
 Route::redirect('/localprocut', '/cut');
@@ -117,6 +141,7 @@ Route::post('/opinion/error', [\App\Http\Controllers\opinionController::class, '
 // Contador de LocalProCut (visitas, qué hace cada persona, si comparte, instala o se registra)
 Route::post('/cut/visita', [\App\Http\Controllers\cutVisitasController::class, 'visita'])->middleware('throttle:20,1')->name('cut.visita');
 Route::post('/cut/evento', [\App\Http\Controllers\cutVisitasController::class, 'evento'])->middleware('throttle:60,1')->name('cut.evento');
+Route::get('/cut/marca', [\App\Http\Controllers\cutMarcaController::class, 'datos'])->middleware('throttle:30,1')->name('cut.marca');
 Route::post('/visita/latido', [\App\Http\Middleware\ContarVisita::class, 'latido'])->middleware('throttle:10,1')->name('visita.latido');
 Route::get('/opinion/mias', [\App\Http\Controllers\opinionController::class, 'mias'])->middleware(['auth', 'throttle:30,1'])->name('opinion.mias');
 Route::get('/360', [\App\Http\Controllers\giro360Controller::class, 'index'])->name('giro360');
@@ -207,6 +232,9 @@ Route::get('/prueba/{codigo}', [cursoController::class, 'verPrueba'])->where('co
 // El código siempre empieza con letra (CERT-00001); así no se cruza con /certificado/{nivel} del panel
 Route::get('/certificado/{codigo}', [cursoController::class, 'verificar'])->where('codigo', '[A-Za-z][A-Za-z0-9\-]*')->name('certificado.verificar');
 
+// Verificación pública de la constancia de experiencia del asesor (enlace firmado del QR)
+Route::get('/constancia/{codigo}', [\App\Http\Controllers\asesorCertificadosController::class, 'verificar'])->where('codigo', '[A-Za-z0-9\-]+')->name('constancia.verificar');
+
 // ===== Panel de la red comercial (asesores y líderes) =====
 Route::middleware(['auth', 'asesor'])->prefix('asesor')->name('asesor.')->group(function () {
     Route::get('/', [asesorPanelController::class, 'index'])->name('index');
@@ -214,6 +242,9 @@ Route::middleware(['auth', 'asesor'])->prefix('asesor')->name('asesor.')->group(
     Route::get('/comisiones', [asesorPanelController::class, 'comisiones'])->name('comisiones');
     Route::get('/vender', [\App\Http\Controllers\asesorVenderController::class, 'index'])->name('vender');
     Route::get('/estados', [\App\Http\Controllers\asesorVenderController::class, 'imagenes'])->name('estados');
+    // Certificados: curso básico + constancia de experiencia en PDF (pide mínimo 2 cursos de Aprende)
+    Route::get('/certificados', [\App\Http\Controllers\asesorCertificadosController::class, 'index'])->name('certificados');
+    Route::get('/certificados/constancia', [\App\Http\Controllers\asesorCertificadosController::class, 'constancia'])->name('certificados.constancia');
     Route::post('/aspirantes/{aspirante}', [aspiranteController::class, 'decidir'])->name('aspirantes.decidir');
     Route::post('/equipo/{aspirante}/desactivar', [aspiranteController::class, 'desactivar'])->name('equipo.desactivar');
 });
@@ -452,6 +483,7 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::get('/separados', [separadoController::class, 'index'])->name('separados.index');
     Route::get('/egresos', [\App\Http\Controllers\egresoController::class, 'index'])->name('egresos.index');
     Route::post('/egresos', [\App\Http\Controllers\egresoController::class, 'store'])->middleware('throttle:30,1')->name('egresos.store');
+    Route::put('/egresos/{egreso}', [\App\Http\Controllers\egresoController::class, 'update'])->whereNumber('egreso')->middleware('throttle:30,1')->name('egresos.update');
     Route::delete('/egresos/{egreso}', [\App\Http\Controllers\egresoController::class, 'destroy'])->whereNumber('egreso')->name('egresos.destroy');
 
     // Alquileres: servicios que el negocio pone en alquiler
@@ -655,6 +687,9 @@ Route::middleware(['auth', 'tienda'])->group(function () {
 // ===== Administrador de la plataforma =====
 Route::middleware(['auth', 'superadmin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [adminInicioController::class, 'index'])->name('inicio');
+    // 2026-11-25 (Jhoset): Centro de control en vivo (LocalPro + PFN + NES)
+    Route::get('/centro', [\App\Http\Controllers\adminCentroController::class, 'index'])->name('centro');
+    Route::get('/centro/datos', [\App\Http\Controllers\adminCentroController::class, 'datos'])->middleware('throttle:60,1')->name('centro.datos');
     Route::get('/usuarios', [adminInicioController::class, 'usuarios'])->name('usuarios');
     Route::post('/usuarios/{user}/clave', [adminInicioController::class, 'clave'])->name('usuarios.clave');
     Route::post('/usuarios/{user}/correo', [adminInicioController::class, 'correo'])->name('usuarios.correo');
@@ -682,6 +717,10 @@ Route::middleware(['auth', 'superadmin'])->prefix('admin')->name('admin.')->grou
     Route::post('/opiniones/errores/{error}/resuelto', [\App\Http\Controllers\adminOpinionesController::class, 'errorResuelto'])->whereNumber('error')->name('opiniones.error');
     Route::post('/opiniones/errores/limpiar', [\App\Http\Controllers\adminOpinionesController::class, 'erroresLimpiar'])->name('opiniones.limpiar');
     Route::get('/360', [\App\Http\Controllers\giro360Controller::class, 'admin'])->name('giro360');
+    Route::get('/asistente', [\App\Http\Controllers\AsistenteController::class, 'admin'])->name('asistente');
+    Route::post('/asistente/ensenar', [\App\Http\Controllers\AsistenteController::class, 'ensenar'])->name('asistente.ensenar');
+    Route::post('/asistente/calificar', [\App\Http\Controllers\AsistenteController::class, 'calificar'])->name('asistente.calificar');
+    Route::post('/asistente/conocimiento', [\App\Http\Controllers\AsistenteController::class, 'conocimiento'])->name('asistente.conocimiento');
     Route::post('/360/codigo', [\App\Http\Controllers\giro360Controller::class, 'cambiarCodigo'])->name('giro360.codigo');
     Route::get('/360/exportar', [\App\Http\Controllers\giro360Controller::class, 'exportar'])->name('giro360.exportar');
     Route::post('/donaciones', [\App\Http\Controllers\adminDonacionesController::class, 'guardar'])->name('donaciones.guardar');
@@ -750,3 +789,87 @@ require __DIR__ . '/pantallas.php';
 require __DIR__ . '/eventos.php';
 require __DIR__ . '/contabilidad.php';
 require __DIR__ . '/pedidos.php';
+
+// 2026-11-17 (Jhoset): LP Chat (LocalProChat), la red social de LocalProo tipo WhatsApp. App instalable aparte en /chat.
+// Límites por persona de LP Chat: RouteServiceProvider (lpchat, lpchat-60, lpchat-30, lpchat-20, lpchat-10)
+Route::prefix('chat')->name('lpchat.')->group(function () {
+    $C = \App\Http\Controllers\lpchatController::class;
+    $K = \App\Http\Controllers\lpchatCuentaController::class;
+    Route::get('/', [$C, 'index'])->name('index');
+    Route::get('/entrar', [$K, 'entrar'])->name('entrar');
+    Route::get('/terminos', [$C, 'terminos'])->name('terminos');
+    Route::post('/entrar', [$K, 'login'])->middleware('throttle:10,1')->name('login');
+    Route::post('/registro', [$K, 'registro'])->middleware('throttle:6,1')->name('registro');
+    Route::post('/salir', [$K, 'salir'])->name('salir');
+    Route::get('/conectar/{origen}', [$K, 'conectar'])->where('origen', '[a-z]+')->middleware('throttle:30,1')->name('conectar');
+    Route::post('/api/sincronizar/{origen}', [$K, 'sincronizar'])->where('origen', '[a-z]+')->middleware('throttle:10,1')->name('sincronizar');
+    Route::post('/api/importar/{origen}', [$K, 'importar'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('importar');
+    Route::post('/api/grupo-agregar/{origen}', [$K, 'grupoAgregar'])->where('origen', '[a-z]+')->middleware('throttle:30,1')->name('grupo-agregar'); // 2026-11-28
+    Route::get('/api/exportar/{origen}', [$K, 'exportar'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('exportar');
+    Route::post('/api/usuarios/{origen}', [$K, 'usuarios'])->where('origen', '[a-z]+')->middleware('throttle:60,1')->name('usuarios');
+    // 2026-11-29 (Jhoset): asistentes de otros sistemas (ECO · Garantía Total) escriben en LP Chat como su bot (firma HMAC).
+    Route::post('/api/bot/{bot}/enviar', [\App\Http\Controllers\lpchatBotsController::class, 'enviar'])->where('bot', '[a-z0-9-]+')->middleware('throttle:120,1')->name('bot.enviar');
+    Route::post('/api/bot/{bot}/probar', [\App\Http\Controllers\lpchatBotsController::class, 'probar'])->where('bot', '[a-z0-9-]+')->middleware('throttle:30,1')->name('bot.probar');
+    Route::get('/bots/admin', [\App\Http\Controllers\lpchatBotsController::class, 'admin'])->name('bots.admin');
+    Route::get('/api/destinatarios/{origen}', [$K, 'destinatarios'])->where('origen', '[a-z]+')->middleware('throttle:60,1')->name('destinatarios'); // 2026-12-05
+    Route::get('/api/no-leidos/{origen}', [$K, 'noLeidos'])->where('origen', '[a-z]+')->middleware('throttle:120,1')->name('noleidos');
+    Route::get('/u/{codigo}', [$C, 'link'])->where('codigo', '[a-z0-9-]+')->name('link');
+    Route::get('/g/{codigo}', [$C, 'unirse'])->where('codigo', '[a-z0-9]+')->name('unirse');
+    Route::get('/pro/admin', [$C, 'proAdmin'])->name('pro.admin');
+    Route::post('/pro/admin/{plan}', [$C, 'proRevisar'])->whereNumber('plan')->name('pro.revisar');
+    Route::get('/pro/admin/{plan}/comprobante', [$C, 'proComprobante'])->whereNumber('plan')->name('pro.comprobante');
+    Route::get('/adjunto/{mensaje}', [$C, 'adjunto'])->whereNumber('mensaje')->middleware('throttle:lpchat')->name('adjunto');
+    Route::get('/sticker/{id}', [$C, 'sticker'])->whereNumber('id')->middleware('throttle:lpchat')->name('sticker');
+    Route::get('/estado/{id}/archivo', [$C, 'archivoEstado'])->whereNumber('id')->middleware('throttle:lpchat')->name('estado.archivo');
+    Route::prefix('api')->middleware('throttle:lpchat')->group(function () use ($C) {
+        Route::get('/chats', [$C, 'chats'])->name('chats');
+        Route::get('/push/clave', [$C, 'pushClave'])->name('push.clave');
+        Route::post('/push', [$C, 'pushGuardar'])->middleware('throttle:lpchat-20')->name('push.guardar');
+        Route::get('/aviso', [$C, 'aviso'])->name('aviso');
+        Route::get('/mis-vinculos', [$C, 'misVinculos'])->name('vinculos');
+        Route::get('/chat/{id}', [$C, 'mensajes'])->whereNumber('id')->name('mensajes');
+        Route::post('/chat/{id}/enviar', [$C, 'enviar'])->whereNumber('id')->middleware('throttle:lpchat-60')->name('enviar');
+        Route::post('/chat/{id}/escribiendo', [$C, 'escribiendo'])->whereNumber('id')->name('escribiendo');
+        Route::post('/chat/{id}/{accion}', [$C, 'accion'])->whereNumber('id')->where('accion', 'aceptar|descartar|borrar|bloquear|desbloquear|denunciar|mover|archivar|silenciar|fijar|noleido|favorito|vaciar')->name('accion');
+        Route::get('/stickers', [$C, 'stickers'])->name('stickers');
+        Route::post('/stickers', [$C, 'crearSticker'])->middleware('throttle:lpchat-20')->name('stickers.crear');
+        Route::post('/stickers/guardar/{mensaje}', [$C, 'guardarSticker'])->whereNumber('mensaje')->middleware('throttle:lpchat-20')->name('stickers.guardar');
+        Route::post('/stickers/{id}/{accion}', [$C, 'stickerAccion'])->whereNumber('id')->where('accion', 'borrar|favorito')->name('stickers.accion');
+        Route::get('/conocer', [$C, 'conocer'])->middleware('throttle:lpchat-30')->name('conocer');
+        Route::get('/empresas', [$C, 'empresas'])->middleware('throttle:lpchat-60')->name('empresas');
+        Route::post('/empresas/contactar', [$C, 'contactarEmpresa'])->middleware('throttle:lpchat-20')->name('empresas.contactar');
+        Route::post('/cuenta', [$C, 'cuenta'])->name('cuenta');
+        Route::get('/pro', [$C, 'pro'])->name('pro');
+        Route::post('/pro', [$C, 'pagarPro'])->middleware('throttle:lpchat-10')->name('pro.pagar');
+        Route::get('/estados', [$C, 'estados'])->name('estados');
+        Route::post('/estados', [$C, 'subirEstado'])->middleware('throttle:lpchat-20')->name('estados.subir');
+        Route::get('/estados/de/{usuario}', [$C, 'estadosDe'])->whereNumber('usuario')->name('estados.de');
+        Route::post('/estados/{id}/visto', [$C, 'verEstado'])->whereNumber('id')->name('estados.visto');
+        Route::post('/estados/{id}/borrar', [$C, 'borrarEstado'])->whereNumber('id')->name('estados.borrar');
+        Route::post('/abrir', [$C, 'abrir'])->middleware('throttle:lpchat-30')->name('abrir');
+        Route::post('/abrir-enlace', [$C, 'abrirEnlace'])->middleware('throttle:lpchat-30')->name('abrir.enlace');
+        Route::post('/nuevo', [$C, 'nuevo'])->middleware('throttle:lpchat-30')->name('nuevo');
+        Route::get('/contactos', [$C, 'contactos'])->name('contactos');
+        // 2026-11-28 (Jhoset): al seleccionar mensajes: reaccionar, eliminar, reenviar e info.
+        Route::post('/mensaje/{id}/reaccion', [\App\Http\Controllers\lpchatMensajesController::class, 'reaccion'])->whereNumber('id')->middleware('throttle:lpchat-60')->name('msg.reaccion');
+        Route::get('/mensaje/{id}/info', [\App\Http\Controllers\lpchatMensajesController::class, 'info'])->whereNumber('id')->name('msg.info');
+        Route::post('/mensajes/borrar', [\App\Http\Controllers\lpchatMensajesController::class, 'borrar'])->middleware('throttle:lpchat-30')->name('msg.borrar');
+        Route::post('/mensajes/reenviar', [\App\Http\Controllers\lpchatMensajesController::class, 'reenviar'])->middleware('throttle:lpchat-20')->name('msg.reenviar');
+        // 2026-11-28 (Jhoset): llamadas de voz y videollamadas.
+        Route::post('/llamada', [\App\Http\Controllers\lpchatLlamadasController::class, 'llamar'])->middleware('throttle:lpchat-20')->name('llamada.llamar');
+        Route::get('/llamada/entrante', [\App\Http\Controllers\lpchatLlamadasController::class, 'entrante'])->name('llamada.entrante');
+        Route::get('/llamada/{id}', [\App\Http\Controllers\lpchatLlamadasController::class, 'estado'])->whereNumber('id')->name('llamada.estado');
+        Route::post('/llamada/{id}/senal', [\App\Http\Controllers\lpchatLlamadasController::class, 'senal'])->whereNumber('id')->name('llamada.senal');
+        Route::post('/llamada/{id}/{accion}', [\App\Http\Controllers\lpchatLlamadasController::class, 'accion'])->whereNumber('id')->where('accion', 'aceptar|rechazar|colgar')->name('llamada.accion');
+        Route::post('/grupo', [$C, 'crearGrupo'])->middleware('throttle:lpchat-10')->name('grupo.crear');
+        Route::get('/grupo/{id}', [$C, 'grupo'])->whereNumber('id')->name('grupo');
+        Route::post('/grupo/{id}/{accion}', [$C, 'grupoAccion'])->whereNumber('id')->where('accion', 'agregar|quitar|admin|editar|link')->name('grupo.accion');
+        Route::match(['get', 'post'], '/perfil', [$C, 'perfil'])->name('perfil');
+        Route::get('/perfil/{usuario}', [$C, 'perfilDe'])->whereNumber('usuario')->name('perfil.de');
+    });
+    // 2026-11-25 (Jhoset): link estándar para chatear con alguien: localproo.com/chat/{usuario} (el @ único de LP Chat, PFN y NES).
+    // Va de último para no tapar ninguna otra página del chat.
+    Route::get('/{codigo}', [$C, 'link'])->where('codigo', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('persona');
+});
+Route::redirect('/lpchat', '/chat');
+Route::redirect('/localprochat', '/chat');

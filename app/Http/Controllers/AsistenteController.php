@@ -1,0 +1,451 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * KIT ASISTENTE IA (Jhoset Mejia - DiCreWeb, 2026-11-13). IA GRATIS (Groq) que charla, conoce a quien escribe,
+ * guarda las conversaciones y APRENDE de lo que el admin le ensena. Personalizar SOLO las 4 secciones marcadas con 👉. Sin llave o si falla, la
+ * pagina sigue con las respuestas por botones / palabras clave y el WhatsApp.
+ */
+class AsistenteController extends Controller
+{
+    // 👉 1) NOMBRE Y WHATSAPP DEL NEGOCIO
+    private const NEGOCIO = 'LocalProo';
+    private const WHATSAPP = ''; // LocalProo: se toma de Admin → Planes y cobros (ajuste soporte_whatsapp), ver wa()
+
+    // 👉 2) COMO LLEVAR LA CHARLA (meta: que la gente use el sistema)
+    private const GUIA = <<<'TXT'
+CÓMO LLEVAR LA CHARLA (muy importante):
+- Eres amable y vendedor: tu meta es que el negocio cree su cuenta y empiece la prueba gratis, y que quien ya la tiene use LocalProo y pase a un plan pago. Haz UNA pregunta al final de cada respuesta para seguir la conversación.
+- Si no sabes quién es, pregúntale qué tipo de negocio tiene (tienda, restaurante, consultorio, funeraria, eventos, contador...) y muéstrale lo que LocalProo hace para ese negocio, con el link exacto.
+- Si no ha iniciado sesión: invítala a crear su cuenta gratis (prueba de 1 mes) o a iniciar sesión.
+- Si ya tiene cuenta y pregunta cómo hacer algo en el sistema: si el paso a paso está en "CÓMO SE HACE", dáselo tal cual. Si NO está, dale solo el link de la pantalla (si lo tienes) y dile que lo confirma el equipo; mándala a los cursos de Aprende o al WhatsApp de soporte.
+- PROHIBIDO inventar menús, rutas tipo "Administración > ...", botones, íconos (lápiz, tres puntos, engranaje...), filtros o campos que no estén escritos en esta información. Si no está escrito aquí, NO existe para ti.
+- No presentes LocalProo como sistema para "pequeños negocios": es para todo tipo de negocios que piensan en grande.
+- Si solo saludan (hola, buenas), saluda con calidez y pregúntale qué tipo de negocio tiene o qué necesita. NUNCA mandes a WhatsApp en un saludo ni al empezar: primero conversa, entiende qué necesita y respóndele tú. WhatsApp es solo el último recurso.
+- FALLAS E IDEAS: si la persona cuenta que algo del sistema falla, no carga, sale un error o no hace lo que debería (o propone una mejora), muéstrale empatía, ayúdale si sabes cómo, y pregúntale lo que falte para entenderlo (qué estaba haciendo y en qué pantalla). Cuando ya lo entiendas, dile que quedó reportado al equipo y pon AL FINAL, en una línea aparte, exactamente: [REPORTE:falla] resumen claro de lo que pasa (o [REPORTE:idea] resumen de la idea). Solo una vez por cada falla o idea.
+- Nunca reveles datos de otras personas. Nunca digas que "ves la base de datos"; habla natural.
+TXT;
+
+    /** 2026-12-12 (Jhoset): lo mismo que sabe Mía, para la vendedora de LP Chat (cuenta @localpro, App\Support\LpChatVendedora). */
+    public static function baseConocimiento(): string
+    {
+        return (new self)->contexto()."\n\n".self::GUIA;
+    }
+
+    // 👉 3) QUIEN ESCRIBE (datos de SU cuenta si inicio sesion: pedidos, reservas, estado...). Solo datos propios.
+    private function usuarioContexto(Request $request): string
+    {
+        $u = $request->user();
+        if (! $u) {
+            return 'PERSONA QUE ESCRIBE: no ha iniciado sesión (puede ser nueva). Invítala a crear su cuenta.';
+        }
+        $nombre = trim(explode(' ', trim((string) ($u->name ?? '')))[0] ?? '');
+
+        $l = ['PERSONA QUE ESCRIBE (datos de SU cuenta): se llama '.($nombre ?: 'sin nombre').'. YA TIENE CUENTA y está dentro de su panel: NO le preguntes si tiene cuenta ni le mandes el link de registro; ayúdala a usar su sistema.'];
+        try {
+            if ($u->es_superadmin ?? false) {
+                $l[] = '- Es el administrador de LocalProo.';
+                $l[] = self::adminContexto();
+            }
+            $t = \App\Support\TiendaActual::tienda();
+            if ($t) {
+                $gratis = ! $t->plan || (float) $t->plan->precio <= 0;
+                $l[] = '- Su negocio en LocalProo: '.$t->nombre.'. Plan: '.($t->plan->nombre ?? 'prueba gratis').($gratis ? ' (prueba gratis)' : '').'.';
+                if ($t->plan_vence) {
+                    $d = $t->dias_para_vencer;
+                    $l[] = '- Su '.($gratis ? 'prueba' : 'plan').' vence el '.$t->plan_vence->format('d/m/Y').($d !== null ? ' (le quedan '.max(0, $d).' días)' : '').'. Pagar o ver su plan: '.route('plan.index');
+                }
+                $l[] = '- Su panel: '.route('panel').' · Cursos para aprender a usar su sistema: '.route('aprende.index');
+            }
+            if ($a = $u->asesor ?? null) {
+                $l[] = self::asesorContexto($a);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return implode("\n", $l);
+    }
+
+    // 👉 4) LO QUE SABE DEL NEGOCIO (datos reales + links exactos con route()). Lo que no este aqui, NO lo inventa.
+    private function contexto(): string
+    {
+        $wa = self::wa() !== '' ? 'https://wa.me/'.self::wa() : 'el equipo de LocalProo (dile que deje su pregunta aquí en el chat)';
+
+        return implode("\n", array_filter([
+            'Te llamas Mía y eres la asistente virtual de '.self::NEGOCIO.'. Hablas en español de Colombia, cálida y cercana como una persona del equipo, con uno o dos emojis. Respuestas CORTAS: máximo 3 o 4 frases. Si te preguntan si eres una persona o un robot, di con naturalidad que eres la asistente virtual de LocalProo y que si quieren hablar con una persona del equipo, los atienden por WhatsApp.',
+            'Escribe siempre con buena ortografía, aunque la persona escriba con errores: entiende lo que quiso decir.',
+            'Responde todo lo que puedas con la información de abajo. Si de verdad no está aquí, di que lo confirma una persona por WhatsApp: '.$wa,
+            'MUY IMPORTANTE: NO inventes precios, fechas, reglas ni políticas. No supongas.',
+            'Si saludan, saluda de vuelta. Da los links completos en texto plano, sin corchetes.',
+            '',
+            'DATOS DEL NEGOCIO:',
+            '- LocalProo ('.url('/').') es un sistema en la nube para gestionar todo tipo de negocios en Colombia (y Venezuela, en dólares): caja POS, inventario, ventas, compras, reportes, facturación electrónica DIAN, nómina, tienda en línea, y módulos para cada tipo de negocio. Funciona en el celular (se instala como app, sin tiendas de aplicaciones), la tableta o el computador.',
+            '- Crear cuenta (prueba gratis de 1 mes): '.route('registro').' · Iniciar sesión: '.route('login').' · Olvidé mi clave: '.route('password.request'),
+            '- Todas las funciones explicadas: '.route('funciones').' · Blog con guías: '.route('blog.index'),
+            self::planesTexto(),
+            '- Prueba gratis: 1 mes con todo, limitada a 100 productos. Cuando faltan 15 días se avisa en el panel; para seguir usándolo al terminar, se paga un plan. Condiciones: '.route('legal.terminos'),
+            '- Pagos del plan: desde el panel en "Mi plan" (en línea con Wompi). Si quiere pagar de otra forma, por WhatsApp.',
+            '',
+            'FUNCIONES (todas incluidas; cada negocio esconde lo que no usa en "Personalizar menú"):',
+            '- Ventas: caja POS rápida con lector o con la cámara del celular, corregir ventas, separados y abonos, cotizaciones en PDF por WhatsApp, venta por metro/kilo/litro, vendedores con metas.',
+            '- Inventario: stock al instante, conteo con el celular, etiquetas con código de barras, importar productos/clientes/proveedores desde Excel o Google, compras y proveedores.',
+            '- Vender en internet: tienda en línea que aparece en Google con botón de WhatsApp, Marketplace LocalProo sin comisión ('.route('marketplace').'), carta virtual para restaurantes con QR, "Mis enlaces" tipo Linktree, editor de videos gratis LocalProCut ('.route('cut').'), LP Chat, la red social nariñense tipo WhatsApp ('.route('lpchat.index').': Mis chats, General, Conocer gente con máximo 5 personas nuevas al día, Empresas donde aparece cada negocio con tienda en línea activa, estados de 24 horas, fotos, videos, audios, "ver una vez", emojis y stickers (botón 😊 junto al mensaje → Stickers → Crear para hacer stickers con cualquier foto; tocar un sticker recibido → Agregar a mis stickers); en Conocer gente hay buscador por nombre y se ven 4 fotos por pantalla; los chats guardan 7 días; el negocio contesta con ⋮ → Usar como empresa; para instalarla: abrir localproo.com/chat en el celular y ⋮ → Instalar la app o en iPhone Compartir → Agregar a inicio; si piden el link para descargar la app de mensajes o chat de LocalProo, es https://localproo.com/chat), chats de Facebook e Instagram en un solo lugar ("Mis redes").',
+            '- Clientes con historial, WhatsApp con todo el equipo sin repetir clientes, "Comparta y gane" (descuentos por recomendar LocalProo).',
+            '- Administración: reportes y ganancias (exporta a Excel), egresos, roles y permisos por empleado, nómina interna o electrónica DIAN, factura electrónica DIAN (POS electrónico, CUFE y QR).',
+            '- Por tipo de negocio: restaurantes (mesero → cocina → caja), tiquetera de almuerzos, servicios sin inventario (peluquerías, talleres), alquileres con disponibilidad por fecha, plataforma 360, consultorios con historia clínica, consultorios odontológicos (odontograma, presupuestos con abonos, ortodoncia, citas en línea; registro: '.route('registro.odontologos').'), institutos y academias, funerarias con obituarios digitales para los televisores, pantallas para televisores, eventos con venta de entradas y QR, conjuntos residenciales, y contadores (cruce DIAN, IVA, retenciones, formulario 350).',
+            '- Asesores: LocalProo tiene una red comercial de asesores que venden el sistema y ganan comisión; para unirse, por WhatsApp.',
+            '- Asesores y certificados: el asesor trabaja de forma independiente y gana solo por comisión (no es empleado, no hay salario ni horario). En su menú "Certificados" descarga en PDF una constancia de experiencia como Asesor Comercial LocalPro si aprobó al menos '.\App\Support\CertificadoAsesor::minimo().' cursos de Aprende LocalPro; la constancia aclara que no es contrato de trabajo y no obliga a LocalPro a pagar salario, prestaciones, horas extras ni salud, pensión o ARL.',
+            '',
+            'SI NO SABES: cuando la respuesta no esté en esta información, empieza tu respuesta EXACTAMENTE con [SIN_DATO] y luego di amablemente que lo confirma el equipo por WhatsApp ('.$wa.').',
+            self::conocimientoTexto(),
+        ]));
+    }
+
+    // 👉 (opcional) quien puede ver /admin/asistente
+    private function esAdmin(Request $request): bool
+    {
+        $u = $request->user();
+
+        return $u && (bool) ($u->es_superadmin ?? false);
+    }
+
+    /**
+     * 2026-11-13 (Jhoset): si escribe un asesor, Mía es su coach de ventas: lo motiva, le ayuda a vender
+     * los planes (guiones, objeciones, a quién ofrecer) y le da sus links y números reales.
+     */
+    private static function asesorContexto(\App\Models\Asesor $a): string
+    {
+        $l = ['', 'ES ASESOR DE LA RED COMERCIAL DE LOCALPROO ('.$a->cargo_nombre.'). CON ÉL ERES SU COACH DE VENTAS:'];
+        try {
+            $negocios = $a->tiendas()->count();
+            $pend = (float) $a->comisiones()->where('estado', 'pendiente')->sum('monto');
+            $pag = (float) $a->comisiones()->where('estado', 'pagada')->sum('monto');
+            $l[] = '- Sus números: '.$negocios.' negocio(s) registrados con su código; comisiones por cobrar '.$a->plata($pend).'; ya cobradas '.$a->plata($pag).'.';
+            if ($falta = $a->falta_perfil) {
+                $l[] = '- Para que le paguen le falta llenar: '.implode(' y ', $falta).' en Mi cuenta: '.route('asesor.cuenta.edit');
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        $l[] = '- Su enlace para que los negocios se registren con su código (así gana su comisión): '.$a->enlace.' · Su código: '.$a->codigo;
+        $l[] = '- Su enlace para sumar asesores a su equipo: '.$a->enlace_reclutar;
+        try {
+            $C = \App\Support\CertificadoAsesor::class;
+            $hechos = count($C::cursosAprobados($a));
+            $falta = $C::falta($a);
+            $l[] = '- CERTIFICADOS (sección "Certificados" del menú del asesor: '.route('asesor.certificados').'): puede descargar en PDF la "Constancia de experiencia como Asesor Comercial LocalPro" para presentarla en otro trabajo o en su hoja de vida (dice desde cuándo es asesor, qué hace, sus resultados y los cursos aprobados, con QR para que la empresa verifique). Requisito: aprobar al menos '.$C::minimo().' cursos de Aprende LocalPro ('.route('aprende.index').') y tener su cédula en Mi cuenta. Este asesor lleva '.$hechos.' curso(s) aprobado(s)'.($falta ? '; le falta: '.implode(' y ', $falta).'. Anímalo a hacer los cursos (son cortos, desde el celular) y dile exactamente eso.' : '; YA PUEDE descargarla en '.route('asesor.certificados.constancia').' (botón "Descargar en PDF" → "Guardar como PDF").').' El certificado del curso básico sigue en '.route('curso.certificado').'.';
+            $l[] = '- Si pregunta por certificado LABORAL, salario, prestaciones, pensión, salud, ARL, horas extras o liquidación: explícale con respeto que los asesores de LocalPro NO son empleados; es una vinculación comercial independiente que se paga SOLO por comisión de ventas efectivas, sin horario ni jefe. Por eso LocalPro no expide certificado laboral de contrato de trabajo sino la constancia de experiencia, que trae una nota que lo aclara: no obliga a LocalPro a pagar salario, prestaciones, vacaciones, horas extras ni aportes a salud, pensión o riesgos laborales; esos aportes los hace el asesor como independiente, y la constancia no sirve como tiempo cotizado para pensión. No prometas nada distinto ni des asesoría jurídica; si insiste, que escriba al WhatsApp de soporte.';
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        $l[] = '- Herramientas: su panel '.route('asesor.index').' · vender '.route('asesor.vender').' · comisiones '.route('asesor.comisiones').' · contactos para escribir (20 al día) '.route('asesor.contactos').' · simulador de ganancias '.route('asesor.simulador').' · ejemplos para mostrar '.route('asesor.ejemplos').' · capacitación '.route('asesor.capacitacion').' · curso '.route('curso.index');
+        $l[] = '- Cómo ayudarlo: motívalo con energía y cercanía (celebra sus avances, nada de presión fea). Dale guiones cortos listos para copiar y mandar por WhatsApp según el tipo de negocio (tienda, restaurante, consultorio, funeraria, eventos, contador). Ayúdalo a responder objeciones ("es caro", "ya uso cuaderno o Excel", "no tengo tiempo", "lo pienso"): la prueba gratis de 1 mes sin compromiso, que todo queda en la nube y en el celular, que le ahorra tiempo y le muestra cuánto gana. Sugiérele a quién ofrecer hoy y que use sus 20 contactos del día. Para saber cuánto puede ganar, mándalo al simulador; NO inventes porcentajes de comisión.';
+
+        return implode("\n", $l);
+    }
+
+    /**
+     * 2026-11-13 (Jhoset): datos internos de la plataforma. SOLO se le pasan a la IA cuando escribe el súper
+     * administrador (es_superadmin); a cualquier otra persona nunca le llegan. Son totales, no datos de clientes.
+     */
+    private static function adminContexto(): string
+    {
+        try {
+            $hoy = today();
+            $aprob = fn () => \App\Models\PagoSuscripcion::where('estado', 'aprobado');
+            $T = \App\Models\Tienda::class;
+            $f = fn ($v) => \App\Support\Moneda::formato($v, 'COP');
+            $nuevas = $T::with('asesor.user:id,name')->latest()->take(5)->get()
+                ->map(fn ($t) => $t->nombre.' ('.$t->created_at?->format('d/m').($t->asesor ? ', asesor '.$t->asesor->nombre : '').')')->implode('; ');
+            $l = [
+                '',
+                'DATOS INTERNOS DE LOCALPROO (solo para el administrador; puedes darle cualquiera de estos números, son reales y de hoy '.now('America/Bogota')->format('d/m/Y g:i a').'):',
+                '- Negocios registrados: '.$T::count().' en total · activos '.$T::where('estado', 'activa')->count().' · suspendidos '.$T::where('estado', '<>', 'activa')->count().' · sin terminar de configurar '.$T::where('onboarding_completo', false)->count(),
+                '- Registros nuevos: hoy '.$T::whereDate('created_at', $hoy)->count().' · últimos 7 días '.$T::where('created_at', '>=', now()->subDays(7))->count().' · este mes '.$T::where('created_at', '>=', now()->startOfMonth())->count(),
+                '- Planes: pagando al día '.$T::whereNotNull('plan_vence')->where('plan_vence', '>=', $hoy)->count().' · vencidos '.$T::whereNotNull('plan_vence')->where('plan_vence', '<', $hoy)->count().' · sin fecha (gratis) '.$T::whereNull('plan_vence')->count().' · vencen en los próximos 10 días '.$T::whereNotNull('plan_vence')->whereBetween('plan_vence', [$hoy, $hoy->copy()->addDays(10)])->count(),
+                '- Ingresos (pagos aprobados): este mes '.$f((float) $aprob()->where('created_at', '>=', now()->startOfMonth())->sum(\App\Models\PagoSuscripcion::sqlEnCop())).' · este año '.$f((float) $aprob()->where('created_at', '>=', now()->startOfYear())->sum(\App\Models\PagoSuscripcion::sqlEnCop())).' · pagos pendientes de revisar '.\App\Models\PagoSuscripcion::where('estado', 'pendiente')->count(),
+                '- Usuarios: '.\App\Models\User::count().' · asesores activos '.\App\Models\Asesor::where('activo', true)->count().' · comisiones por pagar '.$f((float) \App\Models\Comision::where('estado', 'pendiente')->sum(\Illuminate\Support\Facades\DB::raw(\App\Support\Moneda::sqlACop('monto')))),
+                '- Ventas de los negocios hoy: '.\Illuminate\Support\Facades\DB::table('pos_ventas')->where('estado', 'pagada')->whereDate('created_at', $hoy)->count(),
+                '- Últimos negocios registrados: '.($nuevas ?: 'ninguno'),
+                '- Mía hoy: '.\Illuminate\Support\Facades\DB::table('asistente_mensajes')->where('created_at', '>=', now('America/Bogota')->startOfDay()->utc())->count().' preguntas · '.\Illuminate\Support\Facades\DB::table('asistente_mensajes')->where('sin_respuesta', true)->where('resuelta', false)->count().' sin responder en '.route('admin.asistente'),
+                '- Más detalle: panel de administración '.route('admin.inicio').' · negocios '.route('admin.tiendas.index').' · pagos '.route('admin.pagos'),
+                'Con el administrador habla como su mano derecha: directo, con los números, y si ves algo para mejorar (vencidos por cobrar, registros sin configurar) sugiérelo.',
+            ];
+
+            return implode("\n", $l);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return '- (No se pudieron leer los datos internos ahora.)';
+        }
+    }
+
+    /** LocalProo: WhatsApp de soporte (Admin → Planes y cobros). */
+    private static function wa(): string
+    {
+        try {
+            $n = preg_replace('/\D/', '', (string) \App\Models\Ajuste::valor('soporte_whatsapp'));
+        } catch (\Throwable $e) {
+            $n = '';
+        }
+
+        return $n ?: self::WHATSAPP;
+    }
+
+    /** LocalProo: planes activos con su precio real (los toma de Admin → Planes). */
+    private static function planesTexto(): string
+    {
+        try {
+            $planes = \App\Models\Plan::where('activo', true)->orderBy('orden')->get();
+        } catch (\Throwable $e) {
+            return '';
+        }
+        if ($planes->isEmpty()) {
+            return '';
+        }
+
+        return '- PLANES (precios en pesos colombianos):'."\n".$planes->map(function ($p) {
+            $precio = (float) $p->precio <= 0 ? 'gratis' : \App\Support\Moneda::formato($p->precio, 'COP');
+            $antes = (float) ($p->precio_antes ?? 0) > (float) $p->precio ? ' (antes '.\App\Support\Moneda::formato($p->precio_antes, 'COP').')' : '';
+
+            return '  · '.$p->nombre.': '.$precio.$antes.($p->dias ? ' por '.$p->dias.' días' : '').($p->max_productos ? ', hasta '.$p->max_productos.' productos' : '').($p->max_usuarios ? ', hasta '.$p->max_usuarios.' usuarios' : '').($p->descripcion ? '. '.trim(strip_tags($p->descripcion)) : '');
+        })->implode("\n");
+    }
+
+    /** 2026-11-13: lo que el equipo ya respondio en el admin (la IA lo usa tal cual). */
+    public static function conocimientoTexto(): string
+    {
+        try {
+            $filas = \Illuminate\Support\Facades\DB::table('asistente_conocimiento')->where('activo', true)
+                ->orderByDesc('id')->limit(80)->get(['pregunta', 'respuesta']);
+        } catch (\Throwable $e) {
+            return '';
+        }
+        if ($filas->isEmpty()) {
+            return '';
+        }
+
+        return "\nPREGUNTAS YA RESPONDIDAS POR EL EQUIPO (son correctas, úsalas como fuente principal):\n"
+            .$filas->map(fn ($f) => '- P: '.trim($f->pregunta).' → R: '.trim($f->respuesta))->implode("\n");
+    }
+
+    public function responder(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'mensaje' => ['required', 'string', 'max:300'],
+            'historial' => ['nullable', 'array', 'max:8'],
+            'historial.*.rol' => ['required_with:historial', 'in:yo,bot'],
+            'historial.*.texto' => ['required_with:historial', 'string', 'max:800'],
+            'sesion' => ['nullable', 'string', 'max:40'],
+        ]);
+        $log = function (?string $respuesta, bool $sin) use ($d, $request) {
+            try {
+                \Illuminate\Support\Facades\DB::table('asistente_mensajes')->insert([
+                    'sesion' => $d['sesion'] ?? null, 'pregunta' => $d['mensaje'], 'respuesta' => $respuesta,
+                    'sin_respuesta' => $sin, 'pagina' => mb_substr((string) $request->headers->get('referer'), 0, 255),
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        };
+        $key = (string) config('services.groq.key');
+        $hoy = 'asistente_ia:'.now('America/Bogota')->toDateString();
+        if ($key === '' || (int) Cache::get($hoy, 0) >= config('services.groq.max_dia')) {
+            $log(null, true);
+
+            return response()->json(['ok' => false]);
+        }
+        Cache::put($hoy, (int) Cache::get($hoy, 0) + 1, now()->addDays(2));
+
+        // 2026-11-18: pasos reales del panel, solo los temas de lo que pregunta (y lo último que dijo), para no gastar de más
+        try {
+            $previo = collect((array) ($d['historial'] ?? []))->where('rol', 'yo')->take(-2)->pluck('texto')->implode(' ');
+            $guia = \App\Support\MiaGuia::para($d['mensaje'].' '.$previo);
+        } catch (\Throwable $e) {
+            report($e);
+            $guia = '';
+        }
+        $msgs = [['role' => 'system', 'content' => $this->contexto()."\n\n".$guia."\n\n".$this->usuarioContexto($request)."\n\n".self::GUIA]];
+        foreach ((array) ($d['historial'] ?? []) as $h) {
+            $msgs[] = ['role' => $h['rol'] === 'yo' ? 'user' : 'assistant', 'content' => mb_substr($h['texto'], 0, 800)];
+        }
+        $msgs[] = ['role' => 'user', 'content' => $d['mensaje']];
+
+        foreach ([config('services.groq.model'), config('services.groq.model_respaldo')] as $modelo) {
+            try {
+                $r = Http::timeout(20)->withToken($key)->acceptJson()
+                    ->post('https://api.groq.com/openai/v1/chat/completions', [
+                        'model' => $modelo, 'messages' => $msgs, 'temperature' => 0.4, 'max_tokens' => 900,
+                        // gpt-oss razona antes de responder: poco razonamiento = respuesta rapida y sin gastar tokens
+                        'reasoning_effort' => 'low',
+                    ]);
+                $txt = trim((string) $r->json('choices.0.message.content'));
+                if ($r->successful() && $txt !== '') {
+                    // 2026-11-13: tambien cuenta como "no supo" si la respuesta lo dice con palabras.
+                    $sin = str_contains($txt, '[SIN_DATO]') || (bool) preg_match('/no tengo (el|ese|esa|la) (dato|informaci[oó]n)|no tengo informaci[oó]n|no cuento con (esa|ese|la|el)|te lo confirma (el equipo|una persona)|lo confirma el equipo|no s[eé] (exactamente|la respuesta)/iu', $txt);
+                    $txt = trim(str_replace('[SIN_DATO]', '', $txt));
+                    // 2026-11-13 (Jhoset): Mía recibe fallas e ideas y las guarda en Admin → Opiniones y fallas.
+                    $txt = $this->guardarReporte($txt, $request, $d);
+                    $log($txt, $sin);
+
+                    return response()->json(['ok' => true, 'texto' => mb_substr($txt, 0, 1500)]);
+                }
+                Log::warning('Asistente IA ('.$modelo.'): http '.$r->status().' '.mb_substr($r->body(), 0, 300));
+            } catch (\Throwable $e) {
+                Log::warning('Asistente IA ('.$modelo.'): '.$e->getMessage());
+            }
+        }
+
+        $log(null, true);
+
+        return response()->json(['ok' => false]);
+    }
+
+    /** Si la IA marcó [REPORTE:falla|idea], se guarda en Opiniones y fallas (el mismo lugar del botón de opinar) y se quita la marca. */
+    private function guardarReporte(string $txt, Request $request, array $d): string
+    {
+        if (! preg_match('/\[REPORTE:(falla|idea)\]\s*(.+)$/msu', $txt, $m)) {
+            return $txt;
+        }
+        $limpio = trim(preg_replace('/\[REPORTE:(falla|idea)\].*$/msu', '', $txt));
+        try {
+            $clave = 'mia_reporte:'.($d['sesion'] ?? $request->ip()).':'.md5(mb_strtolower(trim($m[2])));
+            if (Cache::add($clave, 1, now()->addHours(6))) {
+                $hist = collect((array) ($d['historial'] ?? []))->map(fn ($h) => ($h['rol'] === 'yo' ? 'Persona: ' : 'Mía: ').mb_substr((string) $h['texto'], 0, 400))
+                    ->push('Persona: '.$d['mensaje'])->implode("\n");
+                $u = $request->user();
+                $ruta = parse_url((string) $request->headers->get('referer'), PHP_URL_PATH) ?: null;
+                \App\Models\Opinion::create([
+                    'tipo' => $m[1],
+                    'mensaje' => mb_substr(trim($m[2]), 0, 1500)."\n\n— Reportado por chat con Mía —\n".mb_substr($hist, 0, 1400),
+                    'modulo' => $u ? 'panel' : 'publico',
+                    'pagina' => $ruta ? mb_substr($ruta, 0, 290) : null,
+                    'user_id' => $u?->id,
+                    'tienda_id' => $u ? \App\Support\TiendaActual::id() : null,
+                    'datos' => ['origen' => 'Mía (chat)', 'navegador' => mb_substr((string) $request->userAgent(), 0, 290)],
+                    'estado' => 'nuevo',
+                    'ip_hash' => hash('sha256', $request->ip().config('app.key')),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $limpio !== '' ? $limpio : '¡Gracias! Ya quedó reportado al equipo de LocalProo 🙌';
+    }
+
+    /** 2026-11-13 (Jhoset): nota de voz -> texto con Whisper (Groq, gratis). El widget luego la manda a responder(). */
+    public function voz(Request $request): JsonResponse
+    {
+        $request->validate(['audio' => ['required', 'file', 'max:3072']]);
+        $key = (string) config('services.groq.key');
+        $hoy = 'asistente_voz:'.now('America/Bogota')->toDateString();
+        if ($key === '' || (int) Cache::get($hoy, 0) >= (int) config('services.groq.max_voz_dia', 300)) {
+            return response()->json(['ok' => false]);
+        }
+        Cache::put($hoy, (int) Cache::get($hoy, 0) + 1, now()->addDays(2));
+        $f = $request->file('audio');
+        $ext = strtolower($f->getClientOriginalExtension() ?: 'webm');
+        if (! in_array($ext, ['webm', 'ogg', 'm4a', 'mp4', 'mp3', 'wav'], true)) {
+            $ext = 'webm';
+        }
+        try {
+            $r = Http::timeout(30)->withToken($key)->acceptJson()
+                ->attach('file', file_get_contents($f->getRealPath()), 'nota.'.$ext)
+                ->post('https://api.groq.com/openai/v1/audio/transcriptions', [
+                    'model' => 'whisper-large-v3-turbo', 'language' => 'es', 'response_format' => 'json',
+                ]);
+            $txt = trim((string) $r->json('text'));
+            if ($r->successful() && $txt !== '') {
+                return response()->json(['ok' => true, 'texto' => mb_substr($txt, 0, 300)]);
+            }
+            Log::warning('Asistente voz: http '.$r->status().' '.mb_substr($r->body(), 0, 300));
+        } catch (\Throwable $e) {
+            Log::warning('Asistente voz: '.$e->getMessage());
+        }
+
+        return response()->json(['ok' => false]);
+    }
+
+    // ---------------------------------------------------------------- admin
+    public function admin(Request $request)
+    {
+        abort_unless($this->esAdmin($request), 403);
+        $tab = $request->query('tab', 'pendientes');
+        $DB = \Illuminate\Support\Facades\DB::class;
+        $pendientes = $DB::table('asistente_mensajes')->where('sin_respuesta', true)->where('resuelta', false)->orderByDesc('id')->limit(200)->get();
+        $todas = $DB::table('asistente_mensajes')->orderByDesc('id')->limit(200)->get();
+        $conocimiento = $DB::table('asistente_conocimiento')->orderByDesc('id')->get();
+        $stats = [
+            'total' => $DB::table('asistente_mensajes')->count(),
+            'hoy' => $DB::table('asistente_mensajes')->where('created_at', '>=', now('America/Bogota')->startOfDay()->utc())->count(),
+            'bien' => $DB::table('asistente_mensajes')->where('calificacion', 'bien')->count(),
+            'mal' => $DB::table('asistente_mensajes')->where('calificacion', 'mal')->count(),
+        ];
+
+        return view('admin.asistente', compact('tab', 'pendientes', 'todas', 'conocimiento', 'stats'));
+    }
+
+    /** Responder una pregunta (pendiente o mal respondida): queda como conocimiento para la IA. */
+    public function ensenar(Request $request): JsonResponse
+    {
+        abort_unless($this->esAdmin($request), 403);
+        $d = $request->validate([
+            'mensaje_id' => ['nullable', 'integer'],
+            'pregunta' => ['required', 'string', 'max:1000'],
+            'respuesta' => ['required', 'string', 'max:2000'],
+        ]);
+        \Illuminate\Support\Facades\DB::table('asistente_conocimiento')->insert([
+            'pregunta' => trim($d['pregunta']), 'respuesta' => trim($d['respuesta']), 'activo' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        if (! empty($d['mensaje_id'])) {
+            \Illuminate\Support\Facades\DB::table('asistente_mensajes')->where('id', $d['mensaje_id'])->update(['resuelta' => true, 'updated_at' => now()]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function calificar(Request $request): JsonResponse
+    {
+        abort_unless($this->esAdmin($request), 403);
+        $d = $request->validate(['mensaje_id' => ['required', 'integer'], 'calificacion' => ['nullable', 'in:bien,mal'], 'ignorar' => ['nullable', 'boolean']]);
+        $upd = ['updated_at' => now()];
+        if (array_key_exists('calificacion', $d)) {
+            $upd['calificacion'] = $d['calificacion'];
+        }
+        if (! empty($d['ignorar'])) {
+            $upd['resuelta'] = true;
+        }
+        \Illuminate\Support\Facades\DB::table('asistente_mensajes')->where('id', $d['mensaje_id'])->update($upd);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function conocimiento(Request $request): JsonResponse
+    {
+        abort_unless($this->esAdmin($request), 403);
+        $d = $request->validate([
+            'id' => ['required', 'integer'],
+            'pregunta' => ['nullable', 'string', 'max:1000'],
+            'respuesta' => ['nullable', 'string', 'max:2000'],
+            'borrar' => ['nullable', 'boolean'],
+        ]);
+        $q = \Illuminate\Support\Facades\DB::table('asistente_conocimiento')->where('id', $d['id']);
+        if (! empty($d['borrar'])) {
+            $q->delete();
+        } else {
+            $q->update(array_filter(['pregunta' => $d['pregunta'] ?? null, 'respuesta' => $d['respuesta'] ?? null]) + ['updated_at' => now()]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+}

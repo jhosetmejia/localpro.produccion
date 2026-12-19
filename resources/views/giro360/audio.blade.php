@@ -23,7 +23,9 @@
     <h2>Audio a MP3</h2>
     <p class="note">Elija un video guardado en el celular (por ejemplo, uno que guardó en TikTok con Compartir → Guardar video). Se convierte aquí mismo, sin subirlo a internet.</p>
     <button class="btn big" id="elegir" type="button">Elegir video</button>
-    <input type="file" id="archivo" accept="video/*,audio/*" class="sr" tabindex="-1">
+    {{-- 2026-12-04: solo video/* para que Android abra la galería directo (con audio/* mezclado salía Video/Grabadora/Fotos) --}}
+    <input type="file" id="archivo" accept="video/*" class="sr" tabindex="-1">
+    <p class="note" style="text-align:center;margin:10px 0 0">¿Ya tiene el audio? <a href="#" id="elegir-audio" style="color:inherit;text-decoration:underline">Elegir un archivo de audio</a></p>
     <div id="prog-wrap" hidden><div class="bar"><i id="prog"></i></div><p class="note" id="estado">Convirtiendo…</p></div>
     <div id="listo" hidden style="display:flex;flex-direction:column;gap:12px">
       <div class="pick"><div class="th">♫</div><div class="tx"><div id="nombre">audio.mp3</div><small id="dur"></small></div></div>
@@ -75,7 +77,9 @@
     });
   }
 
-  $('elegir').onclick = function () { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} $('archivo').click(); };
+  function abrir(tipo) { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} $('archivo').accept = tipo; $('archivo').click(); }
+  $('elegir').onclick = function () { abrir('video/*'); };
+  $('elegir-audio').onclick = function (e) { e.preventDefault(); abrir('audio/*'); };
   $('archivo').onchange = function () {
     var file = this.files[0]; this.value = ''; if (!file) return;
     $('msg').hidden = true; $('listo').hidden = true; $('prog-wrap').hidden = false; $('prog').style.width = '0'; $('estado').textContent = 'Leyendo el video…';

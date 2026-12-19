@@ -21,6 +21,7 @@ class evento360Controller extends Controller
         'hw-lp' => ['Halloween · LocalProo', '/audio/giro360/halloween.mp3'],
         'hw-bach' => ['Tocata de terror (Bach)', '/audio/giro360/tocata-bach.mp3'],
         'electro' => ['Electrónica · LocalProo', '/audio/giro360/electronica.mp3'],
+        'piano-canon' => ['Piano · Canon de Pachelbel', '/audio/giro360/piano-canon.mp3'],
     ];
 
     public function __construct()
@@ -83,7 +84,7 @@ class evento360Controller extends Controller
         foreach ($request->file('logos', []) as $f) {
             if (count($logos) >= self::MAX_LOGOS) break;
             $nom = Str::limit(trim(preg_replace('/[-_]+/', ' ', pathinfo($f->getClientOriginalName(), PATHINFO_FILENAME))) ?: 'Logo', 40, '');
-            $logos[] = ['nombre' => strip_tags($nom), 'archivo' => $f->storeAs($carpeta, 'logo-' . Str::lower(Str::random(8)) . '.' . \App\Support\ArchivoSeguro::ext($f, \App\Support\ArchivoSeguro::IMAGEN, 'png'), 'public')];
+            $logos[] = ['nombre' => strip_tags($nom), 'archivo' => giro360Controller::logoLiviano($f->storeAs($carpeta, 'logo-' . Str::lower(Str::random(8)) . '.' . \App\Support\ArchivoSeguro::ext($f, \App\Support\ArchivoSeguro::IMAGEN, 'png'), 'public'))];
         }
 
         // Canción: una subida para el evento, una de la lista o ninguna

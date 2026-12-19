@@ -15,6 +15,10 @@
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-gauge-high"></i></div>
                     Panel LocalPro
                 </a>
+                <a class="nav-link {{ $on('admin.centro*') }}" href="{{ route('admin.centro') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-tower-broadcast"></i></div>
+                    Centro de control
+                </a>
                 <a class="nav-link {{ $on('admin.tiendas.*') }}" href="{{ route('admin.tiendas.index') }}">
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-crown"></i></div>
                     Empresas inscritas
@@ -83,6 +87,11 @@
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-ticket"></i></div>
                     Eventos
                 </a>
+                @php $asPend = 0; try { $asPend = \Illuminate\Support\Facades\DB::table('asistente_mensajes')->where('sin_respuesta', true)->where('resuelta', false)->count(); } catch (\Throwable $e) {} @endphp
+                <a class="nav-link {{ $on('admin.asistente*') }}" href="{{ route('admin.asistente') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-robot"></i></div>
+                    Asistente IA @if ($asPend > 0) <span class="badge rounded-pill ms-1" style="background:#ff5c9a">{{ $asPend }}</span> @endif
+                </a>
                 <a class="nav-link {{ $on('admin.pruebas*') }}" href="{{ route('admin.pruebas') }}">
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-vial-circle-check"></i></div>
                     Probar sistemas
@@ -131,6 +140,10 @@
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-scissors"></i></div>
                     Editar videos · App <span class="badge rounded-pill ms-auto" style="background:#a6f34a;color:#0b0d0c;font-size:.6rem">NUEVO</span>
                 </a>
+                <a class="nav-link" href="{{ route('lpchat.index') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-comments"></i></div>
+                    LP Chat · App <span class="badge rounded-pill ms-auto" style="background:#00a884;color:#fff;font-size:.6rem">NUEVO</span>
+                </a>
                 <a class="nav-link {{ $on('asesor.red') }}" href="{{ route('asesor.red') }}">
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-sitemap"></i></div>
                     Mi red
@@ -142,6 +155,10 @@
                 <a class="nav-link {{ $on('curso.*') }}" href="{{ route('curso.index') }}">
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-user-graduate"></i></div>
                     Mi curso y certificado @if (auth()->user()->asesor->curso_aprobado_at)<i class="fa-solid fa-circle-check ms-auto" style="color:#a6f34a"></i>@else<span class="badge rounded-pill ms-auto" style="background:#f5b544;color:#0b0d0c;font-size:.6rem">PENDIENTE</span>@endif
+                </a>
+                <a class="nav-link {{ $on('asesor.certificados*') }}" href="{{ route('asesor.certificados') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-award"></i></div>
+                    Certificados <span class="badge rounded-pill ms-auto" style="background:#a6f34a;color:#0b0d0c;font-size:.6rem">NUEVO</span>
                 </a>
                 @if (!auth()->user()->tienda_id)
                 <a class="nav-link {{ $on('aprende.*') }}" href="{{ route('aprende.index') }}">
@@ -391,6 +408,10 @@
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-scissors"></i></div>
                     Editar videos · App <span class="badge rounded-pill ms-auto" style="background:#a6f34a;color:#0b0d0c;font-size:.6rem">NUEVO</span>
                 </a>@endif
+                @if ($tiendaMenu)<a class="nav-link" href="{{ route('lpchat.index') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-comments"></i></div>
+                    LP Chat · clientes <span class="badge rounded-pill ms-auto" style="background:#00a884;color:#fff;font-size:.6rem">NUEVO</span>
+                </a>@endif
 
                 @canany(['ver-cliente', 'ver-proveedore'])
                 @if ($ver('clientes') || $ver('proveedores'))<div class="sb-sidenav-menu-heading">Contactos</div>@endif
@@ -517,6 +538,15 @@
                 <a href="#" class="lp-solo-navegador" onclick="event.preventDefault();window.lpInstalarApp&&window.lpInstalarApp()">
                     <span class="ic"><i class="fa-solid fa-mobile-screen-button"></i></span>
                     <span class="tx"><b>Instalar la app</b><small>Úsela en el celular como una app</small></span>
+                </a>
+                {{-- 2026-11-13 (Jhoset): el botón de abajo a la izquierda ahora es Mía; opinar/reportar falla queda aquí --}}
+                <a href="#" onclick="event.preventDefault();window.miaAbrir&&window.miaAbrir()">
+                    <span class="ic"><i class="fa-solid fa-robot"></i></span>
+                    <span class="tx"><b>Hablar con Mía</b><small>Tu asistente: dudas, audios y fallas</small></span>
+                </a>
+                <a href="#" onclick="event.preventDefault();window.LPOpinion&&window.LPOpinion.abrir()">
+                    <span class="ic"><i class="fa-solid fa-bug"></i></span>
+                    <span class="tx"><b>Opinar o reportar una falla</b><small>Con captura de pantalla</small></span>
                 </a>
                 <a href="{{ route('cuenta.edit') }}">
                     <span class="ic"><i class="fa-regular fa-user"></i></span>

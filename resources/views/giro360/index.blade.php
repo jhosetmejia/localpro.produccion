@@ -11,7 +11,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 @include('giro360._estilos')
 <style>
 /* Flujo del invitado: cámara a pantalla completa → una pantalla → descargar */
@@ -25,6 +25,12 @@ body.cam{padding:0;overflow:hidden;background:#000}
 .cam-top .brand i{width:28px;height:28px;font-size:.62rem}
 .redondo{appearance:none;border:0;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;cursor:pointer}
 .redondo svg{width:24px;height:24px}
+.cam-tools{position:absolute;z-index:2;right:max(14px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 84px);display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.redondo.on{background:#ffd60a;color:#111}
+.redondo .tx{font:800 .85rem var(--body)}
+.zooms{display:flex;gap:6px;background:rgba(0,0,0,.45);border-radius:99px;padding:5px}
+.zooms button{appearance:none;border:0;min-width:40px;height:36px;border-radius:99px;background:transparent;color:#fff;font:800 .85rem var(--body);cursor:pointer;padding:0 8px}
+.zooms button.on{background:#fff;color:#111}
 .cam-abajo{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 16px calc(env(safe-area-inset-bottom,0px) + 26px);background:linear-gradient(transparent,rgba(0,0,0,.65))}
 .cam-abajo p{margin:0;color:#fff;font-weight:600;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6);max-width:30ch}
 .rec{appearance:none;width:86px;height:86px;border-radius:50%;border:5px solid #fff;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
@@ -74,6 +80,12 @@ body.cam{padding:0;overflow:hidden;background:#000}
     <div class="brand"><i>360</i>{{ !empty($evento360) ? \Illuminate\Support\Str::limit($evento360['nombre'], 28) : 'Giro 360' }}</div>
     <button class="redondo" id="voltear" type="button" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2"/><path d="M14 9.8l.3 1.8-1.8.2M10 16.2l-.3-1.8 1.8-.2"/></svg></button>
   </div>
+  <!-- 2026-12-11: linterna, lente (gran angular) y zoom. Solo salen si el celular lo permite -->
+  <div class="cam-tools">
+    <button class="redondo" id="linterna" type="button" aria-label="Linterna" hidden><span aria-hidden="true">🔦</span></button>
+    <button class="redondo" id="lente" type="button" aria-label="Cambiar de lente (gran angular)" hidden><span class="tx" id="lente-t">L1</span></button>
+    <div class="zooms" id="zooms" hidden></div>
+  </div>
   <div class="cuenta" id="cuenta" hidden></div>
   <div class="cam-abajo">
     <span class="tiempo" id="tiempo" hidden>0:00</span>
@@ -115,20 +127,6 @@ body.cam{padding:0;overflow:hidden;background:#000}
     <button class="otro" id="hoja-x" type="button">Cerrar</button>
   </div>
 </div>
-<!-- Registro para el segundo video (el primero es gratis) -->
-<div class="hoja" id="registro" hidden>
-  <form class="hoja-c reg-c" id="reg-form" role="dialog" aria-modal="true" aria-labelledby="reg-t" novalidate>
-    <div class="hoja-t" id="reg-t">¿Grabamos otro? 🎬</div>
-    <p class="note">El primer video fue gratis. Para seguir grabando, déjenos su nombre y celular.</p>
-    <div class="field"><label class="lbl" for="reg-nombre">Nombre</label><input type="text" id="reg-nombre" autocomplete="name" placeholder="Nombre y apellido" maxlength="80"></div>
-    <div class="field"><label class="lbl" for="reg-cel">Celular (WhatsApp)</label><input type="tel" id="reg-cel" inputmode="tel" autocomplete="tel" placeholder="300 123 4567" maxlength="20"></div>
-    <label class="acepta"><input type="checkbox" id="reg-acepta"> <span>Autorizo el tratamiento de mis datos y de la ubicación desde donde me registro, para recibir mi video y ofertas por WhatsApp (Ley 1581 de 2012). <a href="/privacidad" target="_blank" rel="noopener">Política de datos</a></span></label>
-    <div class="ubic" id="reg-ubic">📍 Al continuar, el celular le pedirá permiso de ubicación.</div>
-    <div class="msg" id="reg-msg" hidden></div>
-    <button class="btn big" type="submit" id="reg-ok">Continuar y grabar</button>
-    <button class="otro" id="reg-x" type="button">Ahora no</button>
-  </form>
-</div>
 <!-- Código del operador: del tercer video en adelante (cada video se paga) -->
 <div class="hoja" id="codigo" hidden>
   <form class="hoja-c reg-c" id="cod-form" role="dialog" aria-modal="true" aria-labelledby="cod-t" novalidate>
@@ -166,6 +164,8 @@ body.cam{padding:0;overflow:hidden;background:#000}
 window.CANCIONES_360 = {!! json_encode(\App\Http\Controllers\giro360Controller::cancionesJs(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};
 window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};</script>
 @verbatim
+<script src="/js/giro360-mp4.js?v=20261204"></script>
+<script src="/js/fix-webm-duration.js?v=1.0.6"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -185,9 +185,13 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     fiesta: [
       { id: 'electro', nombre: 'Electrónica · LocalProo', url: '/audio/giro360/electronica.mp3' }
     ],
+    // 2026-12-04: piano para 15 años, bodas y cumpleaños (Canon de Pachelbel, dominio público, interpretación propia)
+    piano: [
+      { id: 'piano-canon', nombre: 'Piano · Canon de Pachelbel', url: '/audio/giro360/piano-canon.mp3' }
+    ],
     sistema: window.CANCIONES_360 || []
   };
-  var TEMAS = [['sistema', 'LocalProo'], ['halloween', 'Halloween'], ['fiesta', 'Fiesta'], ['mis', 'Mis audios']];
+  var TEMAS = [['sistema', 'LocalProo'], ['halloween', 'Halloween'], ['fiesta', 'Fiesta'], ['piano', 'Piano'], ['mis', 'Mis audios']];
   var temporadaHalloween = new Date() < new Date(2026, 10, 3);
   var DEF_MUSICA = temporadaHalloween ? { tema: 'halloween', id: 'hw-lp' } : { tema: 'fiesta', id: 'electro' };
   // Entró por el QR de un evento: la canción del evento va de primera y queda puesta
@@ -223,6 +227,8 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
 
   // ===== Efecto: lo pone la canción (el video va rápido donde la música es fuerte y lento donde es suave) =====
   var PASO = 0.05;
+  // 2026-12-04 (Jhoset): la parte rápida iba muy rápida (3x): ahora máximo 2x. La lenta queda igual (0,35x).
+  var RAPIDO = 2, TOPE = 2.6;
   function analizarRitmo(buf) {
     var sr = buf.sampleRate, fin = Math.min(buf.length, Math.floor(90 * sr)), hop = Math.floor(PASO * sr), chs = [], e = [];
     for (var c = 0; c < Math.min(2, buf.numberOfChannels); c++) chs.push(buf.getChannelData(c));
@@ -231,19 +237,22 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     function suav(a, k) { var o = []; for (var i = 0; i < a.length; i++) { var s = 0, n = 0; for (var j = Math.max(0, i - k); j <= Math.min(a.length - 1, i + k); j++) { s += a[j]; n++; } o.push(s / n); } return o; }
     e = suav(suav(e, 5), 5);
     var ord = e.slice().sort(function (a, b) { return a - b; }), lo = ord[Math.floor(ord.length * .15)], hi = ord[Math.floor(ord.length * .92)], r = new Float32Array(e.length);
-    for (var q = 0; q < e.length; q++) { var x = Math.max(0, Math.min(1, (e[q] - lo) / ((hi - lo) || 1))); r[q] = 0.35 * Math.pow(3 / 0.35, Math.pow(x, 1.2)); }
+    for (var q = 0; q < e.length; q++) { var x = Math.max(0, Math.min(1, (e[q] - lo) / ((hi - lo) || 1))); r[q] = 0.35 * Math.pow(RAPIDO / 0.35, Math.pow(x, 1.2)); }
     return r;
   }
+  // 2026-12-04: el video editado dura al menos lo grabado (+15 %) y mínimo 8 s. Antes, con canciones fuertes
+  // (p. ej. el piano) el video iba casi todo rápido y salía de 3 s. La forma rápido/lento la sigue poniendo la canción.
+  var MIN_FINAL = 8;
   function planRitmo(D) {
     var r = ritmo, cum = new Float32Array(r.length + 1), total = 0;
     for (var i = 0; i < r.length; i++) { cum[i] = total; total += r[i] * PASO; }
     cum[r.length] = total;
-    var esc = total < D ? D / total : 1, n = r.length;
-    for (var k = 0; k <= r.length; k++) if (cum[k] * esc >= D) { n = k; break; }
+    var n = Math.min(r.length, Math.max(1, Math.round(Math.max(D * 1.15, MIN_FINAL) / PASO)));
+    var esc = cum[n] > 0 ? D / cum[n] : 1;
     return { r: r, cum: cum, esc: esc, n: n, T: n * PASO };
   }
   // Sin música: rápido y luego lento
-  var CLASICO = [[0, 1.2], [0.12, 3], [0.48, 3], [0.62, 0.35], [0.94, 0.35], [1, 0.6]];
+  var CLASICO = [[0, 1.1], [0.12, 2], [0.48, 2], [0.62, 0.35], [0.94, 0.35], [1, 0.6]];
   function velClasico(x) { var p = CLASICO; for (var i = 1; i < p.length; i++) if (x <= p[i][0]) { var a = p[i - 1], b = p[i], t = (x - a[0]) / (b[0] - a[0]); t = (1 - Math.cos(Math.PI * t)) / 2; return a[1] + (b[1] - a[1]) * t; } return p[p.length - 1][1]; }
   function factorClasico() { var s = 0; for (var i = 0; i < 400; i++) s += 1 / velClasico((i + .5) / 400); return s / 400; }
 
@@ -312,12 +321,16 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
   };
 
   // ===== Logo: sin logo, uno de los logos de LocalProo o uno propio =====
-  var LOGOS = (EV && EV.logos ? EV.logos : []).concat([{ id: 'hw2026', nombre: 'Halloween 2026', url: '/img/giro360/halloween-2026.png' }]).concat(window.LOGOS_360 || []);
-  var logoImg = null, logoNom = '', logoId = null;
+  var LOGOS = (EV && EV.logos ? EV.logos : []).concat(temporadaHalloween ? [{ id: 'hw2026', nombre: 'Halloween 2026', url: '/img/giro360/halloween-2026.png' }] : []).concat(window.LOGOS_360 || []);
+  var logoImg = null, logoNom = '', logoId = null, logoPend = null;
   function ponerLogo(src, nombre, id) {
     logoId = id || null; logoNom = nombre || '';
-    if (!src) { logoImg = null; $('logo-prev').hidden = true; $('t-logo').textContent = 'Sin logo'; return; }
-    var im = new Image(); im.onload = function () { logoImg = im; }; im.src = src;
+    if (!src) { logoImg = null; logoPend = null; $('logo-prev').hidden = true; $('t-logo').textContent = 'Sin logo'; return; }
+    // 2026-12-11: con datos malos el logo no alcanzaba a cargar y el video salía sin logo: producir() lo espera
+    logoImg = null;
+    var im = new Image();
+    logoPend = new Promise(function (ok) { im.onload = function () { if (logoId === (id || null)) logoImg = im; ok(); }; im.onerror = function () { ok(); }; });
+    im.src = src;
     $('logo-prev').src = src; $('logo-prev').hidden = false; $('t-logo').textContent = nombre || 'Mi logo';
   }
   ponerLogo(temporadaHalloween ? LOGOS[0].url : null, temporadaHalloween ? LOGOS[0].nombre : '', temporadaHalloween ? LOGOS[0].id : null);
@@ -349,22 +362,87 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
 
   // ===== 1. Cámara directa =====
   var stream = null, facing = 'environment', grabadora = null, trozos = [], grabando = false, crudo = null, durCrudo = 0, wake = null;
+  // 2026-12-11: en algunos Android la grabación MP4 de la cámara salía dañada (franja verde rayada y parte negra).
+  // En Android se graba en WebM VP8 (estable) y a 1280x720; el iPhone sigue en MP4 (es lo único que tiene).
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function tipoCam() {
-    var l = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    var l = IOS ? ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm']
+               : ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4;codecs=avc1', 'video/mp4'];
     if (!window.MediaRecorder) return null;
     for (var i = 0; i < l.length; i++) if (MediaRecorder.isTypeSupported(l[i])) return l[i];
     return '';
   }
   function sinCamara(txt) { $('sincam').hidden = false; if (txt) $('sincam-txt').textContent = txt; }
+  // ===== Linterna, lentes (gran angular) y zoom =====
+  var traseras = [], lenteI = -1, linternaOn = false, zoomVal = null;
+  function pista() { return stream ? stream.getVideoTracks()[0] : null; }
+  function caps() { try { var t = pista(); return t && t.getCapabilities ? t.getCapabilities() : {}; } catch (e) { return {}; } }
+  function listarTraseras() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return Promise.resolve();
+    return navigator.mediaDevices.enumerateDevices().then(function (ds) {
+      var v = ds.filter(function (d) { return d.kind === 'videoinput'; });
+      var tr = v.filter(function (d) { return !/front|frontal|user|delantera|facetime/i.test(d.label || ''); });
+      traseras = tr.length ? tr : v;
+    }).catch(function () {});
+  }
+  function herramientas() {
+    var c = caps(), t = pista();
+    // Linterna
+    var hayLinterna = facing === 'environment' && !!c.torch;
+    $('linterna').hidden = !hayLinterna;
+    if (hayLinterna && linternaOn) { try { t.applyConstraints({ advanced: [{ torch: true }] }).catch(function () {}); } catch (e) {} }
+    $('linterna').classList.toggle('on', hayLinterna && linternaOn);
+    // Lentes traseros (en muchos Android el gran angular es otro lente)
+    $('lente').hidden = !(facing === 'environment' && traseras.length > 1);
+    $('lente-t').textContent = 'L' + (Math.max(0, lenteI) + 1);
+    // Zoom
+    var z = $('zooms'); z.innerHTML = '';
+    if (c.zoom && c.zoom.max > c.zoom.min) {
+      var mn = c.zoom.min, mx = c.zoom.max, ops = [];
+      [0.5, 0.6, 1, 2, 3].forEach(function (x) { if (x >= mn - 0.001 && x <= mx + 0.001 && ops.indexOf(x) < 0) ops.push(x); });
+      if (ops.indexOf(mn) < 0 && mn < 1) ops.unshift(Math.round(mn * 10) / 10);
+      if (ops.length < 2) ops = [mn, Math.min(mx, mn * 2)];
+      var actual = zoomVal != null ? zoomVal : (t.getSettings ? t.getSettings().zoom : 1);
+      ops.forEach(function (x) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = (x < 1 ? String(x).replace(/^0/, '') : x) + 'x';
+        if (Math.abs(x - actual) < 0.05) b.className = 'on';
+        b.onclick = function () { zoomVal = Math.max(mn, Math.min(mx, x)); try { t.applyConstraints({ advanced: [{ zoom: zoomVal }] }).then(herramientas, function () {}); } catch (e) {} };
+        z.appendChild(b);
+      });
+      z.hidden = false;
+      if (zoomVal != null) { try { t.applyConstraints({ advanced: [{ zoom: Math.max(mn, Math.min(mx, zoomVal)) }] }).catch(function () {}); } catch (e) {} }
+    } else z.hidden = true;
+  }
+  $('linterna').onclick = function () {
+    var t = pista(); if (!t) return; linternaOn = !linternaOn;
+    try { t.applyConstraints({ advanced: [{ torch: linternaOn }] }).catch(function () { linternaOn = false; herramientas(); }); } catch (e) { linternaOn = false; }
+    $('linterna').classList.toggle('on', linternaOn);
+  };
+  $('lente').onclick = function () { if (grabando || traseras.length < 2) return; lenteI = (lenteI + 1) % traseras.length; zoomVal = null; abrirCamara(); };
+
   function abrirCamara() {
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || tipoCam() === null) return sinCamara();
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } } })
-      .then(function (s) { stream = s; $('cam').srcObject = s; $('cam').play().catch(function () {}); $('sincam').hidden = true; })
-      .catch(function () { sinCamara('No se pudo abrir la cámara aquí. Toque para abrir la cámara del celular.'); });
+    var vc = { width: { ideal: IOS ? 1920 : 1280 }, height: { ideal: IOS ? 1080 : 720 }, frameRate: { ideal: IOS ? 60 : 30 } };
+    if (facing === 'environment' && lenteI >= 0 && traseras[lenteI] && traseras[lenteI].deviceId) vc.deviceId = { exact: traseras[lenteI].deviceId };
+    else vc.facingMode = facing;
+    navigator.mediaDevices.getUserMedia({ audio: false, video: vc })
+      .then(function (s) {
+        stream = s; $('cam').srcObject = s; $('cam').play().catch(function () {}); $('sincam').hidden = true;
+        // Lente actual en la lista (los nombres de los lentes solo se ven después de dar permiso)
+        listarTraseras().then(function () {
+          if (lenteI < 0) { var id = (s.getVideoTracks()[0].getSettings() || {}).deviceId; traseras.forEach(function (d, k) { if (d.deviceId === id) lenteI = k; }); }
+          herramientas();
+        });
+        setTimeout(herramientas, 600);
+      })
+      .catch(function () {
+        if (vc.deviceId) { lenteI = -1; return abrirCamara(); }
+        sinCamara('No se pudo abrir la cámara aquí. Toque para abrir la cámara del celular.');
+      });
   }
-  $('voltear').onclick = function () { if (grabando) return; facing = facing === 'environment' ? 'user' : 'environment'; abrirCamara(); };
+  $('voltear').onclick = function () { if (grabando) return; facing = facing === 'environment' ? 'user' : 'environment'; lenteI = -1; zoomVal = null; linternaOn = false; abrirCamara(); };
 
   var tCuenta = null, tReloj = null;
   $('rec').onclick = function () {
@@ -379,7 +457,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
   };
   function empezar() {
     var tipo = tipoCam(); trozos = [];
-    try { grabadora = tipo ? new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 12000000 }) : new MediaRecorder(stream); }
+    try { grabadora = tipo ? new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: IOS ? 12000000 : 8000000 }) : new MediaRecorder(stream); }
     catch (e) { return sinCamara('Este celular no deja grabar aquí. Toque para abrir la cámara del celular.'); }
     grabadora.ondataavailable = function (e) { if (e.data && e.data.size) trozos.push(e.data); };
     grabadora.onstop = function () {
@@ -423,10 +501,26 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     return null;
   }
   var editado = null, extEditado = 'mp4';
+  // MP4 fragmentado -> MP4 normal con duración (giro360-mp4.js); WebM -> se le escribe la duración (fix-webm-duration)
+  function arreglarArchivo(b, ms) {
+    return new Promise(function (ok) {
+      var listo = false, fin = function (x) { if (!listo) { listo = true; ok(x && x.size ? x : b); } };
+      setTimeout(function () { fin(b); }, 8000);
+      try {
+        if (/mp4/.test(b.type) && window.giro360Mp4 && b.arrayBuffer) {
+          b.arrayBuffer().then(function (ab) { var o = window.giro360Mp4.arreglar(ab); fin(o ? new Blob([o], { type: 'video/mp4' }) : b); }).catch(function () { fin(b); });
+        } else if (/webm/.test(b.type) && window.ysFixWebmDuration) {
+          window.ysFixWebmDuration(b, Math.round(ms), { logger: false }).then(fin, function () { fin(b); });
+        } else fin(b);
+      } catch (e) { fin(b); }
+    });
+  }
   function duracionDe(v) {
     // Los videos grabados en el navegador a veces no traen la duración: se busca al final
     return new Promise(function (ok) {
       if (isFinite(v.duration) && v.duration > 0) return ok(v.duration);
+      // iPhone: saltar al final y volver deja el video en negro en Safari: se usa lo que duró la grabación
+      if (IOS && durCrudo > 0) return ok(durCrudo);
       var listo = false;
       v.ondurationchange = function () { if (!listo && isFinite(v.duration) && v.duration > 0) { listo = true; v.ondurationchange = null; v.currentTime = 0; setTimeout(function () { ok(v.duration); }, 120); } };
       v.currentTime = 1e6;
@@ -437,15 +531,22 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     var mime = tipoSalida(), cv = $('cv');
     if (!mime || !cv.captureStream) { ver('final'); aviso('Este navegador no puede editar video. Abra el link en Chrome (Android) o Safari actualizado (iPhone).'); return; }
     ver('proceso'); $('prog').style.width = '0';
-    var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+    // 2026-12-11: en iPhone (Safari) un video que no está en la página se dibuja NEGRO (salía solo el logo).
+    // Se pone dentro de la página, diminuto y casi transparente, y se quita al terminar.
+    // Segunda vez (iPhone seguía negro): el video se ve de verdad encima del lienzo, en el cuadro de "Produciendo".
+    var stg = cv.parentNode; stg.style.position = 'relative';
+    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;z-index:1';
+    stg.appendChild(v);
+    var quitarV = function () { try { v.pause(); v.remove(); } catch (e) {} };
     v.src = URL.createObjectURL(crudo);
-    v.onerror = function () { ver('listo'); };
+    v.onerror = function () { quitarV(); ver('listo'); };
     v.onloadedmetadata = function () {
       v.onloadedmetadata = null;
-      Promise.all([duracionDe(v), Promise.race([pendiente || Promise.resolve(), new Promise(function (ok) { setTimeout(ok, 8000); })])]).then(function (r) {
+      Promise.all([duracionDe(v), Promise.race([Promise.all([pendiente || Promise.resolve(), logoPend || Promise.resolve()]), new Promise(function (ok) { setTimeout(ok, 8000); })])]).then(function (r) {
         var dur = r[0];
-        var W = v.videoWidth, H = v.videoHeight, k = Math.min(1, 1920 / Math.max(W, H));
-        W = Math.round(W * k / 2) * 2; H = Math.round(H * k / 2) * 2; cv.width = W; cv.height = H;
+        var W = v.videoWidth || 720, H = v.videoHeight || 1280, k = Math.min(1, (IOS ? 1920 : 1280) / Math.max(W, H));
+        W = Math.max(16, Math.round(W * k / 16) * 16); H = Math.max(16, Math.round(H * k / 16) * 16); cv.width = W; cv.height = H;
         var ctx = cv.getContext('2d'), out = cv.captureStream(30);
         var plan = (conEdicion && ritmo && musicaBuf) ? planRitmo(dur) : null;
         var durFinal = plan ? plan.T : (conEdicion ? dur * factorClasico() : dur);
@@ -459,8 +560,15 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
         try { rec = new MediaRecorder(out, { mimeType: mime, videoBitsPerSecond: 10000000 }); } catch (e) { ver('listo'); return; }
         extEditado = mime.indexOf('mp4') > -1 ? 'mp4' : 'webm';
         rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
-        rec.onstop = function () { try { fuente && fuente.stop(); } catch (e) {} editado = new Blob(partes, { type: mime.split(';')[0] }); mostrarFinal(); };
-        var fin = false, rateAnt = 0, tIni = 0, logo = logoImg;
+        // 2026-12-04: el archivo del navegador no trae la duración (la galería y WhatsApp lo ven de 1 s): se arregla aquí mismo
+        var tRec = 0;
+        rec.onstop = function () {
+          try { fuente && fuente.stop(); } catch (e) {}
+          quitarV();
+          var crudoEd = new Blob(partes, { type: mime.split(';')[0] }), ms = tRec ? performance.now() - tRec : durFinal * 1000;
+          arreglarArchivo(crudoEd, ms).then(function (b) { editado = b; mostrarFinal(); });
+        };
+        var fin = false, rateAnt = 0, tIni = 0, logo = logoImg, tUlt = -1, tQuieto = performance.now(), negros = 0, revisados = 0, mini = document.createElement('canvas'); mini.width = 8; mini.height = 8; var mctx = mini.getContext('2d');
         function dibujar() {
           ctx.drawImage(v, 0, 0, W, H);
           if (logo) {
@@ -474,17 +582,31 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
           var x = dur ? v.currentTime / dur : 0, r;
           if (plan) {
             var tau = (performance.now() - tIni) / 1000, i = Math.min(plan.r.length - 1, Math.floor(tau / PASO));
-            var esperado = Math.min(dur, plan.cum[i] * plan.esc), corr = Math.max(0.6, Math.min(1.6, 1 + (esperado - v.currentTime) * 1.2));
+            var esperado = Math.min(dur, plan.cum[i] * plan.esc), corr = Math.max(0.7, Math.min(1.3, 1 + (esperado - v.currentTime) * 1.2));
             r = plan.r[i] * plan.esc * corr;
           } else r = conEdicion ? velClasico(x) : 1;
-          r = Math.max(0.25, Math.min(4, r));
+          r = Math.max(0.25, Math.min(TOPE, r));
           if (Math.abs(r - rateAnt) > 0.02) { try { v.playbackRate = r; rateAnt = r; } catch (e) {} }
           dibujar(); $('prog').style.width = Math.min(100, x * 100).toFixed(1) + '%';
+          // 2026-12-11: si el celular (iPhone) entrega el video NEGRO, se para y se le da el video original
+          if (revisados < 40 && v.currentTime > 0.3) {
+            revisados++;
+            try {
+              mctx.drawImage(v, 0, 0, 8, 8); var px = mctx.getImageData(0, 0, 8, 8).data, luz = 0;
+              for (var q = 0; q < px.length; q += 4) luz += px[q] + px[q + 1] + px[q + 2];
+              if (luz < 8 * 8 * 3 * 6) negros++; else negros = 0;
+            } catch (e) {}
+            if (negros >= 25) { fin = true; try { rec.onstop = null; rec.stop(); } catch (e) {} try { fuente && fuente.stop(); } catch (e) {} quitarV(); editado = crudo; extEditado = /webm/.test(crudo.type || '') ? 'webm' : (/quicktime|mov/.test(crudo.type || '') ? 'mov' : 'mp4'); mostrarFinal(); var m = $('dl-msg'); m.className = 'msg'; m.textContent = 'Este celular no dejó editar el video: aquí tiene su video original.'; m.hidden = false; return; }
+          }
+          // 2026-12-11: seguro por si el video se queda quieto al final (algunos WebM de Android no avisan que terminaron)
+          var ahora = performance.now();
+          if (v.currentTime !== tUlt) { tUlt = v.currentTime; tQuieto = ahora; }
+          else if (ahora - tQuieto > (x > 0.85 ? 1500 : 5000)) { v.onended(); return; }
           requestAnimationFrame(cuadro);
         }
         v.onended = function () { if (fin) return; fin = true; dibujar(); $('prog').style.width = '100%'; setTimeout(function () { try { rec.stop(); } catch (e) {} }, 250); };
-        v.currentTime = 0; dibujar(); rec.start(250);
-        v.playbackRate = Math.max(0.25, Math.min(4, plan ? plan.r[0] * plan.esc : (conEdicion ? velClasico(0) : 1)));
+        v.currentTime = 0; dibujar(); rec.start(250); tRec = performance.now();
+        v.playbackRate = Math.max(0.25, Math.min(TOPE, plan ? plan.r[0] * plan.esc : (conEdicion ? velClasico(0) : 1)));
         v.play().then(function () {
           tIni = performance.now();
           if (fuente) {
@@ -498,16 +620,14 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     };
   }
 
-  // ===== Registro: el primer video es gratis; para el segundo pide nombre, celular y ubicación =====
-  var URL_CLIENTE = '/360/cliente';
+  // ===== Cobro: sin registro de clientes (2026-12-11, Jhoset lo pidió quitar) =====
   function lsLeer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsPoner(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function videosHechos() { return parseInt(lsLeer('giro360-videos') || '0', 10) || 0; }
-  function registrado() { return lsLeer('giro360-registro') === '1'; }
   function conPase() { return lsLeer('giro360-pase') === '1'; }
-  // Video 1 gratis · video 2 pide datos · video 3 en adelante pide el código del operador (uno por video)
-  // En un evento (QR del evento) el alquiler ya está pago: no se pide el código del operador, solo los datos del invitado
-  function bloqueado() { var n = videosHechos(); return (n >= 1 && !registrado()) || (n >= 2 && !conPase() && !EV); }
+  // Videos 1 y 2 gratis · del 3 en adelante pide el código del operador (uno por video)
+  // En un evento (QR del evento) el alquiler ya está pago: no se pide nada
+  function bloqueado() { return videosHechos() >= 2 && !conPase() && !EV; }
   var luegoRegistro = null;
   function pedirCodigo(seguir) {
     luegoRegistro = seguir;
@@ -531,52 +651,8 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
   };
   function puedeGrabar(seguir) {
     if (!bloqueado()) return seguir();
-    if (registrado()) return pedirCodigo(seguir);
-    luegoRegistro = function () { if (bloqueado()) pedirCodigo(seguir); else seguir(); };
-    $('reg-msg').hidden = true; $('reg-ok').disabled = false; $('registro').hidden = false;
-    setTimeout(function () { $('reg-nombre').focus(); }, 50);
+    pedirCodigo(seguir);
   }
-  function celularOk(t) {
-    t = String(t || '').trim(); var intl = /^(\+|00)/.test(t), n = t.replace(/\D/g, '').replace(/^00/, '');
-    if (!intl && n.length === 10 && n[0] === '3') return true;
-    if (n.length === 12 && n.indexOf('573') === 0) return true;
-    if (n.indexOf('57') === 0) return false;
-    return intl && n.length >= 8 && n.length <= 15;
-  }
-  function ubicacion() {
-    return new Promise(function (ok) {
-      if (!navigator.geolocation) return ok(null);
-      var listo = false, t = setTimeout(function () { if (!listo) { listo = true; ok(null); } }, 12000);
-      navigator.geolocation.getCurrentPosition(
-        function (p) { if (listo) return; listo = true; clearTimeout(t); ok({ latitud: p.coords.latitude, longitud: p.coords.longitude, precision: Math.round(p.coords.accuracy || 0) }); },
-        function () { if (listo) return; listo = true; clearTimeout(t); ok(null); },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
-    });
-  }
-  $('reg-x').onclick = function () { $('registro').hidden = true; luegoRegistro = null; $('cam-ayuda').textContent = 'Para grabar otro video toque el botón y deje sus datos.'; };
-  $('reg-form').onsubmit = function (e) {
-    e.preventDefault();
-    var n = $('reg-nombre').value.trim(), c = $('reg-cel').value.trim(), m = $('reg-msg');
-    function error(t, el) { m.className = 'msg err'; m.textContent = t; m.hidden = false; if (el) el.focus(); }
-    if (n.length < 2) return error('Escriba su nombre.', $('reg-nombre'));
-    if (!celularOk(c)) return error('Revise el celular: 10 números que empiecen por 3 (ej: 300 123 4567). Si es de otro país, póngalo con + y el indicativo.', $('reg-cel'));
-    if (!$('reg-acepta').checked) return error('Para seguir debe aceptar el tratamiento de datos.', $('reg-acepta'));
-    $('reg-ok').disabled = true; m.className = 'msg'; m.textContent = '📍 Buscando su ubicación… (toque Permitir)'; m.hidden = false;
-    ubicacion().then(function (u) {
-      m.textContent = 'Guardando…';
-      var fd = new FormData(); fd.append('nombre', n.slice(0, 80)); fd.append('whatsapp', c.slice(0, 25)); fd.append('efecto', 'invitado'); fd.append('acepta', '1'); if (EV) fd.append('evento_token', EV.token);
-      if (u) { fd.append('latitud', u.latitud); fd.append('longitud', u.longitud); fd.append('precision', u.precision); }
-      return fetch(URL_CLIENTE, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 422) { var er = new Error(j.message || 'Revise los datos.'); er.v = 1; throw er; } if (!r.ok) throw new Error('red'); return j; }); });
-    }).then(function () {
-      lsPoner('giro360-registro', '1'); $('registro').hidden = true;
-      var s = luegoRegistro; luegoRegistro = null; if (s) s();
-    }).catch(function (er) {
-      $('reg-ok').disabled = false;
-      if (er && er.v) return error(er.message);
-      error('No hay señal para guardar. Revise el internet e intente otra vez.');
-    });
-  };
 
   // ===== 4. Descargar =====
   var esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -592,7 +668,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
   };
   $('otro').onclick = function () { puedeGrabar(function () { $('vid-final').pause(); editado = null; crudo = null; ver('cam'); abrirCamara(); }); };
 
-  // Si este celular ya gastó el gratis, no abre nada hasta poner datos / código
+  // Si este celular ya gastó los gratis, no abre nada hasta poner el código
   puedeGrabar(abrirCamara);
 })();
 </script>
