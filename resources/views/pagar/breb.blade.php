@@ -28,7 +28,7 @@
         <b style="font-size:1.15rem">Pague con Bre-B desde su banco</b>
         <ol class="pasos">
             <li>Abra la app de su banco o billetera (Nequi, Bancolombia, Daviplata, Nu…) y entre a <b>Bre-B</b>.</li>
-            <li><b>Escanee este código</b>@if ($alias) o pague a la llave de abajo@endif. El valor ya va incluido.</li>
+            <li><b>Escanee este código</b>@if ($alias) o pague a la llave de abajo @endif. El valor ya va incluido.</li>
             <li>Confirme. Su plan se activa solo en segundos; no cierre esta página.</li>
         </ol>
         @if ($qr)<img class="qr" src="{{ $qr }}" alt="Código QR Bre-B para pagar">@endif
