@@ -16,6 +16,14 @@ class CursoAsesor
     public const LECCION_CONTACTOS = 7;
     public const TAREA_MINIMO = 3; // contactos escritos para dar la tarea por hecha
 
+    /** [lecciones que le faltan, total de lecciones]. Cuenta solo las lecciones que existen hoy. */
+    public static function faltan(\App\Models\Asesor $a): array
+    {
+        $todas = array_keys(self::lecciones());
+
+        return [count(array_diff($todas, array_map('intval', $a->curso_modulos ?? []))), count($todas)];
+    }
+
     public static function notaMinima(): int
     {
         return (int) Ajuste::valor('curso_nota_minima', 70);
