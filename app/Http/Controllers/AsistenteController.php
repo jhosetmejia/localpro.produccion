@@ -131,7 +131,7 @@ TXT;
             '  · Cuánto gana: '.$gana.' La comisión del plan mensual o de la prueba gratis es cero. Para cobrar debe tener al menos una venta nueva en los últimos 30 días. La comisión de una venta nueva se puede retirar apenas se aprueba el pago del negocio.',
             '  · DILO SIEMPRE CLARO cuando pregunten por pago, sueldo o contrato: es trabajo independiente SOLO por comisión; no hay salario fijo, contrato laboral ni prestaciones, y no se garantiza ningún ingreso. Nunca prometas cuánto va a ganar al mes.',
             '  · Requisitos: ser mayor de edad, tener celular con internet y ganas de hablar con la gente. No necesita experiencia (se le capacita gratis) ni hoja de vida. NO se paga nada por entrar.',
-            '  · Cómo empezar: 1) llenar sus datos en '.url('/unete/'.\App\Models\Asesor::CODIGO_LOCALPRO).' 2) ver las lecciones cortas y presentar la prueba básica (unos 10 minutos, desde el celular) 3) al aprobar queda activo de una vez, con su panel, su enlace y sus comisiones.',
+            '  · Cómo empezar: 1) llenar sus datos en '.url('/unete/'.\App\Models\Asesor::CODIGO_LOCALPRO).'?desde=mia 2) ver las lecciones cortas y presentar la prueba básica (unos 10 minutos, desde el celular) 3) al aprobar queda activo de una vez, con su panel, su enlace y sus comisiones.',
             '  · Tu meta con esa persona: resolverle las dudas y que se inscriba HOY en ese enlace. Si se inscribió y no terminó la prueba: entra con su correo y clave en '.route('login').' y sigue.',
         ]);
     }
