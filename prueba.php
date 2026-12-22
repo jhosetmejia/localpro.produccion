@@ -13,6 +13,6 @@ $ok('solo dos correos',count($T)===2); foreach($T as $m) echo '  ',$m->getOrigin
 $bot=LpChatVendedora::bot(); $msg=fn($id)=>($u=U::where('user_id',$id)->first())&&($h=LpChat::directo($bot->id,$u->id))?LpChat::leer(DB::table('lpchat_mensajes')->where('chat_id',$h->id)->orderByDesc('id')->value('texto')):null;
 $ok('a quien vio todo: solo la prueba',str_contains((string)$msg($a),'solo te falta la prueba')); $ok('a quien no vio nada',str_contains((string)$msg($b),'faltan '.count($todas).' lecciones')); $ok('nuevo y rechazado no',$msg($c)===null&&$msg($d)===null); echo $msg($a),"\n";
 Artisan::call('asesores:retomar-curso'); $ok('no repite',count(app('mailer')->getSymfonyTransport()->messages())===2);
-$ua=U::where('user_id',$a)->first();$h=LpChat::directo($bot->id,$ua->id); DB::table('lpchat_mensajes')->insert(['chat_id'=>$h->id,'usuario_id'=>$ua->id,'texto'=>'me dio miedo la prueba','created_at'=>now(),'updated_at'=>now()]);
-LpChatVendedora::responder($h->id,$ua,$bot); $s=$visto['messages'][0]['content']; $ok('lo acompaña, no le vende',str_contains($s,'SOLO le falta presentar la prueba')&&!str_contains($s,'CICLO DE VENTA')); $ok('no es prospecto',DB::table('prospectos')->count()===0);
+$p0=DB::table('prospectos')->count(); $ua=U::where('user_id',$a)->first();$h=LpChat::directo($bot->id,$ua->id); DB::table('lpchat_mensajes')->insert(['chat_id'=>$h->id,'usuario_id'=>$ua->id,'texto'=>'me dio miedo la prueba','created_at'=>now(),'updated_at'=>now()]);
+LpChatVendedora::responder($h->id,$ua,$bot); $s=$visto['messages'][0]['content']; $ok('lo acompaña, no le vende',str_contains($s,'SOLO le falta presentar la prueba')&&!str_contains($s,'CICLO DE VENTA')); $ok('no es prospecto',DB::table('prospectos')->count()===$p0);
 exit($mal??0);
