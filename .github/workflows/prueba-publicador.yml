@@ -1,0 +1,19 @@
+name: Prueba publicador LocalPro
+on:
+  push:
+    branches: [pruebas/publicador-localpro]
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, gd, intl, zip, pdo_sqlite, bcmath
+      - run: composer remove --dev laravel/pint --no-update --no-interaction && composer install --no-interaction --prefer-dist --no-progress --no-scripts
+      - run: |
+          printf "APP_NAME=LocalProo\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=https://localproo.com\nDB_CONNECTION=sqlite\nDB_DATABASE=$(pwd)/database/ci.sqlite\nCACHE_DRIVER=array\nSESSION_DRIVER=array\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n" > .env
+          touch database/ci.sqlite && php artisan key:generate --force && php artisan package:discover
+          php prueba.php
