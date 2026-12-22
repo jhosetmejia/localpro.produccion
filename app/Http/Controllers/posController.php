@@ -559,7 +559,7 @@ class posController extends Controller
                 return;
             }
             abort_if($venta->caja->estado !== 'abierta', 422, 'Solo se pueden anular ventas de una caja abierta.');
-            abort_if(\App\Models\Devolucion::where('pos_venta_id', $venta->id)->exists(), 422, 'Esta venta tiene devoluciones; no se puede anular.');
+            abort_if(\App\Models\Devolucion::vigentes()->where('pos_venta_id', $venta->id)->exists(), 422, 'Esta venta tiene devoluciones; no se puede anular.');
             foreach ($venta->items as $item) {
                 if ($item->variante && $item->variante->controla) {
                     $item->variante->moverStock((float) $item->cantidad, 'anulacion', $venta->numero);

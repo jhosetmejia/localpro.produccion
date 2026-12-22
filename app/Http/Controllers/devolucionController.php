@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Caja;
 use App\Models\Devolucion;
+use App\Models\DocumentoElectronico;
 use App\Models\MetodoPago;
 use App\Models\Negocio;
 use App\Models\PosVenta;
+use App\Models\ProductoVariante;
 use App\Support\TiendaActual;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,7 +35,7 @@ class devolucionController extends Controller
         }
         abort_if($venta->estado !== 'pagada', 422, 'Esta venta está anulada.');
 
-        $venta->load(['items', 'pagos.metodo']);
+        $venta->load(['items', 'pagos.metodo', 'devoluciones.user:id,name']);
         $devuelto = $this->devueltoPorItem($venta);
         return view('devolucion.create', [
             'venta' => $venta,
@@ -145,13 +147,67 @@ class devolucionController extends Controller
         ]);
     }
 
+    // Por qué no se puede anular esta devolución (null = sí se puede)
+    public static function bloqueoAnular(Devolucion $dev): ?string
+    {
+        if ($dev->anulada_en) return 'Esta devolución ya está anulada.';
+        if ($dev->venta?->estado !== 'pagada') return 'La venta de esta devolución está anulada.';
+        if ($dev->tipo === 'cambio' && (float) $dev->saldo_disponible + 0.004 < (float) $dev->total) return 'El cliente ya usó el saldo a favor ' . $dev->codigo . ': no se puede anular.';
+        if (DocumentoElectronico::where('devolucion_id', $dev->id)->where('estado', '<>', 'rechazado')->exists()) return 'Esta devolución salió como nota crédito ante la DIAN: no se puede anular.';
+        if ($dev->tipo === 'reembolso' && ($dev->metodo->moneda ?? null) === 'VES') return 'La devolución se hizo en bolívares: no se puede anular aquí.';
+        return null;
+    }
+
+    /**
+     * Anular una devolución registrada por error (el cliente no devolvió nada). Solo dueño o administrador.
+     * La prenda vuelve a salir del inventario, el saldo a favor queda en cero y, si se había devuelto dinero,
+     * deja de restarse en esa caja (si ya está cerrada, se recalcula el cierre; lo contado no cambia).
+     */
+    public function anular(Devolucion $devolucion)
+    {
+        abort_unless(correccionVentaController::esAdmin(), 403, 'Solo el dueño o el administrador puede anular una devolución.');
+        $caja = DB::transaction(function () use ($devolucion) {
+            PosVenta::whereKey($devolucion->pos_venta_id)->lockForUpdate()->first();
+            $dev = Devolucion::whereKey($devolucion->id)->lockForUpdate()->firstOrFail();
+            if ($b = self::bloqueoAnular($dev)) throw ValidationException::withMessages(['devolucion' => $b]);
+
+            foreach ($dev->items()->get() as $i) {
+                $v = $i->producto_variante_id ? ProductoVariante::with('producto')->whereKey($i->producto_variante_id)->lockForUpdate()->first() : null;
+                if (!$v || !$v->controla) continue;
+                if ((float) $v->stock + 0.0005 < (float) $i->cantidad) {
+                    throw ValidationException::withMessages(['devolucion' => 'No se puede anular: "' . $v->producto->nombre . '" ya no está en el inventario (se vendió o se separó después de la devolución).']);
+                }
+                $v->moverStock(-(float) $i->cantidad, 'correccion', $dev->codigo, 'Devolución anulada: se había registrado por error');
+            }
+
+            $caja = $dev->tipo === 'reembolso' ? Caja::whereKey($dev->caja_id)->lockForUpdate()->first() : null;
+            $antes = $caja ? $caja->efectivoEsperado() : 0.0;
+            $dev->update(['anulada_en' => now(), 'anulada_por' => Auth::id(), 'saldo_disponible' => 0]);
+            if ($caja && $caja->estado === 'cerrada') {
+                $despues = $caja->efectivoEsperado();
+                $caja->update([
+                    'efectivo_esperado' => $despues,
+                    'diferencia' => $caja->diferencia !== null ? round((float) $caja->diferencia + ($antes - $despues), 2) : null,
+                ]);
+            }
+            return $caja?->fresh();
+        });
+        $msg = '✅ Devolución ' . $devolucion->codigo . ' anulada: la venta queda como estaba y el producto sale otra vez del inventario.'
+            . ($devolucion->tipo === 'cambio' ? ' El saldo a favor quedó en cero.' : '');
+        if ($caja && $caja->estado === 'cerrada' && $caja->diferencia !== null) {
+            $d = (float) $caja->diferencia;
+            $msg .= ' La caja de ese día ' . (abs($d) < 0.01 ? 'quedó cuadrada.' : ($d < 0 ? 'quedó con faltante de ' . dinero(abs($d)) . '.' : 'quedó con sobrante de ' . dinero($d) . '.'));
+        }
+        return redirect()->route('pos.ventas')->with('success', $msg);
+    }
+
     // El POS consulta el saldo a favor de una nota crédito
     public function saldo(Request $request)
     {
         $codigo = strtoupper(trim((string) $request->get('codigo')));
         $dev = Devolucion::where('codigo', $codigo)->where('tipo', 'cambio')->first();
         if (!$dev || $dev->saldo_disponible <= 0) {
-            return response()->json(['message' => $dev ? 'Esa nota crédito ya fue usada.' : 'No existe esa nota crédito.'], 404);
+            return response()->json(['message' => $dev ? ($dev->anulada_en ? 'Esa nota crédito está anulada.' : 'Esa nota crédito ya fue usada.') : 'No existe esa nota crédito.'], 404);
         }
         return response()->json(['codigo' => $dev->codigo, 'saldo' => (float) $dev->saldo_disponible, 'metodo_id' => MetodoPago::saldoAFavor()->id]);
     }
@@ -161,6 +217,7 @@ class devolucionController extends Controller
         return DB::table('devolucion_items as di')
             ->join('devoluciones as d', 'd.id', '=', 'di.devolucion_id')
             ->where('d.pos_venta_id', $venta->id)
+            ->whereNull('d.anulada_en')
             ->groupBy('di.pos_venta_item_id')
             ->select('di.pos_venta_item_id', DB::raw('SUM(di.cantidad) as c'))
             ->get()

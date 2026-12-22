@@ -12,7 +12,20 @@ class Devolucion extends Model
 
     protected $table = 'devoluciones';
 
-    protected $fillable = ['codigo', 'pos_venta_id', 'caja_id', 'user_id', 'tipo', 'metodo_pago_id', 'total', 'saldo_disponible', 'motivo'];
+    protected $fillable = ['codigo', 'pos_venta_id', 'caja_id', 'user_id', 'tipo', 'metodo_pago_id', 'total', 'saldo_disponible', 'motivo', 'anulada_en', 'anulada_por'];
+
+    protected $casts = ['anulada_en' => 'datetime'];
+
+    // Las que cuentan (sin las anuladas por error)
+    public function scopeVigentes($q)
+    {
+        return $q->whereNull($this->getTable() . '.anulada_en');
+    }
+
+    public function anulador()
+    {
+        return $this->belongsTo(User::class, 'anulada_por');
+    }
 
     public function items()
     {
