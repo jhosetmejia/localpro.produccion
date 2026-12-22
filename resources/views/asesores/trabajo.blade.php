@@ -9,7 +9,10 @@
     <meta property="og:title" content="Buscamos asesores comerciales · LocalPro" />
     <meta property="og:description" content="Trabajo independiente por comisión, desde el celular y con capacitación gratis. Pregúntele a Mía." />
     <meta property="og:image" content="{{ url('/img/og/trabajo.jpg') }}" />
-    <meta property="og:url" content="{{ route('trabajo') }}" />
+    {{-- v=2: Facebook guarda la imagen por dirección; si se cambia la imagen, subir el número --}}
+    <meta property="og:url" content="{{ route('trabajo', ['v' => 2]) }}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <style>
         .tj{max-width:820px;margin:0 auto;padding:44px 0 130px}
         .tj h1{font-size:clamp(2.2rem,7vw,3.6rem);line-height:1.04;margin:1rem 0 1rem}

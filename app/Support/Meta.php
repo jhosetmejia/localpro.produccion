@@ -462,6 +462,36 @@ class Meta
         return $p;
     }
 
+    /**
+     * Reacciones, comentarios, compartidos y vistas de una publicación (Facebook + Instagram sumados).
+     * Cada dato se pide aparte: si Meta no lo entrega con los permisos actuales queda en null (no es lo mismo que 0).
+     */
+    public static function medidas(RedPublicacion $p): array
+    {
+        $c = $p->cuenta;
+        $m = ['reacciones' => null, 'comentarios' => null, 'compartidos' => null, 'vistas' => null];
+        if (!$c || $c->estado === 'desconectada') return $m;
+        $sumar = function (string $k, string $id, string $campo, string $dato) use (&$m, $c) {
+            try {
+                $n = data_get(self::get($id, ['fields' => $campo, 'access_token' => $c->page_token], 15), $dato);
+                if (is_numeric($n)) $m[$k] = (int) $m[$k] + (int) $n;
+                elseif ($k === 'compartidos') $m[$k] = (int) $m[$k]; // Meta no manda "shares" cuando nadie compartió
+            } catch (\Throwable $e) {
+            }
+        };
+        if ($p->fb_post_id) {
+            $sumar('reacciones', $p->fb_post_id, ($p->es_video ? 'likes' : 'reactions') . '.limit(0).summary(true)', ($p->es_video ? 'likes' : 'reactions') . '.summary.total_count');
+            $sumar('comentarios', $p->fb_post_id, 'comments.limit(0).summary(true)', 'comments.summary.total_count');
+            if ($p->es_video) $sumar('vistas', $p->fb_post_id, 'views', 'views');
+            else $sumar('compartidos', $p->fb_post_id, 'shares', 'shares.count');
+        }
+        if ($p->ig_media_id) {
+            $sumar('reacciones', $p->ig_media_id, 'like_count', 'like_count');
+            $sumar('comentarios', $p->ig_media_id, 'comments_count', 'comments_count');
+        }
+        return $m;
+    }
+
     // ---------- Videos (Reels) ----------
 
     // Facebook: Reel si es vertical y de 3 a 90 segundos; si no (o si falla el Reel), video normal de la página.

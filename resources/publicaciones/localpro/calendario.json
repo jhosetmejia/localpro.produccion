@@ -5,32 +5,42 @@
       "id": "2026-12-su-negocio",
       "fecha": "2026-12-22 12:00",
       "imagen": "su-negocio.jpg",
-      "texto": "¿Tiene un negocio? Manéjelo completo desde el celular 📱\nVentas, caja, inventario y su propia tienda en línea, en una sola app. Funciona en cualquier país y con su moneda.\n🎁 1 mes gratis: https://localproo.com/registro\n👇 ¿De qué país nos escribe y qué vende?"
+      "texto": "¿Tiene un negocio? Manéjelo completo desde el celular 📱\nVentas, caja, inventario y su propia tienda en línea, en una sola app. Funciona en cualquier país y con su moneda.\n🎁 1 mes gratis: https://localproo.com/registro?desde=fb-imagen-su-negocio\n👇 ¿De qué país nos escribe y qué vende?",
+      "tema": "su-negocio",
+      "desde": "fb-imagen-su-negocio"
     },
     {
       "id": "2026-12-cuaderno",
       "fecha": "2026-12-23 12:00",
       "imagen": "cuaderno.jpg",
-      "texto": "El cuaderno no le avisa qué se está acabando 📒\nCon LocalPro cada venta descuenta el inventario, y usted ve en el celular cuánto vendió y cuánto ganó hoy.\nPruébelo 1 mes gratis: https://localproo.com/registro"
+      "texto": "El cuaderno no le avisa qué se está acabando 📒\nCon LocalPro cada venta descuenta el inventario, y usted ve en el celular cuánto vendió y cuánto ganó hoy.\nPruébelo 1 mes gratis: https://localproo.com/registro?desde=fb-imagen-cuaderno",
+      "tema": "cuaderno",
+      "desde": "fb-imagen-cuaderno"
     },
     {
       "id": "2026-12-google",
       "fecha": "2026-12-24 12:00",
       "imagen": "google.jpg",
-      "texto": "¿Sus clientes lo buscan en Google y no aparece? 🔎\nLocalPro le da una página web con sus productos y botón Comprar por WhatsApp, y usted la maneja desde la app.\n1 mes gratis: https://localproo.com/registro"
+      "texto": "¿Sus clientes lo buscan en Google y no aparece? 🔎\nLocalPro le da una página web con sus productos y botón Comprar por WhatsApp, y usted la maneja desde la app.\n1 mes gratis: https://localproo.com/registro?desde=fb-imagen-google",
+      "tema": "google",
+      "desde": "fb-imagen-google"
     },
     {
       "id": "2026-12-navidad",
       "fecha": "2026-12-25 12:00",
       "vence": "2026-12-26 00:00",
       "imagen": "navidad.jpg",
-      "texto": "1️⃣ Cree su cuenta 2️⃣ Suba sus productos 3️⃣ Venda y comparta su tienda\nDesde el celular y sin instalar programas en el computador.\nEmpiece gratis: https://localproo.com/registro"
+      "texto": "1️⃣ Cree su cuenta 2️⃣ Suba sus productos 3️⃣ Venda y comparta su tienda\nDesde el celular y sin instalar programas en el computador.\nEmpiece gratis: https://localproo.com/registro?desde=fb-imagen-navidad",
+      "tema": "navidad",
+      "desde": "fb-imagen-navidad"
     },
     {
       "id": "2026-12-de-todo",
       "fecha": "2026-12-26 12:00",
       "imagen": "de-todo.jpg",
-      "texto": "Ropa por talla, carne por kilo, tela por metro. Todo en la misma app ✅\nTambién carta virtual para restaurantes.\n1 mes gratis: https://localproo.com/registro\n👇 Cuéntenos qué vende."
+      "texto": "Ropa por talla, carne por kilo, tela por metro. Todo en la misma app ✅\nTambién carta virtual para restaurantes.\n1 mes gratis: https://localproo.com/registro?desde=fb-imagen-que-vende\n👇 Cuéntenos qué vende.",
+      "tema": "que-vende",
+      "desde": "fb-imagen-que-vende"
     },
     {
       "id": "2026-12-reel-cuaderno",
@@ -40,7 +50,9 @@
       "duracion": 16.8,
       "ancho": 1080,
       "alto": 1920,
-      "texto": "¿Todavía lleva su negocio en un cuaderno? 📒\nPáselo al celular: ventas, caja e inventario en una sola app, y le avisa qué se está acabando.\n🎁 1 mes gratis en localproo.com\n\n#negocios #emprendedores #inventario #puntodeventa #LocalPro"
+      "texto": "¿Todavía lleva su negocio en un cuaderno? 📒\nPáselo al celular: ventas, caja e inventario en una sola app, y le avisa qué se está acabando.\n🎁 1 mes gratis en localproo.com/registro?desde=fb-reel-cuaderno\n\n#negocios #emprendedores #inventario #puntodeventa #LocalPro",
+      "tema": "cuaderno",
+      "desde": "fb-reel-cuaderno"
     },
     {
       "id": "2026-12-reel-que-vende",
@@ -50,25 +62,54 @@
       "duracion": 16.5,
       "ancho": 1080,
       "alto": 1920,
-      "texto": "¿Qué vende usted? 👇\nRopa por talla, carne por kilo, tela por metro o comida con carta virtual. Y su tienda en línea recibe pedidos por WhatsApp, en cualquier país y con su moneda.\n🎁 1 mes gratis en localproo.com\n\n#emprendedores #tiendaonline #ventas #negocios #LocalPro"
+      "texto": "¿Qué vende usted? 👇\nRopa por talla, carne por kilo, tela por metro o comida con carta virtual. Y su tienda en línea recibe pedidos por WhatsApp, en cualquier país y con su moneda.\n🎁 1 mes gratis en localproo.com/registro?desde=fb-reel-que-vende\n\n#emprendedores #tiendaonline #ventas #negocios #LocalPro",
+      "tema": "que-vende",
+      "desde": "fb-reel-que-vende"
     },
     {
       "id": "2026-12-vacante-asesores",
       "fecha": "2026-12-22 09:00",
       "imagen": "vacante-asesores.jpg",
-      "texto": "📣 Buscamos asesores comerciales\nOfrezca LocalPro a los negocios de su ciudad, desde el celular y a su ritmo. La capacitación es gratis y no necesita experiencia.\nEs trabajo independiente por comisión: no hay salario fijo ni contrato laboral.\n💬 Entre aquí y Mía, nuestra asistente virtual, le responde todo: https://localproo.com/trabajo\n👇 ¿De qué ciudad nos escribe?"
+      "texto": "📣 Buscamos asesores comerciales\nOfrezca LocalPro a los negocios de su ciudad, desde el celular y a su ritmo. La capacitación es gratis y no necesita experiencia.\nEs trabajo independiente por comisión: no hay salario fijo ni contrato laboral.\n💬 Entre aquí y Mía, nuestra asistente virtual, le responde todo: https://localproo.com/trabajo?desde=fb-imagen-vacante-asesores\n👇 ¿De qué ciudad nos escribe?",
+      "tema": "vacante-asesores",
+      "desde": "fb-imagen-vacante-asesores"
     },
     {
       "id": "2026-12-vacante-comision",
       "fecha": "2026-12-23 09:00",
       "imagen": "vacante-comision.jpg",
-      "texto": "💸 En Colombia, gane $100.000 por cada negocio nuevo que inscriba y pague su plan anual, y otra comisión cada año que renueve.\nEs trabajo independiente por comisión: no hay salario fijo ni contrato laboral. Lo que gane depende de sus ventas.\nPregúntele a Mía o inscríbase: https://localproo.com/trabajo"
+      "texto": "💸 En Colombia, gane $100.000 por cada negocio nuevo que inscriba y pague su plan anual, y otra comisión cada año que renueve.\nEs trabajo independiente por comisión: no hay salario fijo ni contrato laboral. Lo que gane depende de sus ventas.\nPregúntele a Mía o inscríbase: https://localproo.com/trabajo?desde=fb-imagen-vacante-comision",
+      "tema": "vacante-comision",
+      "desde": "fb-imagen-vacante-comision"
     },
     {
       "id": "2026-12-vacante-mia",
       "fecha": "2026-12-26 18:30",
       "imagen": "vacante-mia.jpg",
-      "texto": "¿Busca trabajo? Hable con Mía 💬\n1️⃣ Llene sus datos 2️⃣ Vea el curso corto y presente la prueba 3️⃣ Inscriba negocios y gane comisión\nNo se paga nada por entrar. Es trabajo independiente por comisión: no hay salario fijo ni contrato laboral.\nEmpiece aquí: https://localproo.com/trabajo"
+      "texto": "¿Busca trabajo? Hable con Mía 💬\n1️⃣ Llene sus datos 2️⃣ Vea el curso corto y presente la prueba 3️⃣ Inscriba negocios y gane comisión\nNo se paga nada por entrar. Es trabajo independiente por comisión: no hay salario fijo ni contrato laboral.\nEmpiece aquí: https://localproo.com/trabajo?desde=fb-imagen-vacante-mia",
+      "tema": "vacante-mia",
+      "desde": "fb-imagen-vacante-mia"
+    },
+    {
+      "id": "2026-12-texto-cuaderno",
+      "fecha": "2026-12-24 09:00",
+      "texto": "Pregunta para quienes tienen negocio:\n\nSi hoy le preguntan cuánto ganó esta semana, ¿lo sabe o le toca sentarse con el cuaderno a sumar?\n\nCuéntenos cómo lleva sus cuentas 👇\n\nY si quiere dejar el cuaderno, LocalPro se lo muestra en el celular. 1 mes gratis: localproo.com/registro?desde=fb-texto-cuaderno",
+      "tema": "cuaderno",
+      "desde": "fb-texto-cuaderno"
+    },
+    {
+      "id": "2026-12-texto-que-vende",
+      "fecha": "2026-12-26 09:00",
+      "texto": "¿Qué vende usted y en qué ciudad? 👇\n\nRopa por talla, carne por kilo, tela por metro, comida con carta virtual… cada negocio se maneja distinto, y LocalPro se acomoda al suyo.\n\nPruébelo 1 mes gratis: localproo.com/registro?desde=fb-texto-que-vende",
+      "tema": "que-vende",
+      "desde": "fb-texto-que-vende"
+    },
+    {
+      "id": "2026-12-texto-google",
+      "fecha": "2026-12-27 12:00",
+      "texto": "Haga esta prueba: busque su negocio en Google.\n\n¿Salió? ¿Con sus productos y su WhatsApp, o solo la dirección?\n\nCon LocalPro usted sube sus productos desde el celular y le queda una página web lista para compartir, con botón para pedir por WhatsApp.\n\n1 mes gratis: localproo.com/registro?desde=fb-texto-google\n\n👇 Cuéntenos qué encontró.",
+      "tema": "google",
+      "desde": "fb-texto-google"
     }
   ]
 }
