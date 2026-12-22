@@ -13,10 +13,14 @@ App\Support\TiendaActual::como($t->id, function () use ($ok) {
         $ok("$n: caja cuadrada (esperado {$c->efectivo_esperado}, dif {$c->diferencia}, ventas {$c->total_ventas})", $c->efectivo_esperado == 70000 && $c->diferencia == 0 && $c->total_ventas == 0 && $c->efectivoEsperado() == 70000);
         $ok("$n: teléfono y plazo", $s->cliente_telefono === '3001234567' && $s->vence_en->isSameDay($v->created_at->copy()->addDays(30)));
     }
+    foreach (['Android', 'Computador', 'iPhone'] as $n) {
+        $s = Separado::with('abonos')->where('cliente_nombre', "Anular $n")->first(); $a = $s->abonos->first(); $c = Caja::find($a->caja_id);
+        $ok("$n: abono anulado, abonado {$s->abonado}, caja esperado {$c->efectivo_esperado} dif {$c->diferencia}", $a->anulado && $s->abonado == 0 && $c->efectivo_esperado == 10000 && $c->diferencia == 0);
+    }
     $v = PosVenta::where('cliente_nombre', 'Cliente Precio')->first();
     $ok("Corregir precio sigue igual (total {$v->total})", $v->total == 110000 && $v->estado === 'pagada');
     $e = ProductoVariante::whereHas('producto', fn ($q) => $q->where('nombre', 'Camiseta E2E'))->first()->stock;
     $ok("Existencia 16 (hay $e)", (float) $e === 16.0);
-    $ok('Separados con números distintos', Separado::pluck('numero')->unique()->count() === 3);
+    $ok('Separados con números distintos', Separado::where('cliente_nombre', 'like', 'Cliente%')->pluck('numero')->unique()->count() === 3);
 });
 exit($malo ? 1 : 0);

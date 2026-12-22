@@ -16,5 +16,13 @@ App\Support\TiendaActual::como($t->id, function () use ($u, $t) {
         $s->pagos()->create(['metodo_pago_id' => $ef->id, 'monto' => 100000]);
         $c->update(['estado' => 'cerrada', 'cerrada_en' => $f->copy()->setTime(19, 0), 'total_ventas' => 100000, 'efectivo_esperado' => $c->efectivoEsperado(), 'efectivo_contado' => 70000, 'diferencia' => 70000 - $c->efectivoEsperado()]);
     }
+    // Separado cancelado con abono en efectivo que nunca entró: la caja se cerró con 10.000 y faltan 50.000
+    foreach (['Android', 'Computador', 'iPhone'] as $k => $n) {
+        $f = now()->subDays(10 + $k)->setTime(18, 51);
+        $c = Caja::create(['user_id' => $u->id, 'abierta_en' => $f->copy()->setTime(14, 48), 'monto_inicial' => 10000, 'estado' => 'abierta']);
+        $s = App\Models\Separado::create(['numero' => 'SEP-9' . $k, 'cliente_nombre' => 'Anular ' . $n, 'user_id' => $u->id, 'total' => 100000, 'abonado' => 50000, 'estado' => 'cancelado', 'cancelado_en' => $f, 'motivo_cancelacion' => ' · Los abonos ($50.000) no se devolvieron']);
+        App\Models\SeparadoAbono::create(['separado_id' => $s->id, 'numero' => 'AB-9' . $k, 'caja_id' => $c->id, 'user_id' => $u->id, 'metodo_pago_id' => $ef->id, 'monto' => 50000, 'saldo_despues' => 50000, 'nota' => 'Abono inicial']);
+        $c->update(['estado' => 'cerrada', 'cerrada_en' => $f->copy()->setTime(20, 0), 'total_ventas' => 0, 'efectivo_esperado' => $c->efectivoEsperado(), 'efectivo_contado' => 10000, 'diferencia' => 10000 - $c->efectivoEsperado()]);
+    }
     echo 'Existencia después de sembrar: ' . $v->fresh()->stock . "\n";
 });

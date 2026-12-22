@@ -21,15 +21,14 @@ module.exports = defineConfig({
     video: 'retain-on-failure',
     trace: 'retain-on-failure',
     // Chrome de Google (no Chromium): trae los códecs H.264/AAC que usan los videos de los celulares
-    channel: 'chrome',
     launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required'] },
   },
   projects: [
-    { name: 'sesiones', testMatch: /\.setup\.js$/ },
+    { name: 'sesiones', testMatch: /\.setup\.js$/, use: { channel: 'chrome' } },
     // Celular Android (como la mayoría de la gente): todo
     { name: 'Android', use: { ...devices['Pixel 7'], channel: 'chrome' }, dependencies: ['sesiones'] },
     // Computador: caja, registro y páginas públicas (el recorrido completo y el editor van en el celular)
     { name: 'Computador', use: { viewport: { width: 1366, height: 800 }, channel: 'chrome' }, dependencies: ['sesiones'], testIgnore: /(cut|recorrido)\./ },
-    { name: 'iPhone', use: { ...devices['iPhone 14'], channel: undefined, launchOptions: {} }, dependencies: ['sesiones'] },
+    { name: 'iPhone', use: { ...devices['iPhone 14'], launchOptions: { args: [] } }, dependencies: ['sesiones'] },
   ],
 });

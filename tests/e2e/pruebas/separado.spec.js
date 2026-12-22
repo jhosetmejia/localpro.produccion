@@ -43,3 +43,13 @@ test('corregir precio sigue funcionando', async ({ page }, info) => {
   await page.waitForURL(/\/pos\/ventas/);
   await expect(page.locator('body')).toContainText('110.000');
 });
+
+test('anular abono de un separado cancelado', async ({ page }, info) => {
+  await page.goto('/separados?ver=todos&q=' + encodeURIComponent('Anular ' + info.project.name));
+  await page.locator('a[href*="/separados/"]', { hasText: 'Anular ' + info.project.name }).first().click();
+  await page.locator('button[title^="Anular abono"]').click();
+  await page.locator('.lpx-ov.on .lpx-si').click();
+  await expect(page.locator('body')).toContainText('quedó cuadrada');
+  await expect(page.locator('button[title^="Anular abono"]')).toHaveCount(0);
+  await foto(page, info, '4-abono-anulado');
+});
