@@ -171,7 +171,8 @@ class separadoController extends Controller
         return redirect()->route('separados.show', $separado)->with('success', $msg)->with('abono_nuevo', $abono->id);
     }
 
-    private static function registrarAbono(Separado $s, float $monto, int $metodoId, ?int $cajaId, ?string $nota): SeparadoAbono
+    // También la usa correccionVentaController al pasar una venta mal registrada a separado
+    public static function registrarAbono(Separado $s, float $monto, int $metodoId, ?int $cajaId, ?string $nota): SeparadoAbono
     {
         $s->abonado = round($s->abonado + $monto, 2);
         $s->save();

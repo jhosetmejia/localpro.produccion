@@ -570,6 +570,7 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::post('/pos/ventas/olvidada', [\App\Http\Controllers\ventaOlvidadaController::class, 'store'])->name('pos.olvidada.guardar');
     Route::get('/pos/ventas/{venta}/corregir', [\App\Http\Controllers\correccionVentaController::class, 'create'])->name('pos.corregir');
     Route::post('/pos/ventas/{venta}/corregir', [\App\Http\Controllers\correccionVentaController::class, 'store'])->name('pos.corregir.guardar');
+    Route::post('/pos/ventas/{venta}/a-separado', [\App\Http\Controllers\correccionVentaController::class, 'pasarASeparado'])->name('pos.a-separado');
     Route::get('/pos/ventas/{venta}/devolucion', [devolucionController::class, 'create'])->name('devoluciones.create');
     Route::post('/pos/ventas/{venta}/devolucion', [devolucionController::class, 'store'])->name('devoluciones.store');
     Route::get('/devoluciones/{devolucion}', [devolucionController::class, 'show'])->name('devoluciones.show');

@@ -13,7 +13,7 @@
     @if ($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 
     @if ($bloqueo)
-    <div class="alert alert-warning fw-bold">{{ $bloqueo }}</div>
+    <div class="alert alert-warning fw-bold">{{ $bloqueo }}@if ($venta->paso_a_separado) <a href="{{ route('separados.show', $venta->paso_a_separado['separado_id']) }}">Ver el separado</a>@endif</div>
     @elseif ($soloPago)
     <div class="alert alert-info small fw-semibold mb-3">
         <b>¿Se registró con otra forma de pago?</b> (ej. quedó en Nequi y le pagaron en efectivo): cámbiela abajo en <b>¿Cómo pagó realmente?</b> y su caja se ajusta sola.
@@ -31,6 +31,15 @@
         </div>
     </form>
     @else
+    @php $modoSep = $verSeparado && (old('modo') === 'separado' || request('modo') === 'separado'); @endphp
+    @if ($verSeparado)
+    <div class="cv-modo mb-3" role="group" aria-label="Qué fue en realidad">
+        <button type="button" class="btn {{ $modoSep ? 'btn-light border' : 'btn-dark' }}" data-modo="venta" aria-pressed="{{ $modoSep ? 'false' : 'true' }}"><i class="fa-solid fa-receipt me-1"></i>Sí fue venta</button>
+        <button type="button" class="btn {{ $modoSep ? 'btn-dark' : 'btn-light border' }}" data-modo="separado" aria-pressed="{{ $modoSep ? 'true' : 'false' }}"><i class="fa-solid fa-box-archive me-1"></i>Fue un separado</button>
+    </div>
+    <div id="modoSeparado" @if (!$modoSep) hidden @endif>@include('pos._a_separado')</div>
+    @endif
+    <div id="modoVenta" @if ($modoSep) hidden @endif>
     <div class="alert alert-info small fw-semibold mb-3">
         <div class="mb-1"><b>¿Qué hago?</b> Deje cada producto como <b>realmente</b> se vendió:</div>
         <ul class="mb-1 ps-3">
@@ -82,6 +91,7 @@
             <button class="btn btn-primary btn-lg rounded-pill fw-bold mt-3"><i class="fa-solid fa-check me-1"></i>Corregir venta</button>
         </div>
     </form>
+    </div>
     @endif
 
     @if ($venta->correcciones->isNotEmpty())
@@ -92,6 +102,7 @@
             <b>{{ $c->created_at->format('d/m/Y h:i a') }}</b> · {{ $c->user->name ?? '—' }} · @pesos($c->total_antes) → @pesos($c->total_despues)<br>
             @foreach ($c->detalle['productos'] ?? [] as $d){{ $d['producto'] }}: {{ cantidad($d['antes']) }} → {{ cantidad($d['despues']) }}@if (isset($d['precio_despues']) && abs($d['precio_despues'] - $d['precio']) >= 0.5), precio @pesos($d['precio']) → @pesos($d['precio_despues'])@endif. @endforeach
             @foreach ($c->detalle['metodos'] ?? [] as $d)Pago @pesos($d['monto']): {{ $d['antes'] }} → {{ $d['despues'] }}. @endforeach
+            @if (($c->detalle['tipo'] ?? '') === 'separado')Era un separado: pasó a <a href="{{ route('separados.show', $c->detalle['separado_id']) }}">{{ $c->detalle['separado_numero'] }}</a>. @endif
             <span class="text-muted">Motivo: {{ $c->motivo }}</span>
         </div>
         @endforeach
@@ -100,8 +111,24 @@
 </div>
 @endsection
 
+@push('css')
+<style>.cv-modo{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.cv-modo .btn{font-weight:800;padding:.7rem .5rem;border-radius:14px}</style>
+@endpush
+
 @push('js')
 <script>
+document.querySelectorAll('.cv-modo [data-modo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+        var sep = b.dataset.modo === 'separado';
+        document.getElementById('modoSeparado').hidden = !sep;
+        document.getElementById('modoVenta').hidden = sep;
+        document.querySelectorAll('.cv-modo [data-modo]').forEach(function (x) {
+            var on = x === b;
+            x.classList.toggle('btn-dark', on); x.classList.toggle('btn-light', !on); x.classList.toggle('border', !on);
+            x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    });
+});
 (function () {
     if (!document.getElementById('cvTotal')) return;
     var fmt = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });

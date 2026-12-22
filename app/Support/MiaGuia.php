@@ -54,6 +54,7 @@ class MiaGuia
             [['correg', 'anul', 'devol', 'cambio', 'me equivoque', 'error en la venta', 'forma de pago', 'venta olvidada', 'olvide registrar', 'ventas'], implode("\n", [
                 'VENTAS HECHAS: corregir, cambiar pago, devolver, anular · '.$r('pos.ventas'),
                 '- Menú Ventas: lista con N.º, fecha, vendedor, cliente, pago y total. Botones de cada venta: tiquete 🧾, "Corregir venta (error al digitar)" (ícono de lápiz con cuadro), "Cambiar forma de pago" (ícono de billete), "Cambio o devolución" (ícono de flechas), factura y WhatsApp.',
+                '- Si se registró como venta y en realidad era un separado: Ventas → "Corregir venta" (lápiz) → "Fue un separado": ponga cuánto abonó, cliente y plazo → "Pasar a separado". Queda con la fecha de la venta y el abono en la caja de ese día. Solo dueño o administrador.',
                 '- "Registrar venta olvidada": botón arriba en Ventas, para una venta que no se anotó a tiempo.',
                 '- Anular: en Mi caja (caja abierta), en "Ventas del turno", botón rojo 🚫 de la venta; las cosas vuelven al inventario y no suma en la caja. Solo si su usuario tiene el permiso de anular.',
             ])],
