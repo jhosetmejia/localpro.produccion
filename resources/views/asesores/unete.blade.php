@@ -51,8 +51,8 @@
 
             <form method="post" novalidate>
                 @csrf
-                <div class="field"><label>Nombre completo</label><input class="in" name="name" value="{{ old('name') }}" maxlength="80" required autocomplete="name"></div>
-                <div class="field"><label>Celular (WhatsApp)</label><input class="in" name="telefono" value="{{ old('telefono') }}" maxlength="20" inputmode="tel" required autocomplete="tel" placeholder="Ej: 300 123 4567"></div>
+                <div class="field"><label>Nombre completo</label><input class="in" name="name" value="{{ old('name', session('aspirante_datos.name')) }}" maxlength="80" required autocomplete="name"></div>
+                <div class="field"><label>Celular (WhatsApp)</label><input class="in" name="telefono" value="{{ old('telefono', session('aspirante_datos.telefono')) }}" maxlength="20" inputmode="tel" required autocomplete="tel" placeholder="Ej: 300 123 4567"></div>
                 @include('layouts.partials.ubicacion', ['pais' => $invita->pais ?: 'CO', 'departamento' => $invita->departamento, 'ciudad' => $invita->ciudad, 'clase' => 'in', 'envoltura' => 'field', 'etiqueta' => ''])
                 <div class="field"><label>Zona / comuna donde trabajarías <span style="font-weight:500;opacity:.7">(opcional)</span></label><input class="in" name="zona" value="{{ old('zona', $invita->zona) }}" maxlength="60" placeholder="Ej: Comuna 10"></div>
                 <div class="field"><label>¿Tienes experiencia en ventas?</label>

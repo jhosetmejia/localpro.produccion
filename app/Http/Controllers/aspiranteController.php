@@ -65,7 +65,7 @@ class aspiranteController extends Controller
                 'codigo' => Asesor::nuevoCodigo($d['name']), 'activo' => false, 'estado' => 'capacitacion',
             ]);
             if ($origen = session('origen_asesor')) $a->forceFill(['origen' => $origen])->save();
-            RedComercial::historial($a, 'solicitud', 'Se inscribió con el enlace de ' . $invita->nombre . ' y empezó la prueba básica', $u->id);
+            RedComercial::historial($a, 'solicitud', 'Se inscribió con el enlace de ' . $invita->nombre . ' y empezó la prueba básica' . (session('origen_trabajo') ? ' · llegó por ' . session('origen_trabajo') : ''), $u->id);
             return $u;
         });
 

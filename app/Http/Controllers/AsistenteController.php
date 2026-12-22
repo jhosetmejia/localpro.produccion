@@ -109,6 +109,18 @@ TXT;
         ]));
     }
 
+    /** De qué enlace llegó la persona a la vacante (p. ej. fb-empleo-cali), para saber qué grupo sirve. */
+    public static function origenTrabajo(): string
+    {
+        try {
+            $o = (string) session('origen_trabajo', '');
+        } catch (\Throwable $e) {
+            $o = '';
+        }
+
+        return preg_match('/^[a-z0-9\-]{2,50}$/', $o) ? $o : 'mia';
+    }
+
     /**
      * 2026-12-21 (Jhoset): vacante de asesor comercial (página /trabajo y publicaciones). Valores reales de Admin → Red comercial.
      * Siempre claro que es por comisión: nada de salario, contrato ni ingresos garantizados.
@@ -131,8 +143,9 @@ TXT;
             '  · Cuánto gana: '.$gana.' La comisión del plan mensual o de la prueba gratis es cero. Para cobrar debe tener al menos una venta nueva en los últimos 30 días. La comisión de una venta nueva se puede retirar apenas se aprueba el pago del negocio.',
             '  · DILO SIEMPRE CLARO cuando pregunten por pago, sueldo o contrato: es trabajo independiente SOLO por comisión; no hay salario fijo, contrato laboral ni prestaciones, y no se garantiza ningún ingreso. Nunca prometas cuánto va a ganar al mes.',
             '  · Requisitos: ser mayor de edad, tener celular con internet y ganas de hablar con la gente. No necesita experiencia (se le capacita gratis) ni hoja de vida. NO se paga nada por entrar.',
-            '  · Cómo empezar: 1) llenar sus datos en '.url('/unete/'.\App\Models\Asesor::CODIGO_LOCALPRO).'?desde=mia 2) ver las lecciones cortas y presentar la prueba básica (unos 10 minutos, desde el celular) 3) al aprobar queda activo de una vez, con su panel, su enlace y sus comisiones.',
-            '  · Tu meta con esa persona: resolverle las dudas y que se inscriba HOY en ese enlace. Si se inscribió y no terminó la prueba: entra con su correo y clave en '.route('login').' y sigue.',
+            '  · Cómo empezar: 1) llenar sus datos en '.url('/unete/'.\App\Models\Asesor::CODIGO_LOCALPRO).'?desde='.self::origenTrabajo().' 2) ver las lecciones cortas y presentar la prueba básica (unos 10 minutos, desde el celular) 3) al aprobar queda activo de una vez, con su panel, su enlace y sus comisiones.',
+            '  · Motívala con lo que es verdad: sin jefes, sin horario, desde su casa y con su celular; construye su propio ingreso y entre más negocios inscriba, más gana. Explícale todo con calma y con ejemplos.',
+            '  · Tu meta con esa persona: resolverle las dudas y que se inscriba en ese enlace cuando ya esté convencida. Si se inscribió y no terminó la prueba: entra con su correo y clave en '.route('login').' y sigue.',
         ]);
     }
 
@@ -268,7 +281,7 @@ TXT;
     {
         $d = $request->validate([
             'mensaje' => ['required', 'string', 'max:300'],
-            'historial' => ['nullable', 'array', 'max:8'],
+            'historial' => ['nullable', 'array', 'max:16'],
             'historial.*.rol' => ['required_with:historial', 'in:yo,bot'],
             'historial.*.texto' => ['required_with:historial', 'string', 'max:800'],
             'sesion' => ['nullable', 'string', 'max:40'],
@@ -303,7 +316,7 @@ TXT;
             $guia = '';
         }
         $msgs = [['role' => 'system', 'content' => $this->contexto()."\n\n".$guia."\n\n".$this->usuarioContexto($request)."\n\n".self::GUIA."\n\n".self::CONTACTO
-            .(($d['tema'] ?? '') === 'trabajo' ? "\n\nESTA PERSONA ENTRÓ POR LA VACANTE DE ASESOR COMERCIAL (página de trabajo): quiere trabajar. Atiéndela con la información de TRABAJO / VACANTE; si solo saluda, cuéntale en dos frases de qué se trata y pregúntale de qué ciudad es." : '')]];
+            .(($d['tema'] ?? '') === 'trabajo' ? "\n\nESTA PERSONA ENTRÓ POR LA VACANTE DE ASESOR COMERCIAL (página de trabajo): quiere trabajar. Tú manejas TODO el proceso por este chat, como una conversación de WhatsApp: mensajes cortos, cálidos y de a UNA pregunta. NO tiene cuenta y NO se la pidas: ni que inicie sesión ni que cree cuenta para poder hablar contigo.\nPASOS (sin saltarte ni repetir; mira lo que ya se habló): 1) Salúdala por su nombre y pregunta de qué ciudad es y qué busca. 2) Cuéntale qué se hace y qué se gana, siempre claro que es por comisión, sin sueldo fijo. 3) Pregúntale si tiene dudas y resuélvelas una por una; si duda si puede, anímala: le enseñas gratis y arranca con los negocios que ya conoce de su barrio. 4) SOLO cuando muestre interés de verdad, pídele su celular para acompañarla y dile para qué es. 5) Con eso, mándala al enlace de inscripción y explícale que ahí llena sus datos y crea su clave. NUNCA le pidas por el chat clave, cédula ni datos del banco. 6) Si vuelve, pregúntale cómo va con las lecciones o la prueba y ayúdala a terminar." : '')]];
         foreach ((array) ($d['historial'] ?? []) as $h) {
             $msgs[] = ['role' => $h['rol'] === 'yo' ? 'user' : 'assistant', 'content' => mb_substr($h['texto'], 0, 800)];
         }
@@ -353,6 +366,7 @@ TXT;
         }
         $limpio = trim(str_replace($m[0], '', $txt));
         try {
+            $deTrabajo = $request->input('tema') === 'trabajo';
             [$nombre, $cel, $motivo] = array_map('trim', explode('|', $m[1], 3)) + ['', '', ''];
             $num = preg_replace('/\D/', '', $cel);
             // El celular tiene que haberlo escrito la persona (la IA no lo puede inventar)
@@ -363,13 +377,16 @@ TXT;
             // Una vez al día por número y máximo 5 al día por conexión
             $ip = 'mia_contacto_ip:'.hash('sha256', (string) $request->ip());
             if ((int) Cache::get($ip, 0) < 5 && Cache::add('mia_contacto:'.$num, 1, now()->addDay())) {
+                if ($deTrabajo) { // el formulario de inscripción le sale ya con su nombre y celular
+                    session(['aspirante_datos' => ['name' => mb_substr($nombre, 0, 80), 'telefono' => $num]]);
+                }
                 Cache::put($ip, (int) Cache::get($ip, 0) + 1, now()->addDay());
                 $p = \App\Models\Prospecto::where('telefono', $num)->where('segmento', 'mia')->first()
-                    ?: new \App\Models\Prospecto(['segmento' => 'mia', 'fuente' => 'Chat con Mía (la persona dejó sus datos)', 'telefono' => $num]);
+                    ?: new \App\Models\Prospecto(['segmento' => 'mia', 'fuente' => $deTrabajo ? 'Vacante · llegó por '.self::origenTrabajo() : 'Chat con Mía (la persona dejó sus datos)', 'telefono' => $num]);
                 $p->fill(['empresa' => mb_substr($nombre, 0, 150), 'nombre' => mb_substr($nombre, 0, 120), 'estado' => 'respondio', 'notas' => mb_substr($motivo, 0, 500)])->save();
                 $w = \App\Models\User::where('es_superadmin', true)->orderBy('id')->first();
                 if ($w?->email) {
-                    \Illuminate\Support\Facades\Mail::raw("Una persona le dejó sus datos a Mía para que la contacten:\n\nNombre: {$nombre}\nCelular: {$num}\nQué necesita: ".($motivo ?: '—')."\n\nProspectos: ".url('/admin/prospectos'),
+                    \Illuminate\Support\Facades\Mail::raw("Una persona le dejó sus datos a Mía para que la contacten:\n\nNombre: {$nombre}\nCelular: {$num}\nQué necesita: ".($motivo ?: '—').($deTrabajo ? "\nLlegó por: ".self::origenTrabajo() : '')."\n\nProspectos: ".url('/admin/prospectos'),
                         fn ($x) => $x->to($w->email)->subject('🟢 Mía: '.mb_substr(preg_replace('/\s+/u', ' ', $nombre), 0, 60).' quiere que la contacten'));
                 }
             }

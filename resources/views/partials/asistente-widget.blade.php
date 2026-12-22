@@ -13,7 +13,7 @@
           'login' => route('login'),
           'registro' => route('registro'),
           'trabajo' => route('trabajo'),
-          'unete' => url('/unete/' . \App\Models\Asesor::CODIGO_LOCALPRO) . '?desde=mia',
+          'unete' => url('/unete/' . \App\Models\Asesor::CODIGO_LOCALPRO) . '?desde=' . \App\Http\Controllers\AsistenteController::origenTrabajo(),
           'clave' => route('password.request'),
           'funciones' => route('funciones'),
           'blog' => route('blog.index'),
@@ -71,9 +71,32 @@ body:has(#lpInstalar) #pfn-as{bottom:136px}
 @media print{#pfn-as-btn,#pfn-as{display:none!important}}
 @media (max-width:640px){#pfn-as-btn{bottom:14px;right:12px;padding:.65rem .95rem}#pfn-as{right:12px;bottom:68px}}
 </style>
+@if (($miaTema ?? '') === 'trabajo')
+{{-- 2026-12-21 (Jhoset): en la vacante el chat ocupa toda la pantalla, como una app de mensajes, sin iniciar sesión. La X deja ver la información. --}}
+<style>
+#pfn-as{inset:0 auto auto 50%;transform:translateX(-50%);width:100%;max-width:560px;height:100vh;height:100dvh;border:0;border-radius:0;background:#eef5ef;box-shadow:0 0 0 100vmax rgba(11,13,12,.55)}
+#pfn-as .as-top{padding:.7rem .9rem;padding-top:calc(.7rem + env(safe-area-inset-top))}
+#pfn-as .as-top button{font-size:.82rem;font-weight:800;color:#0b0d0c;background:#a6f34a;border-radius:100px;padding:.5rem .85rem}
+#pfn-as .as-msgs{padding:1rem .8rem;background:radial-gradient(circle at 20% 10%,rgba(166,243,74,.22),transparent 45%),radial-gradient(circle at 90% 80%,rgba(47,209,90,.18),transparent 45%),#eef5ef}
+#pfn-as .as-b{font-size:1rem;max-width:84%;box-shadow:0 1px 2px rgba(11,13,12,.12);overflow-wrap:anywhere}
+#pfn-as .as-bot{background:#fff;color:#151a17}
+#pfn-as .as-yo{background:#c9f7d3;color:#0b2a15}
+#pfn-as .as-b a{color:#0f7a33;text-decoration:underline}
+#pfn-as .as-yo .as-aud button{background:rgba(11,42,21,.14)}
+#pfn-as .as-esc{color:#4c5c52}
+#pfn-as .as-chips{background:#eef5ef;padding:.2rem .8rem .7rem}
+#pfn-as .as-chips button{background:#fff;color:#0f7a33;border:1.5px solid #2fd15a;font-size:.9rem;padding:.5rem .85rem}
+#pfn-as form[data-form]{background:#eef5ef;border-top:0;padding-bottom:calc(.55rem + env(safe-area-inset-bottom))}
+#pfn-as form[data-form] input{background:#fff;color:#151a17;font-size:16px;border:1px solid #d5e2d8}
+#pfn-as .as-rec{background:#eef5ef}#pfn-as .as-rec-t{color:#151a17}
+#pfn-as .as-h{display:block;font-size:.68rem;opacity:.6;text-align:right;margin-top:.15rem}
+body:has(#pfn-as.abierto) #lpInstalar{display:none!important}
+body:has(#pfn-as.abierto){overflow:hidden}
+</style>
+@endif
 <button type="button" id="pfn-as-btn" aria-label="Hablar con Mía">💬 Habla con Mía</button>
 <div id="pfn-as" role="dialog" aria-label="Asistente">
-<div class="as-top"><span style="display:flex;align-items:center;gap:.55rem"><span style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#a6f34a,#16b34a);color:#0b0d0c;display:flex;align-items:center;justify-content:center;font-weight:900">M</span><span style="line-height:1.15">Mía<small style="display:block;font-weight:500;font-size:.72rem;color:#9fb3a6"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fd15a;margin-right:4px"></span>Asistente virtual de LocalProo</small></span></span><button type="button" data-cerrar aria-label="Cerrar">×</button></div>
+<div class="as-top"><span style="display:flex;align-items:center;gap:.55rem"><span style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#a6f34a,#16b34a);color:#0b0d0c;display:flex;align-items:center;justify-content:center;font-weight:900">M</span><span style="line-height:1.15">Mía<small style="display:block;font-weight:500;font-size:.72rem;color:#9fb3a6"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fd15a;margin-right:4px"></span>Asistente virtual de LocalProo</small></span></span><button type="button" data-cerrar aria-label="{{ ($miaTema ?? '') === 'trabajo' ? 'Ver la información de la vacante' : 'Cerrar' }}">{{ ($miaTema ?? '') === 'trabajo' ? 'Ver información' : '×' }}</button></div>
 <div class="as-msgs" data-msgs></div>
 <div class="as-chips" data-chips></div>
 <form data-form><input type="text" data-in placeholder="Escribe tu pregunta…" maxlength="200" autocomplete="off"><button type="button" data-mic aria-label="Mandar nota de voz" title="Mandar nota de voz"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button><button type="submit">➤</button></form>
@@ -94,12 +117,12 @@ body:has(#lpInstalar) #pfn-as{bottom:136px}
     humano: D.wa ? '🙋 Te atiende una persona del equipo:\n\n[Escribir por WhatsApp](' + wa('Hola, necesito ayuda con LocalProo') + ')' : '🙋 Cuéntame aquí lo que necesitas y el equipo de LocalProo lo revisa. Mientras tanto, ¿qué tipo de negocio tienes?',
     saludo: D.sesion ? '¡Hola! 😊 ¿Qué quieres hacer hoy en tu sistema? Por ejemplo: crear productos, vender en la caja, sacar reportes o facturar con la DIAN.' : '¡Hola! 😊 Qué gusto saludarte. ¿Qué tipo de negocio tienes? Tienda, restaurante, consultorio, funeraria, eventos... y te cuento cómo LocalProo te ayuda.',
     inscribir: '✍️ Llena tus datos (2 minutos), mira las lecciones cortas y presenta la prueba básica. Si apruebas, quedas activo de una vez:\n\n[Inscribirme como asesor](' + U.unete + ')\n\nNo se paga nada por entrar.',
-    pago: '💸 Es por comisión: ganas por cada negocio que inscribas y pague su plan anual, y otra vez cada año que renueve. Es trabajo independiente: no hay salario fijo ni contrato laboral.\n\n[Ver cuánto se gana](' + U.trabajo + '#pago)\n\n¿Tienes alguna duda?',
+    pago: '💸 Es por comisión: ganas por cada negocio que inscribas y pague su plan anual, y otra vez cada año que renueve. Sin jefes y con tu propio horario: es trabajo independiente, por eso no hay sueldo fijo ni contrato laboral.\n\nPor cada negocio nuevo ganas {{ \App\Support\Moneda::formato(\App\Support\Comisiones::valores('COP')['nueva']['venta'], 'COP') }} en Colombia.\n\n¿Qué más quieres saber?',
     hacer: '📱 Le muestras LocalProo a los negocios de tu ciudad (tiendas, restaurantes, consultorios...) y los inscribes con tu enlace desde el celular. A tu ritmo y con capacitación gratis.\n\n¿De qué ciudad eres?',
     gracias: '¡Con mucho gusto! 😊 ¿Hay algo más en lo que te pueda ayudar?'
   };
   var CHIPS = D.tema === 'trabajo'
-    ? [['📱 ¿Qué hay que hacer?', 'hacer'], ['💸 ¿Cuánto pagan?', 'pago'], ['✍️ Quiero inscribirme', 'inscribir']]
+    ? [['📱 ¿Qué hay que hacer?', 'hacer'], ['💸 ¿Cómo se gana?', 'pago'], ['✍️ Quiero inscribirme', 'inscribir']]
     : D.sesion
     ? [['🎓 ¿Cómo hago…?', 'aprende'], ['💳 Mi plan', 'precios'], ['🧰 Funciones', 'funciones'], ['🙋 Hablar con alguien', 'humano']]
     : [['👤 Crear cuenta gratis', 'cuenta'], ['💳 Precios', 'precios'], ['🧰 ¿Qué hace?', 'funciones'], ['🔑 Olvidé mi clave', 'clave'], ['🙋 Hablar con alguien', 'humano']];
@@ -127,8 +150,9 @@ body:has(#lpInstalar) #pfn-as{bottom:136px}
       b.appendChild(a); ult = re.lastIndex;
     }
     b.appendChild(document.createTextNode(texto.slice(ult)));
+    if (D.tema === 'trabajo' && !restaurando) { var hh = document.createElement('small'); hh.className = 'as-h'; hh.textContent = new Date().toLocaleTimeString('es-CO', {hour: 'numeric', minute: '2-digit'}); b.appendChild(hh); }
     msgs.appendChild(b); msgs.scrollTop = msgs.scrollHeight;
-    HIST.push({rol: quien === 'yo' ? 'yo' : 'bot', texto: texto.slice(0, 800)}); if (HIST.length > 8) HIST.shift();
+    HIST.push({rol: quien === 'yo' ? 'yo' : 'bot', texto: texto.slice(0, 800)}); if (HIST.length > HMAX) HIST.shift();
     if (!restaurando) guardarChat(quien === 'yo' ? 'yo' : 'bot', texto);
   }
   // 2026-11-18 (Jhoset): el chat se guarda en este equipo 7 días (por cuenta); al recargar sigue ahí y lo más viejo se va borrando solo.
@@ -147,7 +171,7 @@ body:has(#lpInstalar) #pfn-as{bottom:136px}
       CHAT.m.push({r: rol, x: texto, t: Date.now()}); CHAT.m = CHAT.m.slice(-200); CHAT.s = SESION; localStorage.setItem(CHAT_KEY, JSON.stringify(CHAT));
     } catch (x) {}
   }
-  var HIST = [], IA = {!! json_encode(route('asistente.ia'), JSON_UNESCAPED_SLASHES) !!}, CSRF = {!! json_encode(csrf_token()) !!}, SESION = (CHAT.m.length && CHAT.s) || (Math.random().toString(36).slice(2, 14) + Date.now().toString(36));
+  var HMAX = D.tema === 'trabajo' ? 16 : 8, HIST = [], IA = {!! json_encode(route('asistente.ia'), JSON_UNESCAPED_SLASHES) !!}, CSRF = {!! json_encode(csrf_token()) !!}, SESION = (CHAT.m.length && CHAT.s) || (Math.random().toString(36).slice(2, 14) + Date.now().toString(36));
   // 2026-11-13: lo que no reconocen las palabras clave lo contesta la IA gratis (Groq); si no hay, WhatsApp.
   function preguntarIA(t, k) {
     var pens = escribiendo(); msgs.scrollTop = msgs.scrollHeight;
@@ -198,8 +222,14 @@ body:has(#lpInstalar) #pfn-as{bottom:136px}
   function abrir() {
     box.classList.add('abierto');
     msgs.scrollTop = msgs.scrollHeight;
-    if (!iniciado) { iniciado = true; var e = escribiendo(); setTimeout(function () { e.remove(); burbuja(D.tema === 'trabajo' ? '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Te interesa trabajar como asesor comercial? Pregúntame lo que quieras o toca una opción.' : D.asesor ? '¡Hola! 👋 Soy Mía, tu compañera de ventas en LocalProo 💪. ¿Cerramos un negocio hoy? Te armo el mensaje para mandar, te ayudo con una objeción o repasamos tus comisiones.' : D.sesion ? '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Qué quieres hacer hoy en tu sistema? Escríbeme o toca una opción.' : '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Qué tipo de negocio tienes? Te cuento cómo LocalProo te ayuda.', 'bot'); }, 700); }
-    setTimeout(function () { box.querySelector('[data-in]').focus(); }, 50);
+    if (!iniciado) { iniciado = true; var e = escribiendo(); setTimeout(function () { e.remove(); burbuja(D.tema === 'trabajo' ? '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¡Qué bueno que escribiste! Aquí te cuento cómo trabajar desde casa, sin jefes y con tu propio horario. ¿Cómo te llamas y de qué ciudad nos escribes?' : D.asesor ? '¡Hola! 👋 Soy Mía, tu compañera de ventas en LocalProo 💪. ¿Cerramos un negocio hoy? Te armo el mensaje para mandar, te ayudo con una objeción o repasamos tus comisiones.' : D.sesion ? '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Qué quieres hacer hoy en tu sistema? Escríbeme o toca una opción.' : '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Qué tipo de negocio tienes? Te cuento cómo LocalProo te ayuda.', 'bot'); }, 700); }
+    // En el celular no se abre el teclado solo: taparía la conversación
+    if (D.tema !== 'trabajo' || !(window.matchMedia && matchMedia('(pointer: coarse)').matches)) setTimeout(function () { box.querySelector('[data-in]').focus(); }, 50);
+  }
+  // Chat a pantalla completa: en iPhone el teclado tapa lo de abajo, así que el alto sigue a la parte visible
+  if (D.tema === 'trabajo' && window.visualViewport) {
+    var vv = window.visualViewport, ajusta = function () { box.style.height = vv.height + 'px'; box.style.top = vv.offsetTop + 'px'; msgs.scrollTop = msgs.scrollHeight; };
+    vv.addEventListener('resize', ajusta); vv.addEventListener('scroll', function () { box.style.top = vv.offsetTop + 'px'; });
   }
   // 2026-11-13 (Jhoset): link que abre el chat solo: ?mia, ?chat o #mia / #chat
   if (D.tema === 'trabajo' || /[?&](mia|chat)\b/i.test(location.search) || /^#(mia|chat)$/i.test(location.hash)) { setTimeout(abrir, 600); }
@@ -272,7 +302,7 @@ body:has(#lpInstalar) #pfn-as{bottom:136px}
           e.remove();
           if (j && j.ok && j.texto) {
             tr.textContent = '“' + j.texto + '”';
-            HIST.push({rol: 'yo', texto: j.texto.slice(0, 800)}); if (HIST.length > 8) HIST.shift();
+            HIST.push({rol: 'yo', texto: j.texto.slice(0, 800)}); if (HIST.length > HMAX) HIST.shift();
             guardarChat('yo', '🎤 ' + j.texto);
             preguntarIA(j.texto, entender(j.texto));
           } else { tr.textContent = 'No se pudo escuchar'; fallo(); }

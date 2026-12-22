@@ -217,7 +217,14 @@ Route::get('/unete/{codigo}', [aspiranteController::class, 'form'])->where('codi
 Route::post('/unete/{codigo}', [aspiranteController::class, 'store'])->where('codigo', '[A-Za-z0-9\-]+')->middleware('throttle:5,1');
 
 // 2026-12-21 (Jhoset): vacante de asesor comercial para publicar en redes; Mía atiende ahí mismo. /empleo y /vacantes llevan a la misma.
-Route::get('/trabajo', fn () => view('asesores.trabajo', ['c' => \App\Support\Comisiones::valores('COP'), 'unete' => url('/unete/' . \App\Models\Asesor::CODIGO_LOCALPRO) . '?desde=' . (preg_match('/^[a-z0-9\-]{2,60}$/', $d = (string) request()->query('desde')) ? $d : 'pagina-trabajo')]))->middleware('throttle:120,1')->name('trabajo');
+Route::get('/trabajo', function () {
+    // ?desde=fb-empleo-cali: de qué grupo o publicación llegó (queda en Visitas, en el prospecto y en la inscripción)
+    $d = (string) request()->query('desde', '');
+    if (preg_match('/^[a-z0-9\-]{2,50}$/', $d)) session(['origen_trabajo' => $d]);
+    $o = \App\Http\Controllers\AsistenteController::origenTrabajo();
+
+    return view('asesores.trabajo', ['c' => \App\Support\Comisiones::valores('COP'), 'unete' => url('/unete/' . \App\Models\Asesor::CODIGO_LOCALPRO) . '?desde=' . ($o === 'mia' ? 'pagina-trabajo' : $o)]);
+})->middleware('throttle:120,1')->name('trabajo');
 Route::get('/vacantes', fn () => redirect()->route('trabajo', request()->only('desde')));
 Route::get('/empleo', fn () => redirect()->route('trabajo', request()->only('desde')));
 // Enlace corto para que Mía atienda a cualquiera: localproo.com/mia
