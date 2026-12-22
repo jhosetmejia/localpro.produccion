@@ -1,0 +1,36 @@
+{
+  "page_id": "318716124660602",
+  "publicaciones": [
+    {
+      "id": "2026-12-su-negocio",
+      "fecha": "2026-12-22 12:00",
+      "imagen": "su-negocio.jpg",
+      "texto": "¿Tiene un negocio? Manéjelo completo desde el celular 📱\nVentas, caja, inventario y su propia tienda en línea, en una sola app. Funciona en cualquier país y con su moneda.\n🎁 1 mes gratis: https://localproo.com/registro\n👇 ¿De qué país nos escribe y qué vende?"
+    },
+    {
+      "id": "2026-12-cuaderno",
+      "fecha": "2026-12-23 12:00",
+      "imagen": "cuaderno.jpg",
+      "texto": "El cuaderno no le avisa qué se está acabando 📒\nCon LocalPro cada venta descuenta el inventario, y usted ve en el celular cuánto vendió y cuánto ganó hoy.\nPruébelo 1 mes gratis: https://localproo.com/registro"
+    },
+    {
+      "id": "2026-12-google",
+      "fecha": "2026-12-24 12:00",
+      "imagen": "google.jpg",
+      "texto": "¿Sus clientes lo buscan en Google y no aparece? 🔎\nLocalPro le da una página web con sus productos y botón Comprar por WhatsApp, y usted la maneja desde la app.\n1 mes gratis: https://localproo.com/registro"
+    },
+    {
+      "id": "2026-12-navidad",
+      "fecha": "2026-12-25 12:00",
+      "vence": "2026-12-26 00:00",
+      "imagen": "navidad.jpg",
+      "texto": "1️⃣ Cree su cuenta 2️⃣ Suba sus productos 3️⃣ Venda y comparta su tienda\nDesde el celular y sin instalar programas en el computador.\nEmpiece gratis: https://localproo.com/registro"
+    },
+    {
+      "id": "2026-12-de-todo",
+      "fecha": "2026-12-26 12:00",
+      "imagen": "de-todo.jpg",
+      "texto": "Ropa por talla, carne por kilo, tela por metro. Todo en la misma app ✅\nTambién carta virtual para restaurantes.\n1 mes gratis: https://localproo.com/registro\n👇 Cuéntenos qué vende."
+    }
+  ]
+}
