@@ -28,6 +28,13 @@
     </div>
     @endif
 
+    @if (!$tienda->plan_vencido && $tienda->plan_vence && $tienda->plan_vence->isFuture() && \App\Support\AvisosPlan::esPrueba($tienda))
+    <div class="lp-box mb-3" style="background:#e9fbef;border-color:#bfeecd">
+        <h3 style="color:#11702f"><span><i class="fa-solid fa-gift me-1"></i> Pague hoy y no pierde sus días gratis</span></h3>
+        <p class="mb-0" style="color:#11702f">Su prueba va hasta el <b>{{ $tienda->plan_vence->locale('es')->isoFormat('D [de] MMMM') }}</b>. Si activa su plan ahora, empieza a contar después de esa fecha: los días que le quedan se suman.</p>
+    </div>
+    @endif
+
     @if ($tienda->codigo)
     @php $saldoRef = (float) ($tienda->saldo_referidos ?? 0); $mRef = $tienda->moneda_cobro; @endphp
     <div class="lp-box mb-3" style="background:linear-gradient(120deg,#0b0d0c,#18301f);border-color:#0b0d0c;color:#fff">
