@@ -13,7 +13,7 @@
           'login' => route('login'),
           'registro' => route('registro'),
           'trabajo' => route('trabajo'),
-          'unete' => url('/unete/' . \App\Models\Asesor::CODIGO_LOCALPRO),
+          'unete' => url('/unete/' . \App\Models\Asesor::CODIGO_LOCALPRO) . '?desde=mia',
           'clave' => route('password.request'),
           'funciones' => route('funciones'),
           'blog' => route('blog.index'),
