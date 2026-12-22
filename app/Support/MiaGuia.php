@@ -51,24 +51,37 @@ class MiaGuia
                 '- En el POS: busque o escanee el producto (botón de la cámara) → "Agregar a la venta". A la derecha "Venta actual" (botón Vaciar para empezar de cero). Botón "Cobrar" (tecla F2): elegir forma de pago, cliente (puede crear uno con "Nuevo" o seguir sin cliente), "Usar saldo a favor (nota crédito)" si tiene, y la casilla "El cliente pide factura electrónica" (necesita cliente con cédula o NIT y correo). "Confirmar venta" (Enter). Después: "Imprimir tiquete", "Enviar factura por WhatsApp" o "Nueva venta".',
                 '- Arriba del POS: "Mi turno" (ventas de su turno), "Cerrar caja", "Panel". En Venezuela, botón "Tasa" para la tasa del día en bolívares.',
             ])],
-            [['correg', 'anul', 'devol', 'cambio', 'me equivoque', 'error en la venta', 'forma de pago', 'venta olvidada', 'olvide registrar', 'ventas'], implode("\n", [
+            [['correg', 'anul', 'devol', 'cambio', 'me equivoque', 'error en la venta', 'forma de pago', 'venta olvidada', 'olvide registrar', 'ventas', 'era un separado', 'era separado', 'fue un separado', 'pasar a separado', 'pase como venta'], implode("\n", [
                 'VENTAS HECHAS: corregir, cambiar pago, devolver, anular · '.$r('pos.ventas'),
                 '- Menú Ventas: lista con N.º, fecha, vendedor, cliente, pago y total. Botones de cada venta: tiquete 🧾, "Corregir venta (error al digitar)" (ícono de lápiz con cuadro), "Cambiar forma de pago" (ícono de billete), "Cambio o devolución" (ícono de flechas), factura y WhatsApp.',
                 '- Si se registró como venta y en realidad era un separado: Ventas → "Corregir venta" (lápiz) → "Fue un separado": ponga cuánto abonó, cliente y plazo → "Pasar a separado". Queda con la fecha de la venta y el abono en la caja de ese día. Solo dueño o administrador.',
                 '- "Registrar venta olvidada": botón arriba en Ventas, para una venta que no se anotó a tiempo.',
                 '- Anular: en Mi caja (caja abierta), en "Ventas del turno", botón rojo 🚫 de la venta; las cosas vuelven al inventario y no suma en la caja. Solo si su usuario tiene el permiso de anular.',
             ])],
-            [['abrir caja', 'cerrar caja', 'cuadre', 'cierre', 'turno', 'base', 'efectivo', 'mi caja', 'faltante', 'sobrante', 'diferencia'], implode("\n", [
+            [['abrir caja', 'cerrar caja', 'cerrar la caja', 'cierro la caja', 'cierro caja', 'abro la caja', 'cuadre', 'cierre', 'turno', 'base', 'efectivo', 'mi caja', 'faltante', 'sobrante', 'diferencia'], implode("\n", [
                 'CAJA: abrir, ver y cerrar · '.$r('cajas.actual'),
                 '- Abrir: Mi caja (o al entrar al POS) → "Abrir caja": base de caja y nota → "Abrir caja e ir al POS".',
                 '- Ver el turno: Mi caja → ventas del turno, resumen por método de pago y egresos pagados con la caja; botones "Ir al POS", "Cerrar caja", "Imprimir cuadre".',
                 '- Cerrar: "Cerrar caja" → muestra lo vendido en el turno → "Cuente el efectivo": escriba el efectivo contado (y bolívares si aplica), nota de cierre → "Cerrar caja e imprimir cuadre". La diferencia sale sola.',
                 '- Cierres anteriores: menú "Cierres de caja" ('.$r('cajas.index').'): vendedor, apertura, cierre, base, ventas, diferencia; botón "Ver" e imprimir.',
             ])],
+            [['no cuadra', 'no me cuadra', 'cuadrar', 'descuadr', 'deja cerrar', 'faltante', 'sobrante', 'falta plata', 'sobra plata', 'debe haber', 'deben haber', 'deberia haber', 'debe aver', 'deben aver', 'deben avr', 'efectivo esperado', 'esperado en caja', 'de mas en la caja', 'separado cancelado', 'cancele el separado', 'cancele un separado', 'anular el abono', 'anular un abono', 'anular abono', 'abono mal', 'abono por error', 'un solo envio', 'una sola transferencia'], implode("\n", [
+                'LA CAJA NO CUADRA o "no me deja cerrar" · '.$r('cajas.actual'),
+                '- La caja SIEMPRE se puede cerrar aunque falte o sobre: en "Efectivo contado" se escribe lo que de verdad hay en el cajón → "Cerrar caja e imprimir cuadre" → "Sí, cerrar caja". La diferencia queda anotada y se puede arreglar después. Nunca aconsejes escribir un valor que no es.',
+                '- "Efectivo que debe haber en caja" = base inicial + ventas en Efectivo + abonos en Efectivo − devoluciones y egresos en efectivo. Nequi, transferencias y tarjetas no cuentan.',
+                '- Para encontrar el error: Mi caja (o Cierres de caja → "Ver") → "Movimientos del turno": ahí sale cada venta y abono con su forma de pago. Busque lo que dice Efectivo y no entró en efectivo, o lo que está repetido.',
+                '- Si es una VENTA con la forma de pago mal: Ventas → "Cambiar forma de pago" (el cajero, mientras su caja esté abierta) o "Corregir venta" (dueño o administrador, aunque la caja ya esté cerrada). Revise primero la fecha y el número: el cambio afecta la caja del día de ESA venta, no la de hoy.',
+                '- Si es un ABONO de separado (mal registrado, repetido o de un separado cancelado): el abono de un separado cancelado SIGUE contando en la caja si no se marcó "Devolverle el dinero abonado". El dueño o administrador entra a Separados → abre ese separado (los cancelados están en el filtro "Cancelados") → en Abonos toca el botón rojo 🚫 "Anular abono" → "Sí, anular". Deja de contar y la caja se vuelve a cuadrar sola aunque ya esté cerrada. Solo si esa plata nunca entró; si sí entró y se devolvió, no se anula.',
+                '- Un solo envío que paga dos cosas (ej. $150.000 por Nequi: $100.000 de una venta y $50.000 de abono): se registra la venta por $100.000 en Nequi y el abono por $50.000 también en Nequi. No poner una parte en Efectivo.',
+                '- El vendedor no puede anular abonos: que cierre con lo que hay y le avise al dueño.',
+            ])],
             [['separado', 'abono', 'apartar', 'credito', 'fiado', 'plazo'], implode("\n", [
                 'SEPARADOS Y ABONOS · '.$r('separados.index'),
                 '- Menú "Separados y abonos" → "Nuevo separado": 1. qué separa, 2. cliente (nombre, WhatsApp, correo), 3. abono (descuento, plazo para pagar, cuánto abona hoy, cómo pagó, nota) → "Separar y registrar abono".',
                 '- En la lista: buscar, filtrar por estado, ver cuánto le falta; tocar el separado para abrirlo y registrar más abonos; botón de WhatsApp para escribirle al cliente.',
+                '- Cancelar: dentro del separado, "Cancelar separado"; la prenda vuelve al inventario. Marque "Devolverle el dinero abonado" solo si le devuelve la plata desde su caja; si no, el abono sigue contando en la caja.',
+                '- Abono registrado por error: el dueño o administrador abre el separado (también cancelado) y toca el botón rojo 🚫 "Anular abono". No se puede si el separado ya se entregó o si el dinero ya se devolvió.',
+                '- Se registró como venta y era un separado: Ventas → "Corregir venta" → "Fue un separado" (dueño o administrador). No sirve para ventas con factura electrónica, con devoluciones o pagadas con saldo a favor.',
             ])],
             [['cliente', 'contacto', 'base de datos', 'whatsapp a clientes', 'vender mas'], implode("\n", [
                 'CLIENTES · '.$r('clientes.index'),
