@@ -82,7 +82,7 @@
     function calc() {
         var sub = 0, ab = 0;
         f.querySelectorAll('[data-item]').forEach(function (r) { sub += num(r.querySelector('.as-c')) * num(r.querySelector('.as-p')); });
-        f.querySelectorAll('.as-ab').forEach(function (i) { ab += num(i); });
+        f.querySelectorAll('.as-ab[name]').forEach(function (i) { ab += num(i); });
         var total = Math.max(sub - num($('asDesc')), 0), mal = ab > total + 0.004;
         $('asTotal').textContent = dinero(total);
         $('asFalta').textContent = dinero(Math.max(total - ab, 0));
