@@ -16,7 +16,7 @@ if(count($m)!==1) exit(1);
 // Corrección de una publicación ya programada: texto e imagen
 Storage::fake('public');
 $t=App\Models\Tienda::forceCreate(['nombre'=>'T','slug'=>'t-prueba']);
-$c=RedCuenta::withoutGlobalScopes()->forceCreate(['tienda_id'=>$t->id,'page_id'=>'318716124660602','estado'=>'activa','red'=>'meta','nombre'=>'x']);
+$c=RedCuenta::withoutGlobalScopes()->forceCreate(['tienda_id'=>$t->id,'page_id'=>'318716124660602','estado'=>'activa','page_nombre'=>'x','page_token'=>'x']);
 Storage::disk('public')->put('redes/'.$t->id.'/lp-vacante-comision.jpg','vieja');
 $r=RedPublicacion::withoutGlobalScopes()->forceCreate(['tienda_id'=>$t->id,'cuenta_id'=>$c->id,'texto'=>'viejo','imagen'=>'redes/'.$t->id.'/lp-vacante-comision.jpg','estado'=>'programada','programada_para'=>now()->addDay()]);
 Ajuste::guardar('redes_lp:2026-12-vacante-comision',(string)$r->id);
