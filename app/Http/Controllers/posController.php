@@ -541,7 +541,7 @@ class posController extends Controller
     public function ventas(Request $request)
     {
         $todas = Auth::user()->can('ver-cajas-todas');
-        $ventas = PosVenta::with(['user:id,name', 'pagos.metodo', 'documento'])
+        $ventas = PosVenta::with(['user:id,name', 'pagos.metodo', 'documento', 'correcciones:id,pos_venta_id,detalle'])
             ->when(!$todas, fn ($q) => $q->where('user_id', Auth::id()))
             ->when($request->get('q'), fn ($q, $t) => $q->where(fn ($w) => $w->where('numero', 'like', "%$t%")->orWhere('cliente_nombre', 'like', "%$t%")->orWhere('cliente_telefono', 'like', "%$t%")))
             ->latest()
