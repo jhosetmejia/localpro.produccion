@@ -212,6 +212,13 @@ Route::get('/r/{codigo}', [registroController::class, 'referido'])->where('codig
 Route::get('/unete/{codigo}', [aspiranteController::class, 'form'])->where('codigo', '[A-Za-z0-9\-]+')->name('unete.form');
 Route::post('/unete/{codigo}', [aspiranteController::class, 'store'])->where('codigo', '[A-Za-z0-9\-]+')->middleware('throttle:5,1');
 
+// 2026-12-21 (Jhoset): vacante de asesor comercial para publicar en redes; Mía atiende ahí mismo. /empleo y /vacantes llevan a la misma.
+Route::get('/trabajo', fn () => view('asesores.trabajo', ['c' => \App\Support\Comisiones::valores('COP'), 'unete' => url('/unete/' . \App\Models\Asesor::CODIGO_LOCALPRO)]))->middleware('throttle:120,1')->name('trabajo');
+Route::get('/vacantes', fn () => redirect()->route('trabajo', request()->only('desde')));
+Route::get('/empleo', fn () => redirect()->route('trabajo', request()->only('desde')));
+// Enlace corto para que Mía atienda a cualquiera: localproo.com/mia
+Route::get('/mia', fn () => redirect(url('/') . '?mia'))->name('mia');
+
 // Curso básico del aspirante a asesor y su certificado
 Route::middleware('auth')->prefix('curso')->name('curso.')->group(function () {
     Route::get('/', [cursoController::class, 'index'])->name('index');

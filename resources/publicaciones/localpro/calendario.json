@@ -31,6 +31,44 @@
       "fecha": "2026-12-26 12:00",
       "imagen": "de-todo.jpg",
       "texto": "Ropa por talla, carne por kilo, tela por metro. Todo en la misma app ✅\nTambién carta virtual para restaurantes.\n1 mes gratis: https://localproo.com/registro\n👇 Cuéntenos qué vende."
+    },
+    {
+      "id": "2026-12-reel-cuaderno",
+      "fecha": "2026-12-22 18:30",
+      "video": "reel-cuaderno.mp4",
+      "imagen": "reel-cuaderno.jpg",
+      "duracion": 16.8,
+      "ancho": 1080,
+      "alto": 1920,
+      "texto": "¿Todavía lleva su negocio en un cuaderno? 📒\nPáselo al celular: ventas, caja e inventario en una sola app, y le avisa qué se está acabando.\n🎁 1 mes gratis en localproo.com\n\n#negocios #emprendedores #inventario #puntodeventa #LocalPro"
+    },
+    {
+      "id": "2026-12-reel-que-vende",
+      "fecha": "2026-12-23 18:30",
+      "video": "reel-que-vende.mp4",
+      "imagen": "reel-que-vende.jpg",
+      "duracion": 16.5,
+      "ancho": 1080,
+      "alto": 1920,
+      "texto": "¿Qué vende usted? 👇\nRopa por talla, carne por kilo, tela por metro o comida con carta virtual. Y su tienda en línea recibe pedidos por WhatsApp, en cualquier país y con su moneda.\n🎁 1 mes gratis en localproo.com\n\n#emprendedores #tiendaonline #ventas #negocios #LocalPro"
+    },
+    {
+      "id": "2026-12-vacante-asesores",
+      "fecha": "2026-12-22 09:00",
+      "imagen": "vacante-asesores.jpg",
+      "texto": "📣 Buscamos asesores comerciales\nOfrezca LocalPro a los negocios de su ciudad, desde el celular y a su ritmo. La capacitación es gratis y no necesita experiencia.\nEs trabajo independiente por comisión: no hay salario fijo ni contrato laboral.\n💬 Entre aquí y Mía, nuestra asistente virtual, le responde todo: https://localproo.com/trabajo\n👇 ¿De qué ciudad nos escribe?"
+    },
+    {
+      "id": "2026-12-vacante-comision",
+      "fecha": "2026-12-23 09:00",
+      "imagen": "vacante-comision.jpg",
+      "texto": "💸 En Colombia, gane $100.000 por cada negocio nuevo que inscriba y pague su plan anual, y otra comisión cada año que renueve.\nEs trabajo independiente por comisión: no hay salario fijo ni contrato laboral. Lo que gane depende de sus ventas.\nPregúntele a Mía o inscríbase: https://localproo.com/trabajo"
+    },
+    {
+      "id": "2026-12-vacante-mia",
+      "fecha": "2026-12-26 18:30",
+      "imagen": "vacante-mia.jpg",
+      "texto": "¿Busca trabajo? Hable con Mía 💬\n1️⃣ Llene sus datos 2️⃣ Vea el curso corto y presente la prueba 3️⃣ Inscriba negocios y gane comisión\nNo se paga nada por entrar. Es trabajo independiente por comisión: no hay salario fijo ni contrato laboral.\nEmpiece aquí: https://localproo.com/trabajo"
     }
   ]
 }

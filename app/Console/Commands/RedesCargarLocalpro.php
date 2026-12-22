@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Publicaciones de la página de LocalPro: se escriben en resources/publicaciones/localpro/calendario.json (imagen, texto y fecha)
+ * Publicaciones de la página de LocalPro: se escriben en resources/publicaciones/localpro/calendario.json (imagen o video, texto y fecha)
  * y este comando las deja programadas en "Mis redes"; las publica redes:publicar-programadas.
  * Cada "id" se carga una sola vez (ajuste redes_lp:{id}): si se borra en el panel, no vuelve a aparecer.
  * Mientras la página no esté conectada no hace nada.
@@ -43,9 +43,11 @@ class RedesCargarLocalpro extends Command
         $n = 0;
         foreach ($faltan as $p) {
             $clave = 'redes_lp:' . $p['id'];
+            // Foto: "imagen". Reel: "video" + "imagen" (portada) + "duracion", "ancho" y "alto"
             $origen = "$dir/" . basename((string) $p['imagen']);
-            if (!is_file($origen)) {
-                $this->error('Falta la imagen ' . $p['imagen']);
+            $video = !empty($p['video']) ? "$dir/" . basename((string) $p['video']) : null;
+            if (!is_file($origen) || ($video && !is_file($video))) {
+                $this->error('Falta un archivo de ' . $p['id']);
                 continue;
             }
             $fecha = Carbon::parse($p['fecha']);
@@ -54,11 +56,18 @@ class RedesCargarLocalpro extends Command
                 Ajuste::guardar($clave, 'omitida');
                 continue;
             }
-            TiendaActual::como($cuenta->tienda_id, function () use ($cuenta, $p, $origen, $fecha, $clave) {
+            TiendaActual::como($cuenta->tienda_id, function () use ($cuenta, $p, $origen, $video, $fecha, $clave) {
                 $ruta = 'redes/' . $cuenta->tienda_id . '/lp-' . basename($origen);
                 Storage::disk('public')->put($ruta, file_get_contents($origen));
-                $r = RedPublicacion::create([
-                    'cuenta_id' => $cuenta->id, 'texto' => $p['texto'], 'imagen' => $ruta,
+                $archivos = ['imagen' => $ruta];
+                if ($video) {
+                    $rutaVideo = 'redes/' . $cuenta->tienda_id . '/lp-' . basename($video);
+                    Storage::disk('public')->put($rutaVideo, file_get_contents($video));
+                    $archivos = ['tipo' => 'video', 'video' => $rutaVideo, 'portada' => $ruta, 'duracion' => $p['duracion'],
+                        'ancho' => $p['ancho'], 'alto' => $p['alto'], 'peso' => filesize($video)];
+                }
+                $r = RedPublicacion::create($archivos + [
+                    'cuenta_id' => $cuenta->id, 'texto' => $p['texto'],
                     'en_facebook' => true, 'en_instagram' => filled($cuenta->ig_id),
                     'estado' => 'programada', 'programada_para' => $fecha,
                 ]);
