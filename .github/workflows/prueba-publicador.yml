@@ -24,14 +24,14 @@ jobs:
           npm i playwright@1.56 2>&1 | tail -3; npx playwright install --with-deps webkit chromium 2>&1 | tail -3
           cat > f.js <<'J'
           const {webkit,chromium,devices}=require('playwright');(async()=>{
-          for(const [n,b,d] of [['iphone',webkit,devices['iPhone 13']],['android',chromium,devices['Pixel 7']],['pc',chromium,{viewport:{width:1280,height:900}}]]){
+          for(const [n,b,d] of [['iphone',webkit,{...devices['iPhone 13'],deviceScaleFactor:1}],['android',chromium,{...devices['Pixel 7'],deviceScaleFactor:1}],['pc',chromium,{viewport:{width:1280,height:900}}]]){
             const x=await b.launch(),c=await x.newContext(d),p=await c.newPage();p.on('pageerror',e=>console.log(n,'ERROR JS',e.message));
             await p.goto('http://127.0.0.1:8000/trabajo');await p.waitForTimeout(3500);await p.screenshot({type:'jpeg',quality:55,path:`fotos/${n}-mia.jpg`});
             await p.click('#pfn-as [data-chips] button:nth-child(2)');await p.waitForTimeout(1800);await p.screenshot({type:'jpeg',quality:55,path:`fotos/${n}-pago.jpg`});
             await p.click('#pfn-as [data-cerrar]');await p.waitForTimeout(300);await p.screenshot({type:'jpeg',quality:55,path:`fotos/${n}-pagina.jpg`,fullPage:true});
             console.log(n,'ancho sobra',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));await x.close()}})()
           J
-          node f.js; for f in fotos/*.jpg; do echo "FOTO $(basename $f) $(convert $f -resize 700x1800 -quality 50 jpg:- | base64 -w0)"; done; tail -5 storage/logs/laravel.log 2>/dev/null | cut -c1-300 || true
+          node f.js; for f in fotos/*.jpg; do echo "FOTO $(basename $f) $(base64 -w0 $f)"; done; tail -5 storage/logs/laravel.log 2>/dev/null | cut -c1-300 || true
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: fotos, path: fotos}
