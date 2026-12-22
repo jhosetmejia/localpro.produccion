@@ -19,6 +19,7 @@
     <hr>
     <div class="c b xl">{{ $dev->tipo === 'cambio' ? 'NOTA CRÉDITO' : 'DEVOLUCIÓN' }}</div>
     <div class="c b big">{{ $dev->codigo }}</div>
+    @if ($dev->anulada_en)<div class="c b xl">*** ANULADA ***</div>@endif
     <hr>
     <table>
         <tr><td>Venta original</td><td class="r">{{ $dev->venta->numero }}</td></tr>
@@ -44,7 +45,7 @@
     </table>
     @if ($dev->motivo)<hr><div>Motivo: {{ $dev->motivo }}</div>@endif
     <hr>
-    @if ($dev->tipo === 'cambio')<div class="c">Presente el código <b>{{ $dev->codigo }}</b> para usar su saldo en otra compra.</div>@endif
+    @if ($dev->tipo === 'cambio' && !$dev->anulada_en)<div class="c">Presente el código <b>{{ $dev->codigo }}</b> para usar su saldo en otra compra.</div>@endif
     <div class="c" style="margin-top:2mm;font-size:10px">Sistema LocalProo · localproo.com</div>
 </div>
 </body>

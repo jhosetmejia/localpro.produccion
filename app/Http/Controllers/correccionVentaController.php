@@ -60,7 +60,7 @@ class correccionVentaController extends Controller
         if ($venta->estado !== 'pagada') return ($sep = $venta->paso_a_separado) ? 'Esta venta ya se pasó al separado ' . $sep['separado_numero'] . '.' : 'Esta venta está anulada.';
         $doc = $venta->documento;
         if ($doc && $doc->estado !== 'rechazado') return 'Esta venta salió como documento electrónico ante la DIAN: corríjala con una devolución (genera la nota crédito).';
-        if (Devolucion::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta ya tiene devoluciones: no se puede corregir.';
+        if (Devolucion::vigentes()->where('pos_venta_id', $venta->id)->exists()) return 'Esta venta ya tiene devoluciones: no se puede corregir.';
         if (Separado::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta viene de un separado: no se puede corregir aquí.';
         if (class_exists(Alquiler::class) && Alquiler::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta viene de un alquiler: no se puede corregir aquí.';
         return null;

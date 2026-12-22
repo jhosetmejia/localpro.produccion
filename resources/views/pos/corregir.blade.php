@@ -14,6 +14,7 @@
 
     @if ($bloqueo)
     <div class="alert alert-warning fw-bold">{{ $bloqueo }}@if ($venta->paso_a_separado) <a href="{{ route('separados.show', $venta->paso_a_separado['separado_id']) }}">Ver el separado</a>@endif</div>
+    @if (!$soloPago) @include('devolucion._lista') @endif
     @elseif ($soloPago)
     <div class="alert alert-info small fw-semibold mb-3">
         <b>¿Se registró con otra forma de pago?</b> (ej. quedó en Nequi y le pagaron en efectivo): cámbiela abajo en <b>¿Cómo pagó realmente?</b> y su caja se ajusta sola.

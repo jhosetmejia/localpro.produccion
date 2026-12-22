@@ -115,6 +115,7 @@ class Caja extends Model
             ->join('metodos_pago as m', 'm.id', '=', 'd.metodo_pago_id')
             ->where('d.caja_id', $this->id)
             ->where('d.tipo', 'reembolso')
+            ->whereNull('d.anulada_en')
             ->groupBy('m.id', 'm.nombre', 'm.es_efectivo')
             ->select('m.id', 'm.nombre', 'm.es_efectivo', DB::raw('SUM(d.total) as total'), DB::raw('COUNT(*) as n'))
             ->addSelect(self::tieneMoneda() ? DB::raw('MAX(m.moneda) as moneda') : DB::raw('NULL as moneda'))
@@ -216,7 +217,7 @@ class Caja extends Model
         $devs = DB::table('devoluciones as d')
             ->join('pos_ventas as v', 'v.id', '=', 'd.pos_venta_id')
             ->join('metodos_pago as m', 'm.id', '=', 'd.metodo_pago_id')
-            ->where('d.caja_id', $this->id)->where('d.tipo', 'reembolso')
+            ->where('d.caja_id', $this->id)->where('d.tipo', 'reembolso')->whereNull('d.anulada_en')
             ->select('d.total', 'd.created_at', 'd.codigo', 'd.motivo', 'v.numero as ref', 'm.nombre as metodo', 'm.es_efectivo')
             ->get();
         foreach ($devs as $r) {
