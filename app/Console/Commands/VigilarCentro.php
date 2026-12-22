@@ -91,12 +91,31 @@ class VigilarCentro extends Command
             $copias .= '<br>• <b>' . $n . ':</b> ' . e(mb_strimwidth($t, 0, 200, '…'));
         }
         $html .= $this->caja('💾 Copias de seguridad', '', $copias);
+        $html .= rescue(fn () => $this->meta(), '');
         $titulo = $total ? '🟠 Resumen de hoy: ' . $total . ' cosa(s) por revisar' : '🟢 Resumen de hoy: todo en orden';
         $this->info($titulo);
         $this->enviar($titulo, '<h2 style="margin:0 0 8px">' . $titulo . '</h2>' . $html
             . '<p><a href="' . e(url('/admin/centro')) . '">Abrir el Centro de control</a> · ahí el botón "Copiar fallas" las deja listas para mandárselas a Claude.</p>');
 
         return self::SUCCESS;
+    }
+
+    /** 2026-12-21 (Jhoset): meta de 100 ventas y canales en el resumen de la mañana (lo lee también la tarea programada de Claude). Solo números. */
+    private function meta(): string
+    {
+        if (!\App\Support\Meta100::vigente()) return '';
+        $m = \App\Support\Meta100::resumen();
+        $canales = \App\Support\Canales::tabla(\App\Support\Meta100::DESDE, \App\Support\Meta100::HASTA);
+        $etapas = \App\Support\Meta100::porEscribir(500)->countBy('etapa');
+        $ayer = [today()->subDay(), today()->subSecond()];
+        $li = '<br>• Ayer: ' . \App\Models\Tienda::whereBetween('created_at', $ayer)->count() . ' registros de negocios y ' . \App\Models\Asesor::whereBetween('created_at', $ayer)->count() . ' asesores nuevos'
+            . '<br>• Asesores: ' . \App\Models\Asesor::where('activo', true)->count() . ' activos, ' . \App\Models\Asesor::where('activo', false)->where('estado', 'capacitacion')->count() . ' en capacitación, '
+            . \App\Models\Tienda::where('created_at', '>=', \App\Support\Meta100::DESDE)->whereNotNull('asesor_id')->distinct()->count('asesor_id') . ' ya registraron negocios desde el 1 de diciembre';
+        foreach ($etapas as $e => $n) $li .= '<br>• Por escribirle · ' . e($e) . ': ' . $n;
+        foreach ($canales as $c) $li .= '<br>• Canal ' . e($c['canal']) . ': ' . $c['personas'] . ' visitas, ' . $c['registros'] . ' registros, ' . $c['usan'] . ' lo usan, ' . $c['pagan'] . ' pagaron';
+        $li .= '<br><b>' . e(\App\Support\Canales::consejo($canales)) . '</b>';
+
+        return $this->caja('🎯 Meta: ' . $m['ventas'] . ' de ' . $m['meta'] . ' ventas', $m['registros'] . ' registros desde el 1 de diciembre · faltan ' . $m['faltan'] . ' ventas en ' . $m['dias'] . ' días de trabajo (' . $m['porDia'] . ' por día)', $li);
     }
 
     private function caja(string $titulo, string $detalle, string $extraHtml = ''): string
