@@ -1,6 +1,7 @@
 const path = require('path');
 const { test, expect } = require('../ayuda');
 test.use({ storageState: path.join(__dirname, '..', '.sesion-dueno.json') });
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const c = document.createElement('style'); c.textContent = '#lpGuia{display:none!important}'; document.head.appendChild(c); })); });
 const vista = (page, sel) => page.locator(`${sel} + [data-dinero-vista]`).first();
 const foto = (page, info, n) => page.screenshot({ path: `informe-fotos/${info.project.name}-${n}.png`, fullPage: true });
 
