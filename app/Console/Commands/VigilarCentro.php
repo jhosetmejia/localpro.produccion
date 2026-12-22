@@ -111,6 +111,9 @@ class VigilarCentro extends Command
         $li = '<br>• Ayer: ' . \App\Models\Tienda::whereBetween('created_at', $ayer)->count() . ' registros de negocios y ' . \App\Models\Asesor::whereBetween('created_at', $ayer)->count() . ' asesores nuevos'
             . '<br>• Asesores: ' . \App\Models\Asesor::where('activo', true)->count() . ' activos, ' . \App\Models\Asesor::where('activo', false)->where('estado', 'capacitacion')->count() . ' en capacitación, '
             . \App\Models\Tienda::where('created_at', '>=', \App\Support\Meta100::DESDE)->whereNotNull('asesor_id')->distinct()->count('asesor_id') . ' ya registraron negocios desde el 1 de diciembre';
+        $porCiudad = \App\Models\Asesor::where('created_at', '>=', \App\Support\Meta100::DESDE)->whereNotNull('origen')
+            ->selectRaw('origen, count(*) n, sum(case when activo = 1 then 1 else 0 end) a')->groupBy('origen')->orderByDesc('n')->limit(25)->get();
+        foreach ($porCiudad as $x) $li .= '<br>• Vacante ' . e($x->origen) . ': ' . $x->n . ' inscritos, ' . (int) $x->a . ' activos';
         foreach ($etapas as $e => $n) $li .= '<br>• Por escribirle · ' . e($e) . ': ' . $n;
         foreach ($canales as $c) $li .= '<br>• Canal ' . e($c['canal']) . ': ' . $c['personas'] . ' visitas, ' . $c['registros'] . ' registros, ' . $c['usan'] . ' lo usan, ' . $c['pagan'] . ' pagaron';
         $li .= '<br><b>' . e(\App\Support\Canales::consejo($canales)) . '</b>';

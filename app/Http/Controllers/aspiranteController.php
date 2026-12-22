@@ -30,6 +30,9 @@ class aspiranteController extends Controller
 
     public function form(string $codigo)
     {
+        // De dónde llegó (vacantes en grupos: ?desde=grupo-ipiales)
+        $desde = (string) request()->query('desde', '');
+        if (preg_match('/^[a-z0-9:\-]{2,60}$/', $desde)) session(['origen_asesor' => $desde]);
         return view('asesores.unete', ['invita' => $this->invitador($codigo), 'enviado' => session('enviado')]);
     }
 
@@ -61,6 +64,7 @@ class aspiranteController extends Controller
                 'zona' => $d['zona'] ?? null, 'experiencia' => $d['experiencia'],
                 'codigo' => Asesor::nuevoCodigo($d['name']), 'activo' => false, 'estado' => 'capacitacion',
             ]);
+            if ($origen = session('origen_asesor')) $a->forceFill(['origen' => $origen])->save();
             RedComercial::historial($a, 'solicitud', 'Se inscribió con el enlace de ' . $invita->nombre . ' y empezó la prueba básica', $u->id);
             return $u;
         });
