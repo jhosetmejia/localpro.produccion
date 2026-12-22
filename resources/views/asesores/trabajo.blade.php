@@ -7,8 +7,8 @@
     <title>Trabaje como asesor comercial — LocalPro</title>
     <meta name="description" content="Buscamos asesores comerciales independientes: gane comisión por cada negocio que inscriba, desde su celular y con capacitación gratis." />
     <meta property="og:title" content="Buscamos asesores comerciales · LocalPro" />
-    <meta property="og:description" content="Trabajo independiente por comisión, desde el celular y con capacitación gratis. Pregúntele a Mía." />
-    <meta property="og:image" content="{{ url('/img/og/trabajo.jpg') }}" />
+    <meta property="og:description" content="Trabajo independiente por comisión, desde el celular y con capacitación gratis. Escríbanos para recibir más información." />
+    <meta property="og:image" content="{{ url('/img/og/trabajo-asesores.jpg') }}" />
     {{-- v=2: Facebook guarda la imagen por dirección; si se cambia la imagen, subir el número --}}
     <meta property="og:url" content="{{ route('trabajo', ['v' => 2]) }}" />
     <meta property="og:image:width" content="1200" />
