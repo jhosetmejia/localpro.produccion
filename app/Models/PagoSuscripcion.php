@@ -85,7 +85,9 @@ class PagoSuscripcion extends Model
         }
         $tienda = $this->tienda;
         $plan = $this->plan;
-        $desde = $tienda->plan_vence && $tienda->plan_vence->isFuture() && (int) $tienda->plan_id === (int) $plan->id
+        // 2026-12-21 (Jhoset): quien paga durante la prueba gratis no pierde los días que le quedan: el plan arranca al terminar la prueba
+        $enPrueba = $plan->dias && \App\Support\AvisosPlan::esPrueba($tienda);
+        $desde = $tienda->plan_vence && $tienda->plan_vence->isFuture() && ((int) $tienda->plan_id === (int) $plan->id || $enPrueba)
             ? $tienda->plan_vence->copy()->addDay()
             : today();
         $hasta = $plan->dias ? $desde->copy()->addDays($plan->dias - 1) : null;
