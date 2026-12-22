@@ -564,6 +564,7 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::post('/separados/{separado}/entregar', [separadoController::class, 'entregar'])->whereNumber('separado')->name('separados.entregar');
     Route::post('/separados/{separado}/cancelar', [separadoController::class, 'cancelar'])->whereNumber('separado')->name('separados.cancelar');
     Route::get('/separados/abonos/{abono}/recibo', [separadoController::class, 'recibo'])->whereNumber('abono')->name('separados.recibo');
+    Route::post('/separados/abonos/{abono}/anular', [separadoController::class, 'anularAbono'])->whereNumber('abono')->name('separados.abonos.anular');
     Route::get('/pos/buscar', [posController::class, 'buscar'])->name('pos.buscar');
     Route::post('/pos/ventas', [posController::class, 'store'])->name('pos.store');
     Route::post('/pos/tasa', [posController::class, 'tasa'])->middleware('throttle:30,1')->name('pos.tasa');
