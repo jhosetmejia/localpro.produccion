@@ -63,6 +63,12 @@ class LpChatVendedora
         return $tid ? \App\Models\Tienda::find($tid) : null;
     }
 
+    /** 2026-12-22: asesor (o aspirante a asesor) de la red de LocalPro: Mía lo acompaña, no le vende. */
+    public static function asesorDe(U $p): ?\App\Models\Asesor
+    {
+        return $p->user_id ? \App\Models\Asesor::where('user_id', $p->user_id)->where('estado', '<>', 'rechazado')->first() : null;
+    }
+
     /** Cuentas de asistentes (Mía de PFN/NES, bots, equipo): con ellas no se conversa ni se les manda la campaña. */
     public static function esAsistente(U $u): bool
     {
@@ -89,7 +95,7 @@ class LpChatVendedora
                 return; // lo último ya lo respondió
             }
             $cliente = self::negocioDe($persona);
-            if (! $cliente) {
+            if (! $cliente && ! self::asesorDe($persona)) {
                 self::prospecto($persona, null);
             }
             $hist = [];
@@ -157,6 +163,13 @@ class LpChatVendedora
                 'TU TRABAJO ES ATENDERLO, NO VENDERLE: pregúntale cómo le va con el sistema, resuélvele las dudas paso a paso y averigua qué necesita. NO ofrezcas planes, precios, pagos ni renovaciones, ni le mandes el link de registro, a menos que él lo pregunte.',
                 'Si algo le falla o pide una mejora, muéstrale que te importa, pregunta lo que falte para entenderlo y usa la marca [REPORTE:falla] o [REPORTE:idea] como dice la guía: así le llega al equipo.',
                 'Respuestas cortas (máximo 4 frases), sin markdown ni asteriscos, con uno o dos emojis.',
+            ]);
+        }
+        elseif ($a = self::asesorDe($p)) {
+            $sistema = \App\Http\Controllers\AsistenteController::baseConocimiento()."\n\n".implode("\n", [
+                'ESTE CHAT: eres Mía, la asistente virtual de LocalPro, y hablas por LP Chat con '.(trim(strtok((string) $p->nombre, ' ')) ?: 'una persona').', que hace parte de la red de asesores. NO es un cliente: no le vendas.',
+                $a->curso_aprobado_at ? \App\Http\Controllers\AsistenteController::asesorContexto($a) : \App\Http\Controllers\AsistenteController::aspiranteContexto($a),
+                'Respuestas cortas (máximo 4 frases), cálidas, sin markdown ni asteriscos, con uno o dos emojis y UNA pregunta al final.',
             ]);
         }
         $msgs = array_merge([['role' => 'system', 'content' => $sistema]], $hist);
