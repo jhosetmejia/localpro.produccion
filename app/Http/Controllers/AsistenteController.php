@@ -65,7 +65,7 @@ TXT;
                 $l[] = '- Su panel: '.route('panel').' · Cursos para aprender a usar su sistema: '.route('aprende.index');
             }
             if ($a = $u->asesor ?? null) {
-                $l[] = self::asesorContexto($a);
+                $l[] = $a->curso_aprobado_at ? self::asesorContexto($a) : self::aspiranteContexto($a);
             }
         } catch (\Throwable $e) {
             report($e);
@@ -107,6 +107,18 @@ TXT;
             'SI NO SABES: cuando la respuesta no esté en esta información, empieza tu respuesta EXACTAMENTE con [SIN_DATO] y luego di amablemente que lo confirma el equipo'.(self::wa() !== '' ? ' por WhatsApp ('.$wa.').' : ' y pídele su nombre y su celular para escribirle.'),
             self::conocimientoTexto(),
         ]));
+    }
+
+    /** 2026-12-22: asesor que se inscribió y no terminó el curso: Mía lo ayuda a terminar (LP Chat y burbuja). */
+    public static function aspiranteContexto(\App\Models\Asesor $a): string
+    {
+        [$faltan, $total] = \App\Support\CursoAsesor::faltan($a);
+
+        return implode("\n", [
+            'ES UN ASPIRANTE A ASESOR DE LOCALPROO: ya se inscribió, pero no ha terminado el curso básico. '.($faltan ? 'Le faltan '.$faltan.' de '.$total.' lecciones cortas y la prueba.' : 'Ya vio todas las lecciones: SOLO le falta presentar la prueba (unos 10 minutos).'),
+            '- Tu trabajo: averiguar qué lo frenó, resolverle las dudas y animarlo a terminar hoy. Entra con su correo y clave en '.route('login').' (si olvidó la clave: '.route('password.request').') y sigue en '.route('curso.index').'. Al aprobar queda activo de una vez.',
+            '- NO le ofrezcas planes ni crear un negocio, y recuerda siempre que es trabajo independiente por comisión, sin sueldo fijo. Si ya no le interesa, agradécele con cariño y no insistas.',
+        ]);
     }
 
     /** De qué enlace llegó la persona a la vacante (p. ej. fb-empleo-cali), para saber qué grupo sirve. */
@@ -161,7 +173,7 @@ TXT;
      * 2026-11-13 (Jhoset): si escribe un asesor, Mía es su coach de ventas: lo motiva, le ayuda a vender
      * los planes (guiones, objeciones, a quién ofrecer) y le da sus links y números reales.
      */
-    private static function asesorContexto(\App\Models\Asesor $a): string
+    public static function asesorContexto(\App\Models\Asesor $a): string
     {
         $l = ['', 'ES ASESOR DE LA RED COMERCIAL DE LOCALPROO ('.$a->cargo_nombre.'). CON ÉL ERES SU COACH DE VENTAS:'];
         try {
