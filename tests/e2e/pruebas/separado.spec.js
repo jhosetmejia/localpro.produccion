@@ -54,3 +54,24 @@ test('anular abono de un separado cancelado', async ({ page }, info) => {
   await expect(page.locator('button[title^="Anular abono"]')).toHaveCount(0);
   await foto(page, info, '4-abono-anulado');
 });
+
+test('anular devolución hecha por error', async ({ page }, info) => {
+  const casos = info.project.name === 'Android' ? ['Dev Android', 'Reem Android'] : ['Dev ' + info.project.name];
+  for (const n of casos) {
+    await page.goto('/pos/ventas?q=' + encodeURIComponent(n));
+    await page.locator('a[title^="Corregir venta"]').first().click();
+    await expect(page.locator('body')).toContainText('ya tiene devoluciones');
+    await page.getByRole('button', { name: 'Anular devolución' }).click();
+    await page.locator('.lpx-ov.on .lpx-si').click();
+    await page.waitForURL(/\/pos\/ventas(\?|$)/);
+    await expect(page.locator('body')).toContainText('anulada: la venta queda como estaba');
+    if (n.startsWith('Reem')) await expect(page.locator('body')).toContainText('quedó cuadrada');
+    await page.goto('/pos/ventas?q=' + encodeURIComponent(n));
+    await page.locator('a[title^="Corregir venta"]').first().click();
+    await expect(page.locator('#modoVenta')).toBeVisible();
+  }
+  await page.goto('/pos/ventas?q=Usada');
+  await page.locator('a[title^="Corregir venta"]').first().click();
+  await expect(page.locator('body')).toContainText('ya usó el saldo a favor');
+  await expect(page.getByRole('button', { name: 'Anular devolución' })).toHaveCount(0);
+});

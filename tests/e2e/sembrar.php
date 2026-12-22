@@ -24,5 +24,19 @@ App\Support\TiendaActual::como($t->id, function () use ($u, $t) {
         App\Models\SeparadoAbono::create(['separado_id' => $s->id, 'numero' => 'AB-9' . $k, 'caja_id' => $c->id, 'user_id' => $u->id, 'metodo_pago_id' => $ef->id, 'monto' => 50000, 'saldo_despues' => 50000, 'nota' => 'Abono inicial']);
         $c->update(['estado' => 'cerrada', 'cerrada_en' => $f->copy()->setTime(20, 0), 'total_ventas' => 0, 'efectivo_esperado' => $c->efectivoEsperado(), 'efectivo_contado' => 10000, 'diferencia' => 10000 - $c->efectivoEsperado()]);
     }
+    // Venta con devolución registrada por error: saldo a favor (Dev) o dinero en efectivo con la caja ya cerrada (Reem); y una con el saldo ya usado
+    $gorra = ProductoVariante::whereHas('producto', fn ($q) => $q->where('nombre', 'Gorra E2E'))->first();
+    foreach (['Dev Android' => 'cambio', 'Dev Computador' => 'cambio', 'Dev iPhone' => 'cambio', 'Reem Android' => 'reembolso', 'Usada' => 'cambio'] as $n => $tipo) {
+        $f = now()->subDays(20)->setTime(18, 40);
+        $c = Caja::create(['user_id' => $u->id, 'abierta_en' => $f->copy()->setTime(8, 0), 'monto_inicial' => 10000, 'estado' => 'abierta']);
+        $s = PosVenta::create(['numero' => $t->fresh()->siguienteNumeroPos(), 'tipo_doc' => 'tiquete', 'caja_id' => $c->id, 'user_id' => $u->id, 'cliente_nombre' => $n, 'subtotal' => 20000, 'descuento' => 0, 'total' => 20000, 'cambio' => 0, 'estado' => 'pagada']);
+        $it = $s->items()->create(['producto_variante_id' => $gorra->id, 'descripcion' => 'Gorra E2E', 'cantidad' => 1, 'precio' => 20000, 'costo' => 5000, 'subtotal' => 20000]);
+        $gorra->moverStock(-1, 'venta', $s->numero);
+        $s->pagos()->create(['metodo_pago_id' => $ef->id, 'monto' => 20000]);
+        $d = App\Models\Devolucion::create(['codigo' => $t->fresh()->siguienteNumeroNc(), 'pos_venta_id' => $s->id, 'caja_id' => $c->id, 'user_id' => $u->id, 'tipo' => $tipo, 'metodo_pago_id' => $tipo === 'reembolso' ? $ef->id : null, 'total' => 20000, 'saldo_disponible' => $n === 'Usada' ? 5000 : ($tipo === 'cambio' ? 20000 : 0)]);
+        $d->items()->create(['pos_venta_item_id' => $it->id, 'producto_variante_id' => $gorra->id, 'cantidad' => 1, 'precio' => 20000, 'subtotal' => 20000]);
+        $gorra->moverStock(1, 'devolucion', $d->codigo);
+        $c->update(['estado' => 'cerrada', 'cerrada_en' => $f->copy()->setTime(20, 0), 'total_ventas' => 20000, 'efectivo_esperado' => $c->efectivoEsperado(), 'efectivo_contado' => 30000, 'diferencia' => 30000 - $c->efectivoEsperado()]);
+    }
     echo 'Existencia después de sembrar: ' . $v->fresh()->stock . "\n";
 });
