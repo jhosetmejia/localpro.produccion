@@ -6,9 +6,6 @@
         <div style="height:12px;border-radius:99px;background:#e3efe5;overflow:hidden;margin:10px 0"><div style="height:100%;width:{{ min(100, $meta['ventas'] / $meta['meta'] * 100) }}%;background:linear-gradient(90deg,#a6f34a,#16b34a)"></div></div>
         <p class="mb-2">@if ($meta['faltan'])Faltan <b>{{ $meta['faltan'] }}</b> en {{ $meta['dias'] }} días de trabajo: <b>{{ number_format($meta['porDia'], 1, ',', '.') }} por día</b>.@else<b>¡Meta cumplida!</b>@endif</p>
         <small class="text-muted fw-semibold">{{ $meta['registros'] }} registros nuevos desde el 1 de diciembre</small>
-        @foreach ($meta['porOrigen'] as $origen => $n)
-        <div class="d-flex justify-content-between small border-top py-1"><span style="overflow-wrap:anywhere">{{ $origen }}</span><b>{{ $n }}</b></div>
-        @endforeach
     </div>
     <div class="lp-box">
         <h3><span><i class="fa-brands fa-whatsapp me-1"></i> A quién escribirle hoy</span><small class="text-muted">{{ $escribir->count() }}</small></h3>

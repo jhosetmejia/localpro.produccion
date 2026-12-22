@@ -94,7 +94,7 @@ class LpChatVendedora
             }
             $txt = self::ia($hist, $persona);
             if ($txt === null) {
-                $txt = '¡Gracias por escribirnos! 🙌 En un momento alguien del equipo de LocalPro te responde por aquí. Mientras tanto puedes crear tu cuenta gratis (1 mes de prueba): '.route('registro');
+                $txt = '¡Gracias por escribirnos! 🙌 En un momento alguien del equipo de LocalPro te responde por aquí. Mientras tanto puedes crear tu cuenta gratis (1 mes de prueba): '.route('registro', ['desde' => 'lpchat']);
             }
             // [PROSPECTO: ...] -> se guarda y se quita del mensaje.
             if (preg_match('/\[PROSPECTO:([^\]]*)\]/u', $txt, $m)) {
@@ -128,7 +128,7 @@ class LpChatVendedora
             'TU TRABAJO ES TODO EL CICLO DE VENTA, paso a paso y con calidez (no todo de una vez):',
             '1) Entiende qué negocio tiene (o quiere montar), cómo lo maneja hoy y qué le duele (inventario, caja, facturación DIAN, clientes, vender por internet…).',
             '2) Muéstrale lo que LocalPro hace para ESE negocio, con el link exacto, y resuelve sus dudas e inquietudes (precios solo los de los PLANES de arriba).',
-            '3) Llévalo a crear su cuenta gratis (1 mes de prueba): '.route('registro').' y ofrécele que el equipo le ayuda a dejarlo listo.',
+            '3) Llévalo a crear su cuenta gratis (1 mes de prueba): '.route('registro', ['desde' => 'lpchat']).' y ofrécele que el equipo le ayuda a dejarlo listo.',
             '4) Pídele con naturalidad los datos que falten: nombre del negocio, tipo de negocio, ciudad, celular y correo.',
             'Cada vez que la persona te dé datos nuevos de su negocio o de contacto, pon AL FINAL, en una línea aparte, exactamente: [PROSPECTO: negocio | tipo de negocio | ciudad | celular | correo | qué necesita] (deja vacío lo que no sepas). Solo con lo que la persona dijo, nunca inventes.',
             'Si no le interesa, agradécele con amabilidad por apoyar el evento y no insistas. Si es un peleador, modelo o asistente preguntando cosas del evento, dile con amabilidad que eso lo atiende el chat del evento y vuelve a lo tuyo.',
@@ -218,7 +218,7 @@ class LpChatVendedora
         return '¡Hola'.($nom !== '' ? ' '.$nom : '').'! 👋 Somos LocalPro, patrocinadores de '.$ev."\n\n"
             .'Con LocalPro se hizo la plataforma con la que hoy manejamos el evento: inscripciones, entradas con QR y mucho más, sin gastar papel. 🙌'."\n\n"
             .'¿Tienes un negocio o emprendimiento? Tenemos sistemas administrativos para todo tipo de negocio: caja, inventario, facturación electrónica DIAN, tienda en línea y más, desde tu celular. 📲'."\n\n"
-            .'Si necesitas software para tu negocio, escríbenos por aquí: estamos para ayudarte. 💚 Conoce más: '.url('/');
+            .'Si necesitas software para tu negocio, escríbenos por aquí: estamos para ayudarte. 💚 Conoce más: '.url('/?desde=lpchat');
     }
 
     /** Envía la campaña a una tanda. Devuelve [enviados, faltan]. */

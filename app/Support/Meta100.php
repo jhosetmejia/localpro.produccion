@@ -54,8 +54,6 @@ class Meta100
             'meta' => self::META, 'ventas' => $ventas, 'faltan' => $faltan, 'dias' => $dias,
             'porDia' => $dias ? round($faltan / $dias, 1) : $faltan,
             'registros' => Tienda::where('created_at', '>=', $desde)->count(),
-            'porOrigen' => Tienda::where('created_at', '>=', $desde)->whereNotNull('origen')->selectRaw('origen, count(*) n')
-                ->groupBy('origen')->orderByDesc('n')->limit(6)->pluck('n', 'origen')->all(),
         ];
     }
 

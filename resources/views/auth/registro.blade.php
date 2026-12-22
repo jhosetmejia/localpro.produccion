@@ -112,6 +112,18 @@
                         <input id="codigo_asesor" name="codigo_asesor" type="text" maxlength="20" placeholder="Código de su asesor (LCP-00012) o del negocio que lo invitó (LCT-00012)" value="{{ old('codigo_asesor', $codigoAsesor ?? '') }}" style="text-transform:uppercase" autocomplete="off" />
                     </div>
                 </div>
+                <div class="field">
+                    <label for="conocio">¿Cómo nos conoció? <span style="font-weight:500;opacity:.7">(opcional)</span></label>
+                    <div class="input">
+                        <i class="fa-solid fa-bullhorn"></i>
+                        <select id="conocio" name="conocio" style="width:100%;padding:.95rem 1rem .95rem 2.8rem;border-radius:16px;border:2px solid var(--line);background:#fafdfb;font:inherit;font-weight:600;color:var(--ink);appearance:auto">
+                            <option value="">Elija una opción</option>
+                            @foreach (\App\Support\Canales::PREGUNTA as $k => $v)
+                            <option value="{{ $k }}" @selected(old('conocio') === $k)>{{ $v }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
                 {{-- Sección para contadores: crean su cuenta como contador (herramienta de Contabilidad) --}}
                 <div id="caja-contador" @if ($esCreador) hidden @endif style="border:2px solid {{ $comoContador ? '#16b34a' : 'var(--line)' }};background:{{ $comoContador ? '#f2fbf4' : '#fafdfb' }};border-radius:16px;padding:14px 16px;margin:.4rem 0 .9rem">
                     <div style="font-weight:800;margin-bottom:4px"><i class="fa-solid fa-calculator" style="color:#16b34a"></i> ¿Eres contador o analista contable?</div>

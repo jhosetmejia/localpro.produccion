@@ -54,6 +54,7 @@ class adminInicioController extends Controller
             ],
             'meses' => $meses,
             'meta' => \App\Support\Meta100::vigente() ? \App\Support\Meta100::resumen() : null,
+            'canales' => \App\Support\Meta100::vigente() ? \App\Support\Canales::tabla(\App\Support\Meta100::DESDE, \App\Support\Meta100::HASTA) : [],
             'escribir' => \App\Support\Meta100::vigente() ? \App\Support\Meta100::porEscribir() : collect(),
             // Por cobrar: vencidas o que vencen en los próximos 10 días
             'porCobrar' => Tienda::with(['plan:id,nombre,precio', 'asesor.user:id,name'])->whereNotNull('plan_vence')
