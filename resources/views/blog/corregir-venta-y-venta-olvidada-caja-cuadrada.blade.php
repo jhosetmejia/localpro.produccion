@@ -31,6 +31,17 @@
 </ol>
 <p>La venta queda con la fecha de ese día, a nombre del vendedor de esa caja, descuenta el inventario y sale en los reportes del día correcto. Si esa plata quedó como sobrante en el cierre, la caja queda cuadrada.</p>
 
+<h2>3. Se registró como venta y era un separado: Fue un separado</h2>
+<ol>
+    <li>En <b>Ventas</b> toque el lápiz de <b>Corregir venta</b>.</li>
+    <li>Arriba elija <b>Fue un separado</b>.</li>
+    <li>Escriba cuánto abonó el cliente ese día, sus datos y el plazo, y toque <b>Pasar a separado</b>.</li>
+</ol>
+<p>La venta se anula y queda el separado con la misma fecha y el mismo vendedor. Lo que pagó entra como abono en la caja de ese día.</p>
+
+<h2>4. Un abono quedó mal o repetido: Anular abono</h2>
+<p>Abra el separado, aunque esté cancelado, y en <b>Abonos</b> toque el botón rojo <b>Anular abono</b>. Deja de contar en la caja y el cierre se vuelve a cuadrar. Úselo solo si esa plata nunca entró.</p>
+
 <div class="box">
     <b>Nada de esto mueve la plata de la caja de hoy.</b> Cada arreglo se aplica a la caja del día en que pasó. Lo que se contó al cerrar no cambia: lo que cambia es lo que debía haber.
 </div>

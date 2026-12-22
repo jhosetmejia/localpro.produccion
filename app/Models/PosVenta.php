@@ -36,6 +36,12 @@ class PosVenta extends Model
         return $this->hasMany(PosVentaCorreccion::class);
     }
 
+    // Si la venta en realidad era un separado y se pasó a separado: ['separado_id' => .., 'separado_numero' => ..]
+    public function getPasoASeparadoAttribute(): ?array
+    {
+        return $this->correcciones->map(fn ($c) => $c->detalle)->first(fn ($d) => ($d['tipo'] ?? '') === 'separado');
+    }
+
     public function items()
     {
         return $this->hasMany(PosVentaItem::class);

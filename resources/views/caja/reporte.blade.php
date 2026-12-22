@@ -21,9 +21,12 @@
         <tr><td>Cierre</td><td class="r">{{ $caja->cerrada_en?->format('d/m/Y h:i a') ?? 'ABIERTA' }}</td></tr>
         <tr><td>Ventas</td><td class="r">{{ $numVentas }} @if($anuladas)({{ $anuladas }} anuladas)@endif</td></tr>
         @php $correcciones = \App\Models\PosVentaCorreccion::with('venta:id,numero')->where('caja_id', $caja->id)->get(); @endphp
-        @php $olvidadas = $correcciones->filter(fn ($c) => ($c->detalle['tipo'] ?? '') === 'olvidada'); $corregidas = $correcciones->reject(fn ($c) => ($c->detalle['tipo'] ?? '') === 'olvidada'); @endphp
+        @php $olvidadas = $correcciones->filter(fn ($c) => ($c->detalle['tipo'] ?? '') === 'olvidada'); $aSeparado = $correcciones->filter(fn ($c) => ($c->detalle['tipo'] ?? '') === 'separado'); $corregidas = $correcciones->reject(fn ($c) => in_array($c->detalle['tipo'] ?? '', ['olvidada', 'separado'], true)); @endphp
         @if ($corregidas->isNotEmpty())
         <tr><td>Ventas corregidas</td><td class="r">{{ $corregidas->count() }} (−{{ dinero($corregidas->sum(fn ($c) => $c->total_antes - $c->total_despues), false) }})</td></tr>
+        @endif
+        @if ($aSeparado->isNotEmpty())
+        <tr><td>Pasadas a separado</td><td class="r">{{ $aSeparado->count() }} (−{{ dinero($aSeparado->sum('total_antes'), false) }})</td></tr>
         @endif
         @if ($olvidadas->isNotEmpty())
         <tr><td>Registradas después</td><td class="r">{{ $olvidadas->count() }} (+{{ dinero($olvidadas->sum('total_despues'), false) }})</td></tr>

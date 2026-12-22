@@ -4,11 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Alquiler;
 use App\Models\Caja;
+use App\Models\Cliente;
 use App\Models\Devolucion;
 use App\Models\MetodoPago;
+use App\Models\Pedido;
 use App\Models\PosVenta;
 use App\Models\PosVentaCorreccion;
 use App\Models\Separado;
+use App\Models\Tienda;
+use App\Models\Tiquetera;
 use App\Support\Dian\Impuestos;
 use App\Support\TiendaActual;
 use Illuminate\Http\Request;
@@ -53,12 +57,25 @@ class correccionVentaController extends Controller
     // Por qué no se puede corregir esta venta (null = sí se puede)
     public static function bloqueo(PosVenta $venta): ?string
     {
-        if ($venta->estado !== 'pagada') return 'Esta venta está anulada.';
+        if ($venta->estado !== 'pagada') return ($sep = $venta->paso_a_separado) ? 'Esta venta ya se pasó al separado ' . $sep['separado_numero'] . '.' : 'Esta venta está anulada.';
         $doc = $venta->documento;
         if ($doc && $doc->estado !== 'rechazado') return 'Esta venta salió como documento electrónico ante la DIAN: corríjala con una devolución (genera la nota crédito).';
         if (Devolucion::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta ya tiene devoluciones: no se puede corregir.';
         if (Separado::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta viene de un separado: no se puede corregir aquí.';
         if (class_exists(Alquiler::class) && Alquiler::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta viene de un alquiler: no se puede corregir aquí.';
+        return null;
+    }
+
+    // Por qué no se puede pasar esta venta a separado (null = sí se puede)
+    public static function bloqueoSeparado(PosVenta $venta): ?string
+    {
+        if ($b = self::bloqueo($venta)) return $b;
+        if (Pedido::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta viene de un pedido: no se puede pasar a separado.';
+        if (Tiquetera::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta es de una tiquetera: no se puede pasar a separado.';
+        foreach ($venta->pagos as $p) {
+            if (($p->moneda ?? null) === 'VES') return 'Esta venta se pagó en bolívares: no se puede pasar a separado.';
+            if ($p->metodo && ($p->metodo->es_credito || $p->metodo->interno)) return 'Esta venta se pagó con "' . $p->metodo->nombre . '": no se puede pasar a separado.';
+        }
         return null;
     }
 
@@ -74,7 +91,149 @@ class correccionVentaController extends Controller
     {
         $soloPago = !$this->permiso($venta);
         $venta->load(['items', 'pagos.metodo', 'caja.user:id,name', 'user:id,name', 'correcciones.user:id,name']);
-        return view('pos.corregir', ['venta' => $venta, 'bloqueo' => self::bloqueo($venta), 'metodos' => self::metodosCambio(), 'soloPago' => $soloPago]);
+        return view('pos.corregir', ['venta' => $venta, 'bloqueo' => self::bloqueo($venta), 'metodos' => self::metodosCambio(), 'soloPago' => $soloPago,
+            // La opción "Fue un separado" sale si el negocio maneja separados (solo dueño o administrador)
+            'verSeparado' => !$soloPago && (TiendaActual::tienda()?->enMenu('separados') ?? true),
+            'bloqueoSeparado' => $soloPago ? null : self::bloqueoSeparado($venta)]);
+    }
+
+    /**
+     * La venta en realidad fue un separado: se anula la venta y se crea el separado con la MISMA fecha, vendedor y caja.
+     * - Los productos siguen por fuera del inventario disponible (guardados para el cliente).
+     * - Lo que pagó queda como abono en la caja de ese día; si ya está cerrada, se recalcula el cierre.
+     */
+    public function pasarASeparado(Request $request, PosVenta $venta)
+    {
+        abort_unless(self::esAdmin(), 403, 'Solo el dueño o el administrador puede pasar una venta a separado.');
+        $d = $request->validate([
+            'cantidades' => 'required|array',
+            'cantidades.*' => 'nullable|numeric|min:0',
+            'precios' => 'required|array',
+            'precios.*' => 'nullable|numeric|min:0|max:999999999',
+            'descuento' => 'nullable|numeric|min:0|max:999999999',
+            'cliente_id' => 'nullable|integer',
+            'cliente_nombre' => 'required|string|min:2|max:80',
+            'cliente_telefono' => 'nullable|string|max:20',
+            'cliente_correo' => 'nullable|email|max:120',
+            'abonos' => 'nullable|array',
+            'abonos.*' => 'required|numeric|min:0|max:999999999',
+            'metodos' => 'nullable|array',
+            'metodos.*' => 'nullable|integer',
+            'vence_en' => 'nullable|date|after_or_equal:' . $venta->created_at->toDateString(),
+            'motivo' => 'nullable|string|max:255',
+        ], [
+            'cliente_nombre.required' => 'Escriba el nombre del cliente que separó.',
+            'abonos.*.required' => 'Escriba cuánto abonó el cliente ese día (0 si no abonó).',
+            'vence_en.after_or_equal' => 'El plazo no puede ser antes del día en que se hizo el separado.',
+        ]);
+
+        $res = DB::transaction(function () use ($venta, $d) {
+            Tienda::whereKey(TiendaActual::id())->lockForUpdate()->first(); // numeración de separados y abonos
+            $venta = PosVenta::with(['items.variante.producto', 'pagos.metodo', 'documento'])->whereKey($venta->id)->lockForUpdate()->first();
+            if ($b = self::bloqueoSeparado($venta)) throw ValidationException::withMessages(['cantidades' => $b]);
+
+            $caja = $venta->caja_id ? Caja::whereKey($venta->caja_id)->lockForUpdate()->first() : null;
+            $esperadoAntes = $caja ? $caja->efectivoEsperado() : null;
+            $fecha = $venta->created_at->copy();
+
+            // 1) Qué se separó y en cuánto
+            $lineas = [];
+            foreach ($venta->items as $item) {
+                $cant = round((float) ($d['cantidades'][$item->id] ?? $item->cantidad), 3);
+                if ($cant > (float) $item->cantidad + 0.0001) throw ValidationException::withMessages(['cantidades' => 'Solo se puede bajar la cantidad. Para separar más, haga otro separado.']);
+                if ($cant <= 0) continue;
+                $precio = round((float) ($d['precios'][$item->id] ?? $item->precio), 2);
+                if ($precio <= 0) throw ValidationException::withMessages(['cantidades' => 'El precio de "' . $item->descripcion . '" debe ser mayor a $0.']);
+                $lineas[] = ['item' => $item, 'cantidad' => $cant, 'precio' => $precio, 'subtotal' => round($cant * $precio, 2)];
+            }
+            if (!$lineas) throw ValidationException::withMessages(['cantidades' => 'Deje al menos un producto en el separado.']);
+            $subtotal = round(array_sum(array_column($lineas, 'subtotal')), 2);
+            $total = round($subtotal - min((float) ($d['descuento'] ?? 0), $subtotal), 2);
+
+            // 2) Lo que de verdad abonó con cada pago
+            $validos = self::metodosCambio()->keyBy('id');
+            $abonos = [];
+            foreach ($venta->pagos as $p) {
+                $monto = round((float) ($d['abonos'][$p->id] ?? 0), 2);
+                if ($monto <= 0) continue;
+                $m = (int) ($d['metodos'][$p->id] ?? 0) ?: (int) $p->metodo_pago_id;
+                if ($m !== (int) $p->metodo_pago_id && !$validos->has($m)) throw ValidationException::withMessages(['abonos' => 'Ese método de pago no está disponible.']);
+                $abonos[] = ['monto' => $monto, 'metodo' => $m];
+            }
+            $abonado = round(array_sum(array_column($abonos, 'monto')), 2);
+            if ($abonado > $total + 0.004) throw ValidationException::withMessages(['abonos' => 'El abono no puede ser mayor que el total del separado (' . dinero($total) . ').']);
+
+            // 3) El separado, con la fecha y el vendedor de la venta
+            $tel = preg_replace('/\D/', '', (string) ($d['cliente_telefono'] ?? ''));
+            $sep = Separado::create([
+                'numero' => 'SEP-' . str_pad((string) (Separado::count() + 1), 6, '0', STR_PAD_LEFT),
+                'cliente_id' => Cliente::whereKey($d['cliente_id'] ?? 0)->value('id'),
+                'cliente_nombre' => trim($d['cliente_nombre']),
+                'cliente_telefono' => $tel ?: null,
+                'cliente_correo' => trim((string) ($d['cliente_correo'] ?? '')) ?: null,
+                'user_id' => $venta->user_id,
+                'total' => $total, 'abonado' => 0, 'estado' => 'activo',
+                'vence_en' => $d['vence_en'] ?? null,
+                'nota' => 'Se había registrado como la venta ' . $venta->numero,
+            ]);
+            foreach ($lineas as $l) {
+                $sep->items()->create([
+                    'producto_variante_id' => $l['item']->producto_variante_id, 'descripcion' => mb_substr($l['item']->descripcion, 0, 120),
+                    'talla' => $l['item']->talla, 'color' => $l['item']->color,
+                    'cantidad' => $l['cantidad'], 'precio' => $l['precio'], 'subtotal' => $l['subtotal'],
+                ]);
+            }
+
+            // 4) Inventario: vuelve lo vendido y sale lo separado (queda el rastro de los dos movimientos)
+            foreach ($venta->items as $item) {
+                if ($item->variante && $item->variante->controla) $item->variante->moverStock((float) $item->cantidad, 'correccion', $venta->numero, 'La venta era un separado: pasó a ' . $sep->numero);
+            }
+            foreach ($lineas as $l) {
+                $v = $l['item']->variante;
+                if ($v && $v->controla) $v->moverStock(-$l['cantidad'], 'separado', $sep->numero, 'Viene de la venta ' . $venta->numero);
+            }
+
+            // 5) La venta deja de contar y los abonos entran a la caja de ese día
+            $venta->update(['estado' => 'anulada', 'anulada_en' => now(), 'anulada_por' => Auth::id(), 'corregida_en' => now()]);
+            $ultimo = null;
+            foreach ($abonos as $a) {
+                $ultimo = separadoController::registrarAbono($sep, $a['monto'], $a['metodo'], $caja?->id, 'Abono inicial');
+                $ultimo->forceFill(['user_id' => $venta->user_id, 'created_at' => $fecha, 'updated_at' => $fecha])->save();
+            }
+            $sep->forceFill(['created_at' => $fecha, 'updated_at' => $fecha])->save();
+
+            // 6) Si la caja de ese día ya está cerrada, se recalcula el cierre (lo contado no cambia)
+            $esperadoDespues = null;
+            if ($caja) {
+                $caja->refresh();
+                $esperadoDespues = $caja->efectivoEsperado();
+                if ($caja->estado === 'cerrada') {
+                    $caja->update([
+                        'total_ventas' => (float) $caja->ventas()->where('estado', 'pagada')->sum('total'),
+                        'efectivo_esperado' => $esperadoDespues,
+                        'diferencia' => $caja->diferencia !== null ? round((float) $caja->diferencia + ((float) $esperadoAntes - $esperadoDespues), 2) : null,
+                    ]);
+                }
+            }
+
+            PosVentaCorreccion::create([
+                'tienda_id' => TiendaActual::id(), 'pos_venta_id' => $venta->id, 'caja_id' => $caja?->id, 'user_id' => Auth::id(),
+                'total_antes' => (float) $venta->total, 'total_despues' => 0,
+                'esperado_antes' => $esperadoAntes, 'esperado_despues' => $esperadoDespues,
+                'detalle' => ['tipo' => 'separado', 'separado_id' => $sep->id, 'separado_numero' => $sep->numero, 'total' => $total, 'abonado' => $abonado],
+                'motivo' => trim((string) ($d['motivo'] ?? '')) ?: 'Era un separado, no una venta',
+            ]);
+
+            return ['sep' => $sep, 'abono' => $ultimo?->id, 'caja' => $caja?->fresh()];
+        });
+
+        $s = $res['sep'];
+        $msg = '✅ La venta ' . $venta->numero . ' ahora es el separado ' . $s->numero . ' con fecha ' . $s->created_at->format('d/m/Y') . '. Abonó ' . dinero($s->abonado) . ' y le falta ' . dinero($s->saldo) . '.';
+        if ($res['caja'] && $res['caja']->estado === 'cerrada' && $res['caja']->diferencia !== null) {
+            $dif = (float) $res['caja']->diferencia;
+            $msg .= ' La caja de ese día ' . (abs($dif) < 0.01 ? 'quedó cuadrada.' : ($dif < 0 ? 'quedó con faltante de ' . dinero(abs($dif)) . '.' : 'quedó con sobrante de ' . dinero($dif) . '.'));
+        }
+        return redirect()->route('separados.show', $s)->with('success', $msg)->with('abono_nuevo', $res['abono']);
     }
 
     public function store(Request $request, PosVenta $venta)
