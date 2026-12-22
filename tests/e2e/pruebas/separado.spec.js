@@ -1,0 +1,45 @@
+const path = require('path');
+const { test, expect } = require('../ayuda');
+test.use({ storageState: path.join(__dirname, '..', '.sesion-dueno.json') });
+const vista = (page, sel) => page.locator(`${sel} + [data-dinero-vista]`).first();
+const foto = (page, info, n) => page.screenshot({ path: `informe-fotos/${info.project.name}-${n}.png`, fullPage: true });
+
+test('venta que era un separado', async ({ page }, info) => {
+  const n = info.project.name;
+  await page.goto('/pos/ventas?q=' + encodeURIComponent('Cliente ' + n));
+  await page.locator('a[title^="Corregir venta"]').first().click();
+  await expect(page.locator('#modoVenta')).toBeVisible();
+  await expect(page.locator('#modoSeparado')).toBeHidden();
+  await page.getByRole('button', { name: 'Fue un separado' }).click();
+  await expect(page.locator('#modoVenta')).toBeHidden();
+  await expect(page.locator('#asTotal')).toHaveText(/100\.000/);
+  await vista(page, '.as-ab').fill('150000');
+  await expect(page.locator('#asMal')).toBeVisible();
+  await expect(page.locator('#asBtn')).toBeDisabled();
+  await vista(page, '.as-ab').fill('20000');
+  await expect(page.locator('#asFalta')).toHaveText(/80\.000/);
+  await page.fill('#asTel', '300 123 4567');
+  const ancho = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(ancho).toBeLessThanOrEqual(1);
+  await foto(page, info, '1-formulario');
+  await page.locator('#asBtn').click();
+  await page.locator('.lpx-ov.on .lpx-si').click();
+  await page.waitForURL(/\/separados\/\d+/);
+  await expect(page.locator('body')).toContainText('quedó cuadrada');
+  await foto(page, info, '2-separado');
+  await page.goto('/pos/ventas?q=' + encodeURIComponent('Cliente ' + n));
+  await expect(page.locator('body')).toContainText('Pasó a separado SEP-');
+  await foto(page, info, '3-ventas');
+});
+
+test('corregir precio sigue funcionando', async ({ page }, info) => {
+  test.skip(info.project.name !== 'Android');
+  await page.goto('/pos/ventas?q=' + encodeURIComponent('Cliente Precio'));
+  await page.locator('a[title^="Corregir venta"]').first().click();
+  await page.locator('.cp').first().fill('130000');
+  await page.locator('#modoVenta input[name=motivo]').fill('precio mal digitado');
+  await page.locator('#modoVenta button.btn-primary').click();
+  await page.locator('.lpx-ov.on .lpx-si').click();
+  await page.waitForURL(/\/pos\/ventas/);
+  await expect(page.locator('body')).toContainText('110.000');
+});
