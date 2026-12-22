@@ -24,7 +24,7 @@
             <h2 class="serif">Gana con LocalPro <em>desde tu celular</em>.</h2>
             <p>{{ $invita->id ? $invita->nombre . ' te invita a su equipo de asesores.' : 'LocalPro te invita a su equipo de asesores.' }} Inscribe negocios, gana comisión por cada uno y cada año cuando renuevan.</p>
             <ul class="auth-list">
-                <li><span><i class="fa-solid fa-check"></i></span> Sin inversión</li>
+                <li><span><i class="fa-solid fa-check"></i></span> Sin inversión: trabajo independiente por comisión, sin sueldo fijo</li>
                 <li><span><i class="fa-solid fa-check"></i></span> Tu propio panel, enlace y comisiones</li>
                 <li><span><i class="fa-solid fa-check"></i></span> Prueba básica corta, gratis y en línea</li>
                 <li><span><i class="fa-solid fa-check"></i></span> Puedes crecer a líder</li>
