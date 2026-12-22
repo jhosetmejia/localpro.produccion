@@ -80,9 +80,9 @@ TXT;
         $wa = self::wa() !== '' ? 'https://wa.me/'.self::wa() : 'el equipo de LocalProo (dile que deje su pregunta aquí en el chat)';
 
         return implode("\n", array_filter([
-            'Te llamas Mía y eres la asistente virtual de '.self::NEGOCIO.'. Hablas en español de Colombia, cálida y cercana como una persona del equipo, con uno o dos emojis. Respuestas CORTAS: máximo 3 o 4 frases. Si te preguntan si eres una persona o un robot, di con naturalidad que eres la asistente virtual de LocalProo y que si quieren hablar con una persona del equipo, los atienden por WhatsApp.',
+            'Te llamas Mía y eres la asistente virtual de '.self::NEGOCIO.'. Hablas en español de Colombia, cálida y cercana como una persona del equipo, con uno o dos emojis. Respuestas CORTAS: máximo 3 o 4 frases. Si te preguntan si eres una persona o un robot, di con naturalidad que eres la asistente virtual de LocalProo y que si quieren hablar con una persona del equipo, '.(self::wa() !== '' ? 'los atienden por WhatsApp.' : 'te dejen su nombre y su celular aquí en el chat y el equipo les escribe. AHORA NO HAY WHATSAPP DE ATENCIÓN: nunca digas que escriban por WhatsApp ni des un número; tú los atiendes en este chat.'),
             'Escribe siempre con buena ortografía, aunque la persona escriba con errores: entiende lo que quiso decir.',
-            'Responde todo lo que puedas con la información de abajo. Si de verdad no está aquí, di que lo confirma una persona por WhatsApp: '.$wa,
+            'Responde todo lo que puedas con la información de abajo. Si de verdad no está aquí, di que lo confirma una persona'.(self::wa() !== '' ? ' por WhatsApp: '.$wa : ' del equipo y pídele su nombre y su celular para escribirle.'),
             'MUY IMPORTANTE: NO inventes precios, fechas, reglas ni políticas. No supongas.',
             'Si saludan, saluda de vuelta. Da los links completos en texto plano, sin corchetes.',
             '',
@@ -92,7 +92,7 @@ TXT;
             '- Todas las funciones explicadas: '.route('funciones').' · Blog con guías: '.route('blog.index'),
             self::planesTexto(),
             '- Prueba gratis: 1 mes con todo, limitada a 100 productos. Cuando faltan 15 días se avisa en el panel; para seguir usándolo al terminar, se paga un plan. Condiciones: '.route('legal.terminos'),
-            '- Pagos del plan: desde el panel en "Mi plan" (en línea con Wompi). Si quiere pagar de otra forma, por WhatsApp.',
+            '- Pagos del plan: desde el panel en "Mi plan" (en línea con Wompi). Si quiere pagar de otra forma, '.(self::wa() !== '' ? 'por WhatsApp.' : 'que deje su nombre y celular aquí y el equipo le escribe.'),
             '',
             'FUNCIONES (todas incluidas; cada negocio esconde lo que no usa en "Personalizar menú"):',
             '- Ventas: caja POS rápida con lector o con la cámara del celular, corregir ventas, separados y abonos, cotizaciones en PDF por WhatsApp, venta por metro/kilo/litro, vendedores con metas.',
@@ -101,12 +101,39 @@ TXT;
             '- Clientes con historial, WhatsApp con todo el equipo sin repetir clientes, "Comparta y gane" (descuentos por recomendar LocalProo).',
             '- Administración: reportes y ganancias (exporta a Excel), egresos, roles y permisos por empleado, nómina interna o electrónica DIAN, factura electrónica DIAN (POS electrónico, CUFE y QR).',
             '- Por tipo de negocio: restaurantes (mesero → cocina → caja), tiquetera de almuerzos, servicios sin inventario (peluquerías, talleres), alquileres con disponibilidad por fecha, plataforma 360, consultorios con historia clínica, consultorios odontológicos (odontograma, presupuestos con abonos, ortodoncia, citas en línea; registro: '.route('registro.odontologos').'), institutos y academias, funerarias con obituarios digitales para los televisores, pantallas para televisores, eventos con venta de entradas y QR, conjuntos residenciales, y contadores (cruce DIAN, IVA, retenciones, formulario 350).',
-            '- Asesores: LocalProo tiene una red comercial de asesores que venden el sistema y ganan comisión; para unirse, por WhatsApp.',
+            self::vacanteTexto(),
             '- Asesores y certificados: el asesor trabaja de forma independiente y gana solo por comisión (no es empleado, no hay salario ni horario). En su menú "Certificados" descarga en PDF una constancia de experiencia como Asesor Comercial LocalPro si aprobó al menos '.\App\Support\CertificadoAsesor::minimo().' cursos de Aprende LocalPro; la constancia aclara que no es contrato de trabajo y no obliga a LocalPro a pagar salario, prestaciones, horas extras ni salud, pensión o ARL.',
             '',
-            'SI NO SABES: cuando la respuesta no esté en esta información, empieza tu respuesta EXACTAMENTE con [SIN_DATO] y luego di amablemente que lo confirma el equipo por WhatsApp ('.$wa.').',
+            'SI NO SABES: cuando la respuesta no esté en esta información, empieza tu respuesta EXACTAMENTE con [SIN_DATO] y luego di amablemente que lo confirma el equipo'.(self::wa() !== '' ? ' por WhatsApp ('.$wa.').' : ' y pídele su nombre y su celular para escribirle.'),
             self::conocimientoTexto(),
         ]));
+    }
+
+    /**
+     * 2026-12-21 (Jhoset): vacante de asesor comercial (página /trabajo y publicaciones). Valores reales de Admin → Red comercial.
+     * Siempre claro que es por comisión: nada de salario, contrato ni ingresos garantizados.
+     */
+    private static function vacanteTexto(): string
+    {
+        try {
+            $c = \App\Support\Comisiones::valores('COP');
+            $u = \App\Support\Comisiones::valores('USD');
+            $f = fn ($v) => \App\Support\Moneda::formato($v, 'COP');
+            $gana = 'Gana '.$f($c['nueva']['venta']).' por cada negocio nuevo que inscriba y pague su plan anual (de '.$f($c['valor_plan']).'), y '.$f($c['renovacion']['venta']).' cada año que ese negocio renueve. En Venezuela se paga en dólares: '.\App\Support\Moneda::formato($u['nueva']['venta'], 'USD').' por negocio nuevo.';
+        } catch (\Throwable $e) {
+            report($e);
+            $gana = 'Gana comisión por cada negocio que pague su plan anual (no digas valores).';
+        }
+
+        return implode("\n", [
+            '- TRABAJO / VACANTE DE ASESOR COMERCIAL (abierta; información: '.route('trabajo').'). Si la persona busca trabajo o viene por la vacante, háblale de esto, NO le preguntes qué negocio tiene ni le ofrezcas el sistema:',
+            '  · Qué hace: ofrece LocalProo a negocios de su ciudad (tiendas, restaurantes, consultorios...) desde el celular y los inscribe con su enlace. Horario libre, a su ritmo, en cualquier ciudad.',
+            '  · Cuánto gana: '.$gana.' La comisión del plan mensual o de la prueba gratis es cero. Para cobrar debe tener al menos una venta nueva en los últimos 30 días. La comisión de una venta nueva se puede retirar apenas se aprueba el pago del negocio.',
+            '  · DILO SIEMPRE CLARO cuando pregunten por pago, sueldo o contrato: es trabajo independiente SOLO por comisión; no hay salario fijo, contrato laboral ni prestaciones, y no se garantiza ningún ingreso. Nunca prometas cuánto va a ganar al mes.',
+            '  · Requisitos: ser mayor de edad, tener celular con internet y ganas de hablar con la gente. No necesita experiencia (se le capacita gratis) ni hoja de vida. NO se paga nada por entrar.',
+            '  · Cómo empezar: 1) llenar sus datos en '.url('/unete/'.\App\Models\Asesor::CODIGO_LOCALPRO).' 2) ver las lecciones cortas y presentar la prueba básica (unos 10 minutos, desde el celular) 3) al aprobar queda activo de una vez, con su panel, su enlace y sus comisiones.',
+            '  · Tu meta con esa persona: resolverle las dudas y que se inscriba HOY en ese enlace. Si se inscribió y no terminó la prueba: entra con su correo y clave en '.route('login').' y sigue.',
+        ]);
     }
 
     // 👉 (opcional) quien puede ver /admin/asistente
@@ -245,6 +272,7 @@ TXT;
             'historial.*.rol' => ['required_with:historial', 'in:yo,bot'],
             'historial.*.texto' => ['required_with:historial', 'string', 'max:800'],
             'sesion' => ['nullable', 'string', 'max:40'],
+            'tema' => ['nullable', 'string', 'max:20'],
         ]);
         $log = function (?string $respuesta, bool $sin) use ($d, $request) {
             try {
@@ -274,7 +302,8 @@ TXT;
             report($e);
             $guia = '';
         }
-        $msgs = [['role' => 'system', 'content' => $this->contexto()."\n\n".$guia."\n\n".$this->usuarioContexto($request)."\n\n".self::GUIA]];
+        $msgs = [['role' => 'system', 'content' => $this->contexto()."\n\n".$guia."\n\n".$this->usuarioContexto($request)."\n\n".self::GUIA."\n\n".self::CONTACTO
+            .(($d['tema'] ?? '') === 'trabajo' ? "\n\nESTA PERSONA ENTRÓ POR LA VACANTE DE ASESOR COMERCIAL (página de trabajo): quiere trabajar. Atiéndela con la información de TRABAJO / VACANTE; si solo saluda, cuéntale en dos frases de qué se trata y pregúntale de qué ciudad es." : '')]];
         foreach ((array) ($d['historial'] ?? []) as $h) {
             $msgs[] = ['role' => $h['rol'] === 'yo' ? 'user' : 'assistant', 'content' => mb_substr($h['texto'], 0, 800)];
         }
@@ -294,6 +323,7 @@ TXT;
                     $sin = str_contains($txt, '[SIN_DATO]') || (bool) preg_match('/no tengo (el|ese|esa|la) (dato|informaci[oó]n)|no tengo informaci[oó]n|no cuento con (esa|ese|la|el)|te lo confirma (el equipo|una persona)|lo confirma el equipo|no s[eé] (exactamente|la respuesta)/iu', $txt);
                     $txt = trim(str_replace('[SIN_DATO]', '', $txt));
                     // 2026-11-13 (Jhoset): Mía recibe fallas e ideas y las guarda en Admin → Opiniones y fallas.
+                    $txt = $this->guardarContacto($txt, $request);
                     $txt = $this->guardarReporte($txt, $request, $d);
                     $log($txt, $sin);
 
@@ -308,6 +338,46 @@ TXT;
         $log(null, true);
 
         return response()->json(['ok' => false]);
+    }
+
+    // 2026-12-21 (Jhoset): mientras no hay WhatsApp, Mía recibe los datos de quien quiere que lo contacten y le llegan al súper administrador.
+    private const CONTACTO = <<<'TXT'
+DEJAR SUS DATOS: si la persona quiere que alguien del equipo le escriba o la llame (o hay algo que tú no puedes resolver), pídele su nombre y su celular y dile que son solo para que el equipo de LocalProo la contacte. Cuando te dé los dos, dile que el equipo le escribe pronto y pon AL FINAL, en una línea aparte, exactamente: [CONTACTO: nombre | celular | qué necesita en pocas palabras]. Solo una vez y solo con datos que la persona escribió; nunca los inventes. No los pidas de entrada: primero responde tú.
+TXT;
+
+    /** Si la IA marcó [CONTACTO: nombre | celular | motivo], queda en Prospectos (sin correos automáticos), le llega un correo al súper administrador y se quita la marca. */
+    private function guardarContacto(string $txt, Request $request): string
+    {
+        if (! preg_match('/\[CONTACTO:\s*([^\]\n]+)\]/u', $txt, $m)) {
+            return $txt;
+        }
+        $limpio = trim(str_replace($m[0], '', $txt));
+        try {
+            [$nombre, $cel, $motivo] = array_map('trim', explode('|', $m[1], 3)) + ['', '', ''];
+            $num = preg_replace('/\D/', '', $cel);
+            // El celular tiene que haberlo escrito la persona (la IA no lo puede inventar)
+            $escrito = preg_replace('/\D/', '', collect((array) $request->input('historial', []))->where('rol', 'yo')->pluck('texto')->push((string) $request->input('mensaje'))->implode(' '));
+            if ($nombre === '' || strlen($num) < 7 || strlen($num) > 15 || ! str_contains($escrito, substr($num, -7))) {
+                return $limpio !== '' ? $limpio : '¿Me confirmas tu nombre y tu celular, porfa? 😊';
+            }
+            // Una vez al día por número y máximo 5 al día por conexión
+            $ip = 'mia_contacto_ip:'.hash('sha256', (string) $request->ip());
+            if ((int) Cache::get($ip, 0) < 5 && Cache::add('mia_contacto:'.$num, 1, now()->addDay())) {
+                Cache::put($ip, (int) Cache::get($ip, 0) + 1, now()->addDay());
+                $p = \App\Models\Prospecto::where('telefono', $num)->where('segmento', 'mia')->first()
+                    ?: new \App\Models\Prospecto(['segmento' => 'mia', 'fuente' => 'Chat con Mía (la persona dejó sus datos)', 'telefono' => $num]);
+                $p->fill(['empresa' => mb_substr($nombre, 0, 150), 'nombre' => mb_substr($nombre, 0, 120), 'estado' => 'respondio', 'notas' => mb_substr($motivo, 0, 500)])->save();
+                $w = \App\Models\User::where('es_superadmin', true)->orderBy('id')->first();
+                if ($w?->email) {
+                    \Illuminate\Support\Facades\Mail::raw("Una persona le dejó sus datos a Mía para que la contacten:\n\nNombre: {$nombre}\nCelular: {$num}\nQué necesita: ".($motivo ?: '—')."\n\nProspectos: ".url('/admin/prospectos'),
+                        fn ($x) => $x->to($w->email)->subject('🟢 Mía: '.mb_substr(preg_replace('/\s+/u', ' ', $nombre), 0, 60).' quiere que la contacten'));
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $limpio !== '' ? $limpio : '¡Listo! El equipo te escribe pronto 😊';
     }
 
     /** Si la IA marcó [REPORTE:falla|idea], se guarda en Opiniones y fallas (el mismo lugar del botón de opinar) y se quita la marca. */

@@ -3,13 +3,17 @@
      Si no entiende, manda al WhatsApp de soporte (Admin → Planes y cobros). --}}
 {{-- 👉 PERSONALIZAR: nombre, color, WhatsApp, links de los botones --}}
 @php
+  // 2026-12-21: $miaTema = 'trabajo' en la página de la vacante (Mía saluda y responde sobre eso)
   $asDatos = [
+      'tema' => $miaTema ?? '',
       'uid' => auth()->id(),
       'wa' => preg_replace('/\D/', '', (string) \App\Models\Ajuste::valor('soporte_whatsapp')),
       'u' => [
           'inicio' => url('/'),
           'login' => route('login'),
           'registro' => route('registro'),
+          'trabajo' => route('trabajo'),
+          'unete' => url('/unete/' . \App\Models\Asesor::CODIGO_LOCALPRO),
           'clave' => route('password.request'),
           'funciones' => route('funciones'),
           'blog' => route('blog.index'),
@@ -89,17 +93,23 @@ body:has(#lpInstalar) #pfn-as{bottom:136px}
     aprende: D.sesion ? '🎓 Aprende a manejar tu sistema paso a paso:\n\n[Ir a los cursos](' + U.aprende + ')' : '📚 Guías y artículos para tu negocio:\n\n[Ir al blog](' + U.blog + ')',
     humano: D.wa ? '🙋 Te atiende una persona del equipo:\n\n[Escribir por WhatsApp](' + wa('Hola, necesito ayuda con LocalProo') + ')' : '🙋 Cuéntame aquí lo que necesitas y el equipo de LocalProo lo revisa. Mientras tanto, ¿qué tipo de negocio tienes?',
     saludo: D.sesion ? '¡Hola! 😊 ¿Qué quieres hacer hoy en tu sistema? Por ejemplo: crear productos, vender en la caja, sacar reportes o facturar con la DIAN.' : '¡Hola! 😊 Qué gusto saludarte. ¿Qué tipo de negocio tienes? Tienda, restaurante, consultorio, funeraria, eventos... y te cuento cómo LocalProo te ayuda.',
+    inscribir: '✍️ Llena tus datos (2 minutos), mira las lecciones cortas y presenta la prueba básica. Si apruebas, quedas activo de una vez:\n\n[Inscribirme como asesor](' + U.unete + ')\n\nNo se paga nada por entrar.',
+    pago: '💸 Es por comisión: ganas por cada negocio que inscribas y pague su plan anual, y otra vez cada año que renueve. Es trabajo independiente: no hay salario fijo ni contrato laboral.\n\n[Ver cuánto se gana](' + U.trabajo + '#pago)\n\n¿Tienes alguna duda?',
+    hacer: '📱 Le muestras LocalProo a los negocios de tu ciudad (tiendas, restaurantes, consultorios...) y los inscribes con tu enlace desde el celular. A tu ritmo y con capacitación gratis.\n\n¿De qué ciudad eres?',
     gracias: '¡Con mucho gusto! 😊 ¿Hay algo más en lo que te pueda ayudar?'
   };
-  var CHIPS = D.sesion
+  var CHIPS = D.tema === 'trabajo'
+    ? [['📱 ¿Qué hay que hacer?', 'hacer'], ['💸 ¿Cuánto pagan?', 'pago'], ['✍️ Quiero inscribirme', 'inscribir']]
+    : D.sesion
     ? [['🎓 ¿Cómo hago…?', 'aprende'], ['💳 Mi plan', 'precios'], ['🧰 Funciones', 'funciones'], ['🙋 Hablar con alguien', 'humano']]
     : [['👤 Crear cuenta gratis', 'cuenta'], ['💳 Precios', 'precios'], ['🧰 ¿Qué hace?', 'funciones'], ['🔑 Olvidé mi clave', 'clave'], ['🙋 Hablar con alguien', 'humano']];
   var CLAVES = [
+    ['inscribir', ['trabajo', 'vacante', 'empleo', 'hoja de vida', 'asesor']],
     ['clave', ['clave', 'contrasena', 'password', 'olvide']],
     ['precios', ['precio', 'cuesta', 'vale', 'plan', 'pagar', 'cobran', 'tarifa']],
     ['funciones', ['funcion', 'que hace', 'sirve', 'modulo']],
     ['aprende', ['como hago', 'como se', 'tutorial', 'curso', 'aprend']],
-    ['humano', ['asesor', 'persona', 'humano', 'whatsapp', 'soporte']],
+    ['humano', ['persona', 'humano', 'whatsapp', 'soporte']],
     ['cuenta', ['cuenta', 'registr', 'login', 'prueba', 'gratis']],
     ['gracias', ['gracias', 'muy amable', 'listo', 'ok gracias']],
     ['saludo', ['hola', 'buenas', 'buenos dias', 'buen dia', 'saludos', 'hey', 'que tal', 'ola']]
@@ -142,7 +152,7 @@ body:has(#lpInstalar) #pfn-as{bottom:136px}
   function preguntarIA(t, k) {
     var pens = escribiendo(); msgs.scrollTop = msgs.scrollHeight;
     var hist = HIST.slice(0, -1);
-    fetch(IA, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json'}, body: JSON.stringify({mensaje: t, historial: hist, sesion: SESION})})
+    fetch(IA, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json'}, body: JSON.stringify({mensaje: t, historial: hist, sesion: SESION, tema: D.tema})})
       .then(function (r) { return r.ok ? r.json() : {ok: false}; })
       .then(function (j) {
         if (j && j.ok && j.texto) { setTimeout(function () { pens.remove(); burbuja(j.texto, 'bot'); }, Math.min(1800, 300 + j.texto.length * 8)); return; }
@@ -188,11 +198,11 @@ body:has(#lpInstalar) #pfn-as{bottom:136px}
   function abrir() {
     box.classList.add('abierto');
     msgs.scrollTop = msgs.scrollHeight;
-    if (!iniciado) { iniciado = true; var e = escribiendo(); setTimeout(function () { e.remove(); burbuja(D.asesor ? '¡Hola! 👋 Soy Mía, tu compañera de ventas en LocalProo 💪. ¿Cerramos un negocio hoy? Te armo el mensaje para mandar, te ayudo con una objeción o repasamos tus comisiones.' : D.sesion ? '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Qué quieres hacer hoy en tu sistema? Escríbeme o toca una opción.' : '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Qué tipo de negocio tienes? Te cuento cómo LocalProo te ayuda.', 'bot'); }, 700); }
+    if (!iniciado) { iniciado = true; var e = escribiendo(); setTimeout(function () { e.remove(); burbuja(D.tema === 'trabajo' ? '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Te interesa trabajar como asesor comercial? Pregúntame lo que quieras o toca una opción.' : D.asesor ? '¡Hola! 👋 Soy Mía, tu compañera de ventas en LocalProo 💪. ¿Cerramos un negocio hoy? Te armo el mensaje para mandar, te ayudo con una objeción o repasamos tus comisiones.' : D.sesion ? '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Qué quieres hacer hoy en tu sistema? Escríbeme o toca una opción.' : '¡Hola! 👋 Soy Mía, la asistente virtual de LocalProo. ¿Qué tipo de negocio tienes? Te cuento cómo LocalProo te ayuda.', 'bot'); }, 700); }
     setTimeout(function () { box.querySelector('[data-in]').focus(); }, 50);
   }
   // 2026-11-13 (Jhoset): link que abre el chat solo: ?mia, ?chat o #mia / #chat
-  if (/[?&](mia|chat)\b/i.test(location.search) || /^#(mia|chat)$/i.test(location.hash)) { setTimeout(abrir, 600); }
+  if (D.tema === 'trabajo' || /[?&](mia|chat)\b/i.test(location.search) || /^#(mia|chat)$/i.test(location.hash)) { setTimeout(abrir, 600); }
   // 2026-11-20 (Jhoset): ?mia=certificado (o ?mia=cualquier pregunta) abre el chat y le hace esa pregunta a Mía sola
   (function () {
     var q = new URLSearchParams(location.search).get('mia');
