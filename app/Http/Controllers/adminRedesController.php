@@ -20,7 +20,8 @@ class adminRedesController extends Controller
         $pubs = RedPublicacion::withoutGlobalScopes()->whereIn('tienda_id', $tiendas->pluck('id'))
             ->selectRaw("tienda_id, SUM(estado = 'programada') prog, SUM(estado IN ('error','parcial')) mal, SUM(estado IN ('pendiente','procesando')) subiendo, MAX(COALESCE(publicada_en, created_at)) ultima")
             ->groupBy('tienda_id')->get()->keyBy('tienda_id');
-        return view('admin.redes', ['tiendas' => $tiendas, 'cuentas' => $cuentas, 'pubs' => $pubs, 'q' => $q]);
+        return view('admin.redes', ['tiendas' => $tiendas, 'cuentas' => $cuentas, 'pubs' => $pubs, 'q' => $q,
+            'medidas' => $q === '' ? json_decode((string) \App\Models\Ajuste::valor('redes_lp_medidas'), true) : null]);
     }
 
     // Entra al negocio (como "Ver el sistema como la tienda") y abre Publicar, Mensajes o Cuentas

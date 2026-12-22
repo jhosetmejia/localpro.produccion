@@ -29,6 +29,7 @@ class Kernel extends ConsoleKernel
         // Videos: la subida a YouTube puede tardar minutos, así que corre aparte para no frenar las demás tareas
         // Página de LocalPro: programa lo que haya nuevo en resources/publicaciones/localpro/calendario.json
         $schedule->command('redes:cargar-localpro')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('redes:medir-localpro')->everyTwoHours()->withoutOverlapping()->runInBackground();
         $schedule->command('asesores:retomar-curso')->dailyAt('10:10')->timezone('America/Bogota')->withoutOverlapping();
         $schedule->command('lpchat:mensajes-clientes')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('redes:publicar-programadas')->everyMinute()->withoutOverlapping(15)->runInBackground();
