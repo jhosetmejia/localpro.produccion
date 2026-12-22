@@ -27,6 +27,8 @@ class Kernel extends ConsoleKernel
         // LocalProCut: ciudad aproximada de cada visita (y se borra la IP)
         $schedule->command('localpro:cut-geo')->everyFiveMinutes()->withoutOverlapping();
         // Videos: la subida a YouTube puede tardar minutos, así que corre aparte para no frenar las demás tareas
+        // Página de LocalPro: programa lo que haya nuevo en resources/publicaciones/localpro/calendario.json
+        $schedule->command('redes:cargar-localpro')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('redes:publicar-programadas')->everyMinute()->withoutOverlapping(15)->runInBackground();
         // Plan B de mensajes: revisa chats nuevos aunque los avisos en tiempo real de Meta no lleguen
         $schedule->command('redes:sincronizar --limite=10')->everyTwoMinutes()->withoutOverlapping(10)->runInBackground();
