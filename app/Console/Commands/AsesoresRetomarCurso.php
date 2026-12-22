@@ -39,7 +39,7 @@ class AsesoresRetomarCurso extends Command
             $falta = $faltan === 0
                 ? 'Ya viste las lecciones: solo te falta la prueba, que toma unos 10 minutos.'
                 : 'Te '.($faltan === 1 ? 'falta 1 lección corta' : 'faltan '.$faltan.' lecciones cortas').' y la prueba, todo desde el celular.';
-            $txt = '¡Hola'.($nom !== '' ? ', '.$nom : '').'! 👋 Soy Mía, la asistente virtual de LocalPro. Te inscribiste para ser asesor y quedaste muy cerca de terminar. '.$falta
+            $txt = '¡Hola'.($nom !== '' ? ', '.$nom : '').'! 👋 Soy Mía, la asistente virtual de LocalPro. Te inscribiste para ser asesor y '.($faltan <= 3 ? 'quedaste muy cerca de terminar' : 'el curso te quedó pendiente').'. '.$falta
                 ."\n\nTrabajas desde casa, sin jefes y con tu horario, y ganas comisión por cada negocio que pague su plan anual (es independiente, sin sueldo fijo).\n\n¿Te quedó alguna duda o algo no te funcionó?";
             try {
                 $bot = LpChatVendedora::bot();
@@ -57,7 +57,7 @@ class AsesoresRetomarCurso extends Command
                         .'<p style="margin:22px 0"><a href="'.e(route('login')).'" style="background:#16b34a;color:#fff;padding:13px 22px;border-radius:30px;text-decoration:none;font-weight:bold">Terminar el curso</a></p>'
                         .'<p>¿Dudas? <a href="'.e(route('trabajo', ['desde' => 'correo-curso'])).'" style="color:#0f7a33;font-weight:bold">Pregúntame en el chat</a>, te respondo de una.</p>'
                         .'<p style="color:#6b7570;font-size:13px">Te escribimos porque te inscribiste como asesor en localproo.com. Es el único correo de recordatorio que te enviamos.</p></div>';
-                    Mail::html($html, fn ($m) => $m->to($u->email)->subject($faltan === 0 ? 'Solo te falta la prueba para ser asesor de LocalPro' : 'Te falta poco para ser asesor de LocalPro'));
+                    Mail::html($html, fn ($m) => $m->to($u->email)->subject($faltan === 0 ? 'Solo te falta la prueba para ser asesor de LocalPro' : ($faltan <= 3 ? 'Te falta poco para ser asesor de LocalPro' : 'Tu curso de asesor de LocalPro quedó pendiente')));
                 }
             } catch (\Throwable $e) {
                 report($e);
