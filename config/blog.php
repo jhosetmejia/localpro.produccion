@@ -6,6 +6,23 @@
 // palabra clave primero), 'descripcion' (máx. ~155), 'keywords' (lo que la gente busca en Google) y 'faq' (preguntas y respuestas).
 // El botón de registro lleva el tipo de negocio del rol y ?desde=blog:slug para saber qué artículo trajo al cliente.
 return [
+    'trabajar-desde-casa-como-asesor-comercial' => [
+        'titulo' => 'Trabajar desde casa como asesor comercial: cómo funciona y cómo se gana',
+        'resumen' => 'Qué hace un asesor comercial independiente de LocalPro, cómo se paga la comisión y cómo reconocer una oferta seria de trabajo desde casa.',
+        'fecha' => '21 de diciembre de 2026',
+        'publicado' => '2026-12-21',
+        'minutos' => 3,
+        'icono' => 'fa-house-laptop',
+        'rol' => 'negocios',
+        'seo_titulo' => 'Trabajar desde casa como asesor comercial en Colombia',
+        'descripcion' => 'Trabajo independiente por comisión, desde el celular y sin jefes. Cómo se gana, qué se necesita y cómo saber si una oferta desde casa es seria.',
+        'keywords' => ['trabajar desde casa Colombia', 'asesor comercial desde casa', 'trabajo por comisión', 'trabajo sin experiencia desde el celular', 'trabajo independiente Pasto', 'trabajo desde casa Cali'],
+        'faq' => [
+            ['¿Tiene sueldo fijo?', 'No. Es una actividad independiente que se paga solo por comisión, sin contrato laboral ni prestaciones.'],
+            ['¿Hay que pagar para entrar?', 'No se paga nada. La capacitación también es gratis.'],
+            ['¿Necesito experiencia?', 'No. Hay lecciones cortas y una prueba básica, todo desde el celular.'],
+        ],
+    ],
     'lp-chat-red-social-narinense-chatear-y-conocer-gente' => [
         'titulo' => 'LP Chat: la red social nariñense para chatear, conocer gente y escribirle a las empresas',
         'resumen' => 'LP Chat es la app gratis de LocalProo, igual a WhatsApp: chats, grupos, estados, fotos, videos, audios y "ver una vez", con Conocer gente y una sección de Empresas para que los clientes le escriban a su negocio.',

@@ -55,6 +55,14 @@ class LpChatVendedora
         });
     }
 
+    /** 2026-12-21 (Jhoset): negocio de LocalPro al que pertenece esta persona. Si ya es cliente, se le atiende (no se le vende). */
+    public static function negocioDe(U $p): ?\App\Models\Tienda
+    {
+        $tid = $p->tienda_id ?: ($p->user_id ? DB::table('users')->where('id', $p->user_id)->value('tienda_id') : null);
+
+        return $tid ? \App\Models\Tienda::find($tid) : null;
+    }
+
     /** Cuentas de asistentes (Mía de PFN/NES, bots, equipo): con ellas no se conversa ni se les manda la campaña. */
     public static function esAsistente(U $u): bool
     {
@@ -80,7 +88,10 @@ class LpChatVendedora
             if (! $ultima || (int) $ultima->usuario_id === (int) $bot->id) {
                 return; // lo último ya lo respondió
             }
-            self::prospecto($persona, null);
+            $cliente = self::negocioDe($persona);
+            if (! $cliente) {
+                self::prospecto($persona, null);
+            }
             $hist = [];
             foreach ($filas as $f) {
                 $t = trim((string) LpChat::leer($f->texto));
@@ -100,6 +111,11 @@ class LpChatVendedora
             if (preg_match('/\[PROSPECTO:([^\]]*)\]/u', $txt, $m)) {
                 self::prospecto($persona, $m[1]);
                 $txt = trim(str_replace($m[0], '', $txt));
+            }
+            // Cliente con una falla, idea o algo que Mía no sabe: le llega al administrador para que lo resuelva.
+            if ($cliente && preg_match('/\[(REPORTE:(?:falla|idea)\]\s*[^\n]*|SIN_DATO\])/u', $txt, $r)) {
+                self::avisarCliente($persona, $cliente, (string) LpChat::leer($ultima->texto), $r[1]);
+                $txt = str_starts_with($r[1], 'REPORTE') ? trim(str_replace($r[0], '', $txt)) : $txt;
             }
             $txt = trim(preg_replace('/\[\s*(SIN_DATO|REPORTE\s*:\s*[a-z]+)\s*\]/iu', '', $txt));
             $chat = DB::table('lpchat_chats')->where('id', $chatId)->first();
@@ -134,6 +150,15 @@ class LpChatVendedora
             'Si no le interesa, agradécele con amabilidad por apoyar el evento y no insistas. Si es un peleador, modelo o asistente preguntando cosas del evento, dile con amabilidad que eso lo atiende el chat del evento y vuelve a lo tuyo.',
             'Respuestas cortas (máximo 4 frases), sin markdown ni asteriscos, con uno o dos emojis y UNA pregunta al final.',
         ]);
+        if ($t = self::negocioDe($p)) {
+            $dijo = collect($hist)->where('role', 'user')->take(-2)->pluck('content')->implode(' ');
+            $sistema = \App\Http\Controllers\AsistenteController::baseConocimiento()."\n\n".\App\Support\MiaGuia::para($dijo)."\n\n".implode("\n", [
+                'ESTE CHAT: eres Mía, la asistente virtual de LocalPro, y hablas por LP Chat con un CLIENTE que YA USA LocalPro. Negocio: '.$t->nombre.'. Persona: '.(trim(strtok((string) $p->nombre, ' ')) ?: 'sin nombre').'.',
+                'TU TRABAJO ES ATENDERLO, NO VENDERLE: pregúntale cómo le va con el sistema, resuélvele las dudas paso a paso y averigua qué necesita. NO ofrezcas planes, precios, pagos ni renovaciones, ni le mandes el link de registro, a menos que él lo pregunte.',
+                'Si algo le falla o pide una mejora, muéstrale que te importa, pregunta lo que falte para entenderlo y usa la marca [REPORTE:falla] o [REPORTE:idea] como dice la guía: así le llega al equipo.',
+                'Respuestas cortas (máximo 4 frases), sin markdown ni asteriscos, con uno o dos emojis.',
+            ]);
+        }
         $msgs = array_merge([['role' => 'system', 'content' => $sistema]], $hist);
         foreach ([config('services.groq.model'), config('services.groq.model_respaldo')] as $modelo) {
             try {
@@ -186,6 +211,20 @@ class LpChatVendedora
             } elseif ($nuevo) {
                 Log::info('LP Chat vendedora: nuevo prospecto '.$pr->id.' ('.$p->nombre.')');
             }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private static function avisarCliente(U $p, \App\Models\Tienda $t, string $dijo, string $marca): void
+    {
+        $w = \App\Models\User::where('es_superadmin', true)->orderBy('id')->first();
+        if (! $w?->email || ! Cache::add('lpv_cliente_'.$p->id.'_'.md5($marca.$dijo), 1, now()->addDay())) {
+            return;
+        }
+        try {
+            Mail::raw("Un cliente le escribió a Mía por LP Chat y necesita al equipo:\n\nNegocio: ".$t->nombre."\nPersona: ".$p->nombre."\nEscribió: ".mb_substr($dijo, 0, 600)."\nMía anotó: ".mb_substr(trim(str_replace([']', 'SIN_DATO', 'REPORTE:'], [': ', 'no supo responder', ''], $marca)), 0, 400)."\n\nNegocio en el panel: ".url('/admin/tiendas/'.$t->id),
+                fn ($m) => $m->to($w->email)->subject('🟡 '.preg_replace('/\s+/u', ' ', (string) $t->nombre).' necesita ayuda'));
         } catch (\Throwable $e) {
             report($e);
         }
