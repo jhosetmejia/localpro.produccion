@@ -15,7 +15,7 @@ jobs:
       - run: composer remove --dev laravel/pint --no-update --no-interaction && composer install --no-interaction --prefer-dist --no-progress --no-scripts
       - run: |
           printf "APP_NAME=LocalProo\nAPP_ENV=local\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://127.0.0.1:8000\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_DATABASE=ci\nDB_USERNAME=root\nDB_PASSWORD=root\nCACHE_DRIVER=file\nSESSION_DRIVER=file\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n" > .env
-          sudo systemctl start mysql && mysql -h127.0.0.1 -uroot -proot -e "create database ci character set utf8mb4" && php artisan key:generate --force && php artisan package:discover >/dev/null && (php artisan migrate --force 2>&1 | tail -6)
+          sudo systemctl start mysql && mysql -h127.0.0.1 -uroot -proot -e "create database ci character set utf8mb4" && php artisan key:generate --force && php artisan package:discover >/dev/null && php migra.php
           php prueba.php
       - if: always()
         run: |
