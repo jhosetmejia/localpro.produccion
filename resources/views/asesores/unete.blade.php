@@ -66,6 +66,7 @@
                     <div class="field"><label>Clave</label><input class="in" type="password" name="password" minlength="8" required autocomplete="new-password" placeholder="Mínimo 8"></div>
                     <div class="field"><label>Repite la clave</label><input class="in" type="password" name="password_confirmation" required autocomplete="new-password"></div>
                 </div>
+                <p style="font-size:.85rem;color:#6b7570;margin:.2rem 0 .8rem">Es una actividad independiente por comisión, sin salario fijo ni contrato laboral. Al inscribirte aceptas las <a href="{{ route('legal.terminos') }}" target="_blank" rel="noopener" style="font-weight:800">condiciones de uso</a> y la <a href="{{ route('legal.privacidad') }}" target="_blank" rel="noopener" style="font-weight:800">política de privacidad</a>.</p>
                 <button class="btn btn-amber btn-block" type="submit" style="margin-top:.4rem">Inscribirme y presentar la prueba <i class="fa-solid fa-arrow-right"></i></button>
             </form>
             @endif
