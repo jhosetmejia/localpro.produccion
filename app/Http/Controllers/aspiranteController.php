@@ -61,7 +61,7 @@ class aspiranteController extends Controller
                 'zona' => $d['zona'] ?? null, 'experiencia' => $d['experiencia'],
                 'codigo' => Asesor::nuevoCodigo($d['name']), 'activo' => false, 'estado' => 'capacitacion',
             ]);
-            RedComercial::historial($a, 'solicitud', 'Se inscribió con el enlace de ' . $invita->nombre . ' y empezó la prueba básica', $u->id);
+            RedComercial::historial($a, 'solicitud', 'Se inscribió con el enlace de ' . $invita->nombre . ' y empezó la prueba básica' . (session('origen_trabajo') ? ' · llegó por ' . session('origen_trabajo') : ''), $u->id);
             return $u;
         });
 

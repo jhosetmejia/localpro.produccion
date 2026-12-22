@@ -8,7 +8,7 @@
     <meta name="description" content="Buscamos asesores comerciales independientes: gane comisión por cada negocio que inscriba, desde su celular y con capacitación gratis." />
     <meta property="og:title" content="Buscamos asesores comerciales · LocalPro" />
     <meta property="og:description" content="Trabajo independiente por comisión, desde el celular y con capacitación gratis. Pregúntele a Mía." />
-    <meta property="og:image" content="{{ url('/img/og/negocios.png') }}" />
+    <meta property="og:image" content="{{ url('/img/og/trabajo.jpg') }}" />
     <meta property="og:url" content="{{ route('trabajo') }}" />
     <style>
         .tj{max-width:820px;margin:0 auto;padding:44px 0 130px}
