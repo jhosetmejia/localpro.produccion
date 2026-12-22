@@ -23,6 +23,8 @@
         <button class="btn btn-dark"><i class="fa-solid fa-magnifying-glass"></i></button>
     </form>
 
+    @includeWhen(!empty($medidas['filas']), 'admin._redes-medidas')
+
     @forelse ($tiendas as $t)
     @php $p = $pubs[$t->id] ?? null; @endphp
     <div class="lp-box mb-2 ar-row">
