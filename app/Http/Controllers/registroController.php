@@ -75,6 +75,7 @@ class registroController extends Controller
             'pais' => ['required', Rule::in(array_keys(Paises::LISTA))],
             'password' => 'required|string|min:8|confirmed',
             'codigo_asesor' => 'nullable|string|max:20',
+            'conocio' => ['nullable', Rule::in(array_keys(\App\Support\Canales::PREGUNTA))],
             'acepto' => 'accepted',
         ] + \App\Support\Ubicaciones::reglas($request->input('pais'), $request->input('departamento')), \App\Support\Ubicaciones::mensajes() + [
             'acepto.accepted' => 'Para crear la cuenta debe aceptar las condiciones de uso.',
@@ -107,6 +108,9 @@ class registroController extends Controller
         if ($origen = session('origen_registro')) {
             $user->tienda->forceFill(['origen' => $origen])->save();
             $request->session()->forget('origen_registro');
+        } elseif (!empty($datos['conocio'])) {
+            // "¿Cómo nos conoció?": solo si el enlace no dijo ya de dónde venía (Admin → Inicio, canales)
+            $user->tienda->forceFill(['origen' => 'dijo:' . $datos['conocio']])->save();
         }
         // Si era un prospecto de los correos comerciales, se le deja de escribir
         $prospectoId = preg_match('/^correo:p(\d+)$/', (string) $origen, $mm) ? (int) $mm[1] : 0;
