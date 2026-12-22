@@ -183,6 +183,53 @@ class separadoController extends Controller
         ]);
     }
 
+    // Por qué no se puede anular este abono (null = sí se puede)
+    public static function bloqueoAnular(Separado $s, SeparadoAbono $a): ?string
+    {
+        if ($a->anulado) return 'Ese abono ya está anulado.';
+        if ($a->monto <= 0) return 'Una devolución no se puede anular.';
+        if ($s->estado === 'entregado') return 'Este separado ya se entregó: el abono no se puede anular.';
+        if ($s->abonos()->where('anulado', false)->where('monto', '<', 0)->exists()) return 'Los abonos de este separado ya se devolvieron: no se pueden anular.';
+        return null;
+    }
+
+    /**
+     * Anular un abono registrado por error (la plata nunca entró, o se registró dos veces). Solo dueño o administrador.
+     * Deja de contar en la caja en la que se registró; si ya está cerrada, se recalcula el cierre (lo contado no cambia).
+     */
+    public function anularAbono(SeparadoAbono $abono)
+    {
+        abort_unless(correccionVentaController::esAdmin(), 403, 'Solo el dueño o el administrador puede anular un abono.');
+        $caja = DB::transaction(function () use ($abono) {
+            $s = Separado::whereKey($abono->separado_id)->lockForUpdate()->firstOrFail();
+            $a = SeparadoAbono::whereKey($abono->id)->lockForUpdate()->firstOrFail();
+            if ($b = self::bloqueoAnular($s, $a)) throw ValidationException::withMessages(['abono' => $b]);
+            $caja = $a->caja_id ? Caja::whereKey($a->caja_id)->lockForUpdate()->first() : null;
+            $antes = $caja ? $caja->efectivoEsperado() : 0.0;
+
+            $a->update(['anulado' => true, 'nota' => mb_substr(trim(($a->nota ? $a->nota . ' · ' : '') . 'ANULADO por ' . (Auth::user()->name ?? '') . ' el ' . now()->format('d/m/Y h:i a')), 0, 255)]);
+            $s->recalcular();
+            if ($s->estado === 'cancelado') $s->update(['motivo_cancelacion' => mb_substr($s->motivo_cancelacion . ' · Abono ' . $a->numero . ' anulado', 0, 255)]);
+
+            if ($caja && $caja->estado === 'cerrada') {
+                $despues = $caja->efectivoEsperado();
+                $caja->update([
+                    'efectivo_esperado' => $despues,
+                    'diferencia' => $caja->diferencia !== null ? round((float) $caja->diferencia + ($antes - $despues), 2) : null,
+                ]);
+            }
+            return $caja?->fresh();
+        });
+        $msg = 'Abono ' . $abono->numero . ' anulado: ya no cuenta en la caja.';
+        if ($caja && $caja->estado === 'cerrada' && $caja->diferencia !== null) {
+            $d = (float) $caja->diferencia;
+            $msg .= ' La caja de ese día ' . (abs($d) < 0.01 ? 'quedó cuadrada.' : ($d < 0 ? 'quedó con faltante de ' . dinero(abs($d)) . '.' : 'quedó con sobrante de ' . dinero($d) . '.'));
+        } elseif ($caja) {
+            $msg .= ' Ahora debe haber ' . dinero($caja->efectivoEsperado()) . ' en efectivo.';
+        }
+        return redirect()->route('separados.show', $abono->separado_id)->with('success', $msg);
+    }
+
     // Recibo del abono para impresora térmica de 80 mm
     public function recibo(SeparadoAbono $abono)
     {

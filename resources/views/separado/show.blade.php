@@ -28,6 +28,7 @@
 @php
     $f = fn ($v) => dinero($v);
     $estTxt = $s->estado === 'entregado' ? ['Entregado', '#2fd15a', '#0b0d0c'] : ($s->estado === 'cancelado' ? ['Cancelado', '#6b7570', '#fff'] : ($s->pagado ? ['✅ Pagado · listo para entregar', '#2fd15a', '#0b0d0c'] : ($s->vencido ? ['Vencido', '#ff5c9a', '#fff'] : ['Abonando', '#ffcf5c', '#0b0d0c'])));
+    $puedeAnular = \App\Http\Controllers\correccionVentaController::esAdmin();
     $ultimo = session('abono_nuevo') ? $s->abonos->firstWhere('id', session('abono_nuevo')) : null;
 @endphp
 <div class="lp-dash">
@@ -115,10 +116,16 @@
                     @forelse ($s->abonos as $a)
                     <li style="{{ $a->anulado ? 'opacity:.5' : '' }}">
                         <div class="av" style="{{ $a->monto < 0 ? 'background:#ffe9f3;color:#d61f69' : '' }}"><i class="fa-solid {{ $a->monto < 0 ? 'fa-rotate-left' : 'fa-coins' }}"></i></div>
-                        <div class="t"><b>{{ $f($a->monto) }} · {{ $a->metodo->nombre ?? '' }}</b><small>{{ $a->numero }} · {{ $a->created_at->format('d/m/Y h:i a') }}{{ $a->user ? ' · ' . $a->user->name : '' }} · quedó debiendo {{ $f($a->saldo_despues) }}{{ $a->nota ? ' · ' . $a->nota : '' }}</small></div>
+                        <div class="t"><b>{{ $f($a->monto) }} · {{ $a->metodo->nombre ?? '' }}</b><small>@if ($a->anulado)<span class="badge bg-danger">Anulado</span> @endif{{ $a->numero }} · {{ $a->created_at->format('d/m/Y h:i a') }}{{ $a->user ? ' · ' . $a->user->name : '' }} · quedó debiendo {{ $f($a->saldo_despues) }}{{ $a->nota ? ' · ' . $a->nota : '' }}</small></div>
                         <div class="acc">
-                            @if ($a->monto > 0 && $s->telefono_wa)<a class="btn btn-sm sd-wa" target="_blank" title="Enviar recibo por WhatsApp" href="https://wa.me/{{ $s->telefono_wa }}?text={{ rawurlencode(\App\Http\Controllers\separadoController::mensajeAbono($s, $a)) }}"><i class="fa-brands fa-whatsapp"></i></a>@endif
+                            @if ($a->monto > 0 && !$a->anulado && $s->telefono_wa)<a class="btn btn-sm sd-wa" target="_blank" title="Enviar recibo por WhatsApp" href="https://wa.me/{{ $s->telefono_wa }}?text={{ rawurlencode(\App\Http\Controllers\separadoController::mensajeAbono($s, $a)) }}"><i class="fa-brands fa-whatsapp"></i></a>@endif
                             <a class="btn btn-sm btn-dark" target="_blank" title="Imprimir recibo" href="{{ route('separados.recibo', $a) }}"><i class="fa-solid fa-print"></i></a>
+                            @if ($puedeAnular && !\App\Http\Controllers\separadoController::bloqueoAnular($s, $a))
+                            <form method="post" action="{{ route('separados.abonos.anular', $a) }}" class="d-inline" data-confirm="¿Anular el abono {{ $a->numero }}?" data-confirm-texto="Úselo solo si esos {{ $f($a->monto) }} nunca entraron o se registraron por error. Dejan de contar en la caja." data-confirm-ok="Sí, anular" data-peligro>
+                                @csrf
+                                <button class="btn btn-sm btn-outline-danger" title="Anular abono (error al registrar)" aria-label="Anular abono {{ $a->numero }}"><i class="fa-solid fa-ban"></i></button>
+                            </form>
+                            @endif
                         </div>
                     </li>
                     @empty
