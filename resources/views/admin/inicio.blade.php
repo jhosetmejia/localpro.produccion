@@ -18,6 +18,7 @@
         </div>
     </div>
     @include('layouts.partials.lp-flash')
+    @if ($meta) @include('admin._meta100') @endif
 
     <div class="lp-kpis">
         <div class="lp-kpi hero"><div class="ic"><i class="fa-solid fa-sack-dollar"></i></div><div class="lbl">Ingresos este mes</div><div class="val">{{ $f($kpi['ingresosMes']) }}</div><div class="sub">Este año {{ $f($kpi['ingresosAnio']) }} · total {{ $f($kpi['ingresosTotal']) }}</div></div>

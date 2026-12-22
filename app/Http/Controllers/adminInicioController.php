@@ -53,6 +53,8 @@ class adminInicioController extends Controller
                     ->sum(DB::raw(\App\Support\Moneda::sqlACop('pos_ventas.total', "CASE WHEN tiendas.pais = 'VE' THEN '" . \App\Support\Moneda::deVenezuela() . "' ELSE 'COP' END"))),
             ],
             'meses' => $meses,
+            'meta' => \App\Support\Meta100::vigente() ? \App\Support\Meta100::resumen() : null,
+            'escribir' => \App\Support\Meta100::vigente() ? \App\Support\Meta100::porEscribir() : collect(),
             // Por cobrar: vencidas o que vencen en los próximos 10 días
             'porCobrar' => Tienda::with(['plan:id,nombre,precio', 'asesor.user:id,name'])->whereNotNull('plan_vence')
                 ->where('plan_vence', '<=', $hoy->copy()->addDays(10))->orderBy('plan_vence')->take(15)->get(),
