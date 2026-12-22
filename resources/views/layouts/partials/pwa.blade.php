@@ -164,7 +164,7 @@ html.lp-cargando::after{content:"";position:fixed;left:50%;top:50%;width:64px;he
     if (iOS && !instalada) {
         var visto = 0;
         try { visto = parseInt(localStorage.getItem(K) || '0', 10); } catch (x) {}
-        var enPanel = !/^\/($|login|registro|recuperar|password|unete|catalogo|tienda|mi-separado|certificado)/.test(location.pathname);
+        var enPanel = !/^\/($|login|registro|recuperar|password|unete|trabajo|catalogo|tienda|mi-separado|certificado)/.test(location.pathname);
         if (enPanel && Date.now() - visto > 7 * 86400 * 1000) {
             window.addEventListener('load', function () { setTimeout(guiaIOS, 2500); });
         }
