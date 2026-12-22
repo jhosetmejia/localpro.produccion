@@ -9,6 +9,8 @@
         <span class="text-muted fw-semibold">Venta {{ $venta->numero }} · {{ $venta->created_at->format('d/m/Y h:i a') }} · {{ $venta->cliente_nombre ?: 'Mostrador' }} · @pesos($venta->total)</span></div>
     </div>
     @include('layouts.partials.lp-flash')
+    @if ($errors->has('devolucion'))<div class="alert alert-danger">{{ $errors->first('devolucion') }}</div>@endif
+    @include('devolucion._lista')
 
     <form method="post" action="{{ route('devoluciones.store', $venta) }}" data-confirm="¿Registrar la devolución?" data-confirm-texto="Las prendas devueltas vuelven al inventario." data-confirm-ok="Sí, registrar">
         @csrf

@@ -234,6 +234,7 @@ class Academia
                     ], 'tip' => 'Revise la transferencia en su celular ANTES de entregar el producto.'],
                     ['titulo' => 'Devoluciones y cambios', 'min' => 2, 'accion' => ['pos.ventas', 'Ver ventas'], 'contenido' => [
                         'Busque la venta original y haga la <b>devolución</b> desde ahí: el producto vuelve al inventario y la plata sale de la caja.',
+                        'Si registró una devolución <b>por error</b>, el dueño o el administrador entra a <b>Corregir venta</b> de esa venta y toca <b>Anular devolución</b>.',
                         'Nunca borre una venta para "corregir": haga la devolución. Así queda registro de todo.',
                         'Si en la caja se digitaron productos <b>de más</b> (aunque la caja ya esté cerrada), el dueño o el administrador usa <b>Corregir venta</b> en Ventas: baja la cantidad o corrige el precio mal digitado (ej. se vendió en $150.000 y se registró en $125.000) o el método de pago (Efectivo por Transferencia), el producto vuelve al inventario y la caja y los reportes se cuadran solos.',
                         'Si se registró como venta y era un <b>separado</b>, el dueño o el administrador entra a <b>Corregir venta</b> y toca <b>Fue un separado</b>: queda con la misma fecha y lo que pagó pasa como abono.',

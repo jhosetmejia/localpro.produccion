@@ -82,7 +82,7 @@ class reporteController extends Controller
         $num = $ids->count();
         $costo = (float) DB::table('pos_venta_items')->whereIn('pos_venta_id', $ids)->selectRaw('COALESCE(SUM(costo*cantidad),0) c')->value('c');
 
-        $devs = DB::table('devoluciones')->where('tienda_id', $t)->whereBetween('created_at', [$desde, $hasta]);
+        $devs = DB::table('devoluciones')->whereNull('anulada_en')->where('tienda_id', $t)->whereBetween('created_at', [$desde, $hasta]);
         $devuelto = (float) (clone $devs)->sum('total');
         $costoDevuelto = (float) DB::table('devolucion_items as di')->join('pos_venta_items as i', 'i.id', '=', 'di.pos_venta_item_id')
             ->whereIn('di.devolucion_id', (clone $devs)->pluck('id'))->selectRaw('COALESCE(SUM(i.costo*di.cantidad),0) c')->value('c');

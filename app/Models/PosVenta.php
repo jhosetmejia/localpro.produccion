@@ -30,6 +30,11 @@ class PosVenta extends Model
         return $this->hasOne(Alquiler::class, 'pos_venta_id');
     }
 
+    public function devoluciones()
+    {
+        return $this->hasMany(Devolucion::class);
+    }
+
     // Correcciones por error al digitar (las hace el administrador)
     public function correcciones()
     {
