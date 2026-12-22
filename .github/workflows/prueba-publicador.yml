@@ -14,6 +14,24 @@ jobs:
           extensions: mbstring, gd, intl, zip, pdo_sqlite, bcmath
       - run: composer remove --dev laravel/pint --no-update --no-interaction && composer install --no-interaction --prefer-dist --no-progress --no-scripts
       - run: |
-          printf "APP_NAME=LocalProo\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=https://localproo.com\nDB_CONNECTION=sqlite\nDB_DATABASE=$(pwd)/database/ci.sqlite\nCACHE_DRIVER=array\nSESSION_DRIVER=array\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n" > .env
+          printf "APP_NAME=LocalProo\nAPP_ENV=local\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://127.0.0.1:8000\nDB_CONNECTION=sqlite\nDB_DATABASE=$(pwd)/database/ci.sqlite\nCACHE_DRIVER=file\nSESSION_DRIVER=file\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n" > .env
           touch database/ci.sqlite && php artisan key:generate --force && php artisan package:discover
           php prueba.php
+      - if: always()
+        run: |
+          mkdir -p fotos; php artisan serve --port=8000 > serve.log 2>&1 & sleep 4
+          for r in trabajo unete/LOCALPRO empleo mia; do echo "$r $(curl -s -o fotos/$(basename $r).html -w '%{http_code} %{redirect_url}' http://127.0.0.1:8000/$r)"; done
+          npm i playwright@1.56 >/dev/null 2>&1 && npx playwright install --with-deps webkit chromium >/dev/null 2>&1
+          cat > f.js <<'J'
+          const {webkit,chromium,devices}=require('playwright');(async()=>{
+          for(const [n,b,d] of [['iphone',webkit,devices['iPhone 13']],['android',chromium,devices['Pixel 7']],['pc',chromium,{viewport:{width:1280,height:900}}]]){
+            const x=await b.launch(),c=await x.newContext(d),p=await c.newPage();p.on('pageerror',e=>console.log(n,'ERROR JS',e.message));
+            await p.goto('http://127.0.0.1:8000/trabajo');await p.waitForTimeout(3500);await p.screenshot({path:`fotos/${n}-mia.png`});
+            await p.click('#pfn-as [data-chips] button:nth-child(2)');await p.waitForTimeout(1800);await p.screenshot({path:`fotos/${n}-pago.png`});
+            await p.click('#pfn-as [data-cerrar]');await p.waitForTimeout(300);await p.screenshot({path:`fotos/${n}-pagina.png`,fullPage:true});
+            console.log(n,'ancho sobra',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));await x.close()}})()
+          J
+          node f.js; tail -5 storage/logs/laravel.log 2>/dev/null | cut -c1-300 || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: fotos, path: fotos}
