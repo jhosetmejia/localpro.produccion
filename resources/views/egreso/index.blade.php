@@ -35,6 +35,11 @@
     <div class="lp-hello">
         <div><small><i class="fa-solid fa-arrow-trend-down me-1"></i>Dinero que sale</small><h1><span>Egresos</span></h1>
             <span class="text-muted fw-semibold">Anote cada pago o gasto del negocio para saber en qué se va la plata.</span></div>
+        @php $q = request()->only(['desde', 'hasta', 'categoria', 'quien']); @endphp
+        <div class="lp-quick">
+            <a class="btn btn-dark" href="{{ route('egresos.imprimir', $q) }}"><i class="fa-solid fa-print me-1"></i>Imprimir</a>
+            <a class="btn btn-light" href="{{ route('egresos.exportar', $q) }}"><i class="fa-solid fa-file-excel me-1"></i>Exportar a Excel</a>
+        </div>
     </div>
     @include('layouts.partials.lp-flash')
 

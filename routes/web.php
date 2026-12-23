@@ -492,6 +492,8 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::get('/pos', [posController::class, 'index'])->name('pos.index');
     Route::get('/separados', [separadoController::class, 'index'])->name('separados.index');
     Route::get('/egresos', [\App\Http\Controllers\egresoController::class, 'index'])->name('egresos.index');
+    Route::get('/egresos/imprimir', [\App\Http\Controllers\egresoController::class, 'imprimir'])->name('egresos.imprimir');
+    Route::get('/egresos/exportar', [\App\Http\Controllers\egresoController::class, 'exportar'])->name('egresos.exportar');
     Route::post('/egresos', [\App\Http\Controllers\egresoController::class, 'store'])->middleware('throttle:30,1')->name('egresos.store');
     Route::put('/egresos/{egreso}', [\App\Http\Controllers\egresoController::class, 'update'])->whereNumber('egreso')->middleware('throttle:30,1')->name('egresos.update');
     Route::delete('/egresos/{egreso}', [\App\Http\Controllers\egresoController::class, 'destroy'])->whereNumber('egreso')->name('egresos.destroy');
