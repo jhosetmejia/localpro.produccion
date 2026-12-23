@@ -340,9 +340,9 @@ TXT;
 
         foreach ([config('services.groq.model'), config('services.groq.model_respaldo')] as $modelo) {
             try {
-                $pedir = fn (array $mensajes, float $temp) => Http::timeout(20)->withToken($key)->acceptJson()
+                $pedir = fn (array $mensajes, float $temp, ?string $otro = null) => Http::timeout(20)->withToken($key)->acceptJson()
                     ->post('https://api.groq.com/openai/v1/chat/completions', [
-                        'model' => $modelo, 'messages' => $mensajes, 'temperature' => $temp, 'max_tokens' => 900,
+                        'model' => $otro ?: $modelo, 'messages' => $mensajes, 'temperature' => $temp, 'max_tokens' => 900,
                         // gpt-oss razona antes de responder: poco razonamiento = respuesta rapida y sin gastar tokens
                         'reasoning_effort' => 'low',
                     ]);
@@ -350,7 +350,7 @@ TXT;
                 $txt = trim((string) $r->json('choices.0.message.content'));
                 if ($r->successful() && $txt !== '') {
                     if (\App\Support\TiendaActual::id()) { // está dentro de su panel: los botones que nombre tienen que existir
-                        $txt = self::sinInventos($txt, $d['mensaje'], $msgs, $pedir);
+                        $txt = self::sinInventos($txt, $d['mensaje'], $msgs, $pedir, $modelo);
                     }
                     // 2026-11-13: tambien cuenta como "no supo" si la respuesta lo dice con palabras.
                     $sin = str_contains($txt, '[SIN_DATO]') || (bool) preg_match('/no tengo (el|ese|esa|la) (dato|informaci[oó]n)|no tengo informaci[oó]n|no cuento con (esa|ese|la|el)|te lo confirma (el equipo|una persona)|lo confirma el equipo|no s[eé] (exactamente|la respuesta)/iu', $txt);
@@ -377,7 +377,7 @@ TXT;
      * 2026-12-23 (Jhoset): revisa la respuesta contra los botones reales de las pantallas (MiaPantallas). Si nombró algo que no
      * existe, la IA la corrige UNA vez; si insiste, sale una respuesta segura y la pregunta queda en Pendientes ([SIN_DATO]).
      */
-    public static function sinInventos(string $txt, string $pregunta, array $msgs, callable $pedir): string
+    public static function sinInventos(string $txt, string $pregunta, array $msgs, callable $pedir, string $usado = ''): string
     {
         try {
             $permitido = self::conocimientoTexto().' '.(\App\Support\TiendaActual::tienda()?->nombre ?? '');
@@ -392,7 +392,9 @@ TXT;
             $marca = preg_match('/\[(?:CONTACTO:|REPORTE:(?:falla|idea)\]).*$/su', $txt, $mk) ? "\n".$mk[0] : '';
             $nuevo = '';
             try {
-                $r = $pedir($msgs, 0.0);
+                // Con el OTRO modelo: el que respondió ya gastó su cupo del minuto (plan gratis de Groq)
+                $otro = collect([config('services.groq.model_respaldo'), config('services.groq.model')])->first(fn ($m) => $m && $m !== $usado);
+                $r = $pedir($msgs, 0.0, $otro);
                 $nuevo = $r->successful() ? trim((string) $r->json('choices.0.message.content')) : '';
             } catch (\Throwable $e) {
                 Log::warning('Asistente IA (corrección): '.$e->getMessage());

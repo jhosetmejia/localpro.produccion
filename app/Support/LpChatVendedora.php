@@ -175,14 +175,14 @@ class LpChatVendedora
         $msgs = array_merge([['role' => 'system', 'content' => $sistema]], $hist);
         foreach ([config('services.groq.model'), config('services.groq.model_respaldo')] as $modelo) {
             try {
-                $pedir = fn (array $mensajes, float $temp) => Http::timeout(25)->withToken($key)->acceptJson()->post('https://api.groq.com/openai/v1/chat/completions', [
-                    'model' => $modelo, 'messages' => $mensajes, 'temperature' => $temp, 'max_tokens' => 900, 'reasoning_effort' => 'low',
+                $pedir = fn (array $mensajes, float $temp, ?string $otro = null) => Http::timeout(25)->withToken($key)->acceptJson()->post('https://api.groq.com/openai/v1/chat/completions', [
+                    'model' => $otro ?: $modelo, 'messages' => $mensajes, 'temperature' => $temp, 'max_tokens' => 900, 'reasoning_effort' => 'low',
                 ]);
                 $r = $pedir($msgs, $t ? 0.3 : 0.5);
                 $txt = trim((string) $r->json('choices.0.message.content'));
                 if ($r->successful() && $txt !== '') {
                     if ($t) { // cliente que ya usa LocalPro: que no lo mande a botones que no existen
-                        $txt = \App\Http\Controllers\AsistenteController::sinInventos($txt, $dijo, $msgs, $pedir);
+                        $txt = \App\Http\Controllers\AsistenteController::sinInventos($txt, $dijo, $msgs, $pedir, $modelo);
                     }
 
                     return trim(str_replace('**', '', $txt));
