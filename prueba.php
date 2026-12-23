@@ -23,7 +23,7 @@ $mk=function($n,$correo,$tipo,$ventas,$dias,$pais='CO') use($pr){
 $mk('Lista','lista@example.com','moda',3,10); $mk('Vencida usada','usada@example.com','moda',2,-5);
 $mk('Vencida evento','evento@example.com','eventos',0,-5); $mk('Sin ventas','nada@example.com','moda',0,10); $mk('Venezuela','ve@example.com','moda',4,10,'VE');
 $cuenta=fn()=>Mail::mailer()->getSymfonyTransport()->messages();
-Ajuste::guardar('prosp_smtp_usuario','buzon@example.com'); Ajuste::guardar('prosp_smtp_clave',Crypt::encryptString('x'));
+Ajuste::guardar('listos_plan_tanda','antes');
 Artisan::call('negocios:listos-plan',['--ver'=>true]); echo Artisan::output(); $ok(count($cuenta())===0,'--ver no envia');
 foreach([1,2] as $_){ Artisan::call('negocios:listos-plan'); echo Artisan::output(); }
 $a=[]; foreach($cuenta() as $x){$o=$x->getOriginalMessage(); $d=$o->getTo()[0]->getAddress(); $a[]=$d; echo $d,' | ',$o->getSubject(),' | resp ',($o->getReplyTo()[0]??null)?->getAddress(),"\n";}
