@@ -30,10 +30,11 @@ class MiaGuia
         $r = fn (string $n, array $p = []) => Route::has($n) ? route($n, $p) : '';
 
         return [
-            [['egreso', 'gasto', 'gaste', 'salida de plata', 'pago del arriendo', 'pague'], implode("\n", [
+            [['egreso', 'gasto', 'gaste', 'salida de plata', 'pago del arriendo', 'pague', 'pagos a empleados', 'pago a empleados', 'pagos de nomina'], implode("\n", [
                 'EGRESOS (gastos del negocio) · '.$r('egresos.index'),
                 '- Anotar: menú Egresos → cuadro "Anotar egreso": ¿En qué se gastó?, Valor, Fecha, Tipo de gasto, ¿Cómo se pagó?; si es en efectivo y tiene la caja abierta, la casilla "Lo saqué de mi caja" lo descuenta del efectivo esperado. Foto del recibo y nota son opcionales. Botón "Guardar egreso".',
                 '- Editar: en la lista de la derecha (filtros Desde, Hasta, Tipo, Quién y botón Filtrar) toque el lápiz ✏️ al lado del valor; se abre el formulario debajo; botón "Guardar cambios". El vendedor solo edita los suyos mientras su caja siga abierta (o el mismo día si no tenía caja); el dueño o administrador, todos. Con la caja ya cerrada, el valor y la forma de pago quedan fijos.',
+                '- Imprimir o sacar en Excel: en Egresos, primero filtre (Desde, Hasta, Tipo, Quién → botón "Filtrar"; para lo pagado a trabajadores, Tipo "Pagos a empleados") y luego, arriba, botón "Imprimir" (hoja con todos los egresos filtrados y el total; ahí también se guarda en PDF) o "Exportar a Excel".',
                 '- Borrar: botón de la caneca 🗑️ al lado del egreso (mismas reglas). Si había salido de la caja, vuelve a sumarse al efectivo.',
                 '- El vendedor ve los suyos y los de sus compañeros; no ve los que anota el administrador.',
             ])],

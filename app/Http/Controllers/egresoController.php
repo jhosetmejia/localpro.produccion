@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Caja;
 use App\Models\Egreso;
 use App\Models\MetodoPago;
+use App\Models\Negocio;
+use App\Support\HojaCalculo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -22,18 +24,8 @@ class egresoController extends Controller
     {
         $u = Auth::user();
         $admin = $u->can('ver-egresos-todos');
-        $desde = $request->date('desde') ?? now()->startOfMonth();
-        $hasta = $request->date('hasta') ?? now();
-        $cat = $request->get('categoria');
-        $quien = $request->get('quien');
-
-        $base = Egreso::visiblesPara($u)->whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()]);
-        $lista = (clone $base)->with(['user:id,name', 'metodo:id,nombre,es_efectivo'])
-            ->when($cat && isset(Egreso::CATEGORIAS[$cat]), fn ($q) => $q->where('categoria', $cat))
-            ->when($quien === 'yo', fn ($q) => $q->where('user_id', $u->id))
-            ->when($admin && $quien === 'vendedores', fn ($q) => $q->where('de_admin', false))
-            ->when($admin && $quien === 'admin', fn ($q) => $q->where('de_admin', true))
-            ->orderByDesc('fecha')->orderByDesc('id')->paginate(30)->withQueryString();
+        [$base, $filtrada, $desde, $hasta, $cat, $quien] = $this->consulta($request);
+        $lista = $filtrada->orderByDesc('fecha')->orderByDesc('id')->paginate(30)->withQueryString();
 
         return view('egreso.index', [
             'lista' => $lista,
@@ -44,6 +36,60 @@ class egresoController extends Controller
             'metodos' => MetodoPago::activos()->get(['id', 'nombre', 'es_efectivo']),
             'caja' => Caja::abiertaDe($u->id),
             'desde' => $desde, 'hasta' => $hasta, 'cat' => $cat, 'quien' => $quien,
+        ]);
+    }
+
+    /** Egresos del periodo (base) y con los filtros de tipo y quién: lo mismo para la lista, la hoja impresa y el Excel. */
+    private function consulta(Request $request): array
+    {
+        $u = Auth::user();
+        $admin = $u->can('ver-egresos-todos');
+        $desde = $request->date('desde') ?? now()->startOfMonth();
+        $hasta = $request->date('hasta') ?? now();
+        $cat = $request->get('categoria');
+        $quien = $request->get('quien');
+
+        $base = Egreso::visiblesPara($u)->whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()]);
+        $filtrada = (clone $base)->with(['user:id,name', 'metodo:id,nombre,es_efectivo'])
+            ->when($cat && isset(Egreso::CATEGORIAS[$cat]), fn ($q) => $q->where('categoria', $cat))
+            ->when($quien === 'yo', fn ($q) => $q->where('user_id', $u->id))
+            ->when($admin && $quien === 'vendedores', fn ($q) => $q->where('de_admin', false))
+            ->when($admin && $quien === 'admin', fn ($q) => $q->where('de_admin', true));
+
+        return [$base, $filtrada, $desde, $hasta, $cat, $quien];
+    }
+
+    /** Hoja para imprimir (o guardar en PDF) con todos los egresos filtrados, no solo los de la página. */
+    public function imprimir(Request $request)
+    {
+        [, $filtrada, $desde, $hasta, $cat, $quien] = $this->consulta($request);
+        $lista = $filtrada->orderBy('fecha')->orderBy('id')->get();
+
+        return view('egreso.imprimir', [
+            'lista' => $lista,
+            'total' => (float) $lista->sum('valor'),
+            'porCategoria' => $lista->groupBy('categoria_nombre')->map(fn ($g) => ['n' => $g->count(), 'total' => (float) $g->sum('valor')])->sortByDesc('total'),
+            'desde' => $desde, 'hasta' => $hasta,
+            'tipo' => Egreso::CATEGORIAS[$cat][0] ?? null,
+            'quien' => ['yo' => 'Solo los de ' . Auth::user()->name, 'vendedores' => 'Solo vendedores', 'admin' => 'Solo administración'][$quien] ?? null,
+            'negocio' => Negocio::datos(),
+            'volver' => route('egresos.index', $request->only(['desde', 'hasta', 'categoria', 'quien'])),
+        ]);
+    }
+
+    public function exportar(Request $request)
+    {
+        [, $filtrada, $desde, $hasta] = $this->consulta($request);
+        $lista = $filtrada->orderBy('fecha')->orderBy('id')->get();
+        $filas = [['Fecha', '¿En qué se gastó?', 'Tipo de gasto', 'Forma de pago', 'Anotado por', 'Nota', 'Valor']];
+        foreach ($lista as $e) {
+            $filas[] = [$e->fecha->format('d/m/Y'), $e->concepto, $e->categoria_nombre, $e->metodo->nombre ?? 'Sin forma de pago', $e->user->name ?? '—', $e->nota, (float) $e->valor];
+        }
+        $filas[] = ['TOTAL', '', '', '', '', '', (float) $lista->sum('valor')];
+
+        return response(HojaCalculo::xlsx($filas, 'Egresos', [12, 36, 28, 18, 22, 32, 16]), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="egresos-' . $desde->format('Ymd') . '-' . $hasta->format('Ymd') . '.xlsx"',
         ]);
     }
 
