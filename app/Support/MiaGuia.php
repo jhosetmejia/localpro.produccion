@@ -160,7 +160,33 @@ class MiaGuia
         uasort($hits, fn ($a, $b) => $b[0] <=> $a[0]);
         $txt = array_column(array_slice($hits, 0, 3), 1);
 
+        // 2026-12-23: cada tema va marcado como de SU pantalla (Mía estaba pasando los botones de Reportes a Egresos)
+        $txt = array_map(fn ($x) => '=== PANTALLA: '.strtok($x, "\n")." (estos botones son SOLO de esta pantalla) ===\n".trim((string) strstr($x, "\n")), $txt);
+        $botones = MiaPantallas::botones($texto);
+
         return "CÓMO SE HACE (pasos reales del panel; usa SOLO estos, no inventes otros):\n".self::mapa()
-            .($txt ? "\n\n".implode("\n\n", $txt) : '');
+            .($txt ? "\n\n".implode("\n\n", $txt) : '')
+            .($botones !== '' ? "\n\n".$botones : '');
+    }
+
+    /** Los pasos escritos a mano de las pantallas dadas (para revisar la respuesta). Sin pantallas, todos. */
+    public static function deLasPantallas(array $pantallas): string
+    {
+        $r = [];
+        foreach (self::temas() as [, $txt]) {
+            $titulo = mb_strtolower((string) strtok($txt, "\n"));
+            $ok = ! $pantallas;
+            foreach ($pantallas as $p) {
+                $ok = $ok || str_contains($titulo, mb_strtolower($p === 'Vender (POS)' ? '(pos)' : $p))
+                    || (in_array($p, ['Mi caja', 'Cierres de caja'], true) && str_contains($titulo, 'caja'))
+                    || (in_array($p, ['Existencias', 'Resumen y conteo', 'Entradas de mercancía', 'Proveedores'], true) && str_contains($titulo, 'inventario'))
+                    || ($p === 'Personalizar menú' && str_contains($titulo, 'menú'));
+            }
+            if ($ok) {
+                $r[] = $txt;
+            }
+        }
+
+        return implode("\n", $r);
     }
 }

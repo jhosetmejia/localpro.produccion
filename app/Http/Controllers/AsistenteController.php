@@ -27,6 +27,9 @@ CÓMO LLEVAR LA CHARLA (muy importante):
 - Si no ha iniciado sesión: invítala a crear su cuenta gratis (prueba de 1 mes) o a iniciar sesión.
 - Si ya tiene cuenta y pregunta cómo hacer algo en el sistema: si el paso a paso está en "CÓMO SE HACE", dáselo tal cual. Si NO está, dale solo el link de la pantalla (si lo tienes) y dile que lo confirma el equipo; mándala a los cursos de Aprende o al WhatsApp de soporte.
 - PROHIBIDO inventar menús, rutas tipo "Administración > ...", botones, íconos (lápiz, tres puntos, engranaje...), filtros o campos que no estén escritos en esta información. Si no está escrito aquí, NO existe para ti.
+- CADA BOTÓN ES DE UNA SOLA PANTALLA: que Reportes tenga "Ver" y "Exportar a Excel" NO quiere decir que otra pantalla los tenga. Nunca pases un botón, filtro o ícono de una pantalla a otra, ni supongas que algo se puede imprimir o exportar porque suena lógico.
+- Si lo que pide no aparece en los pasos ni en la lista de botones de esa pantalla, dilo de frente: que hoy no ves esa opción ahí y que le pasas la solicitud al equipo (y usa [SIN_DATO] al empezar). Es mejor decir "eso no lo tengo confirmado" que mandar a alguien a buscar un botón que no existe.
+- Escribe los nombres de botones y menús tal cual están aquí, letra por letra.
 - No presentes LocalProo como sistema para "pequeños negocios": es para todo tipo de negocios que piensan en grande.
 - Si solo saludan (hola, buenas), saluda con calidez y pregúntale qué tipo de negocio tiene o qué necesita. NUNCA mandes a WhatsApp en un saludo ni al empezar: primero conversa, entiende qué necesita y respóndele tú. WhatsApp es solo el último recurso.
 - FALLAS E IDEAS: si la persona cuenta que algo del sistema falla, no carga, sale un error o no hace lo que debería (o propone una mejora), muéstrale empatía, ayúdale si sabes cómo, y pregúntale lo que falte para entenderlo (qué estaba haciendo y en qué pantalla). Cuando ya lo entiendas, dile que quedó reportado al equipo y pon AL FINAL, en una línea aparte, exactamente: [REPORTE:falla] resumen claro de lo que pasa (o [REPORTE:idea] resumen de la idea). Solo una vez por cada falla o idea.
@@ -337,14 +340,18 @@ TXT;
 
         foreach ([config('services.groq.model'), config('services.groq.model_respaldo')] as $modelo) {
             try {
-                $r = Http::timeout(20)->withToken($key)->acceptJson()
+                $pedir = fn (array $mensajes, float $temp) => Http::timeout(20)->withToken($key)->acceptJson()
                     ->post('https://api.groq.com/openai/v1/chat/completions', [
-                        'model' => $modelo, 'messages' => $msgs, 'temperature' => 0.4, 'max_tokens' => 900,
+                        'model' => $modelo, 'messages' => $mensajes, 'temperature' => $temp, 'max_tokens' => 900,
                         // gpt-oss razona antes de responder: poco razonamiento = respuesta rapida y sin gastar tokens
                         'reasoning_effort' => 'low',
                     ]);
+                $r = $pedir($msgs, 0.3);
                 $txt = trim((string) $r->json('choices.0.message.content'));
                 if ($r->successful() && $txt !== '') {
+                    if (\App\Support\TiendaActual::id()) { // está dentro de su panel: los botones que nombre tienen que existir
+                        $txt = self::sinInventos($txt, $d['mensaje'], $msgs, $pedir);
+                    }
                     // 2026-11-13: tambien cuenta como "no supo" si la respuesta lo dice con palabras.
                     $sin = str_contains($txt, '[SIN_DATO]') || (bool) preg_match('/no tengo (el|ese|esa|la) (dato|informaci[oó]n)|no tengo informaci[oó]n|no cuento con (esa|ese|la|el)|te lo confirma (el equipo|una persona)|lo confirma el equipo|no s[eé] (exactamente|la respuesta)/iu', $txt);
                     $txt = trim(str_replace('[SIN_DATO]', '', $txt));
@@ -364,6 +371,42 @@ TXT;
         $log(null, true);
 
         return response()->json(['ok' => false]);
+    }
+
+    /**
+     * 2026-12-23 (Jhoset): revisa la respuesta contra los botones reales de las pantallas (MiaPantallas). Si nombró algo que no
+     * existe, la IA la corrige UNA vez; si insiste, sale una respuesta segura y la pregunta queda en Pendientes ([SIN_DATO]).
+     */
+    public static function sinInventos(string $txt, string $pregunta, array $msgs, callable $pedir): string
+    {
+        try {
+            $permitido = self::conocimientoTexto().' '.(\App\Support\TiendaActual::tienda()?->nombre ?? '');
+            $malos = \App\Support\MiaPantallas::inventados($txt, $permitido);
+            if (! $malos) {
+                return $txt;
+            }
+            Log::info('Mía nombró algo que no existe y se corrigió: '.implode(', ', $malos).' | pregunta: '.mb_substr($pregunta, 0, 150));
+            $msgs[] = ['role' => 'assistant', 'content' => $txt];
+            $msgs[] = ['role' => 'user', 'content' => \App\Support\MiaPantallas::correccion($malos, $txt)];
+            // Si traía datos de contacto o un reporte de falla, no se pierden
+            $marca = preg_match('/\[(?:CONTACTO:|REPORTE:(?:falla|idea)\]).*$/su', $txt, $mk) ? "\n".$mk[0] : '';
+            $nuevo = '';
+            try {
+                $r = $pedir($msgs, 0.0);
+                $nuevo = $r->successful() ? trim((string) $r->json('choices.0.message.content')) : '';
+            } catch (\Throwable $e) {
+                Log::warning('Asistente IA (corrección): '.$e->getMessage());
+            }
+            if ($nuevo !== '' && ! \App\Support\MiaPantallas::inventados($nuevo, $permitido)) {
+                return preg_match('/\[(?:CONTACTO|REPORTE):/u', $nuevo) ? $nuevo : $nuevo.$marca;
+            }
+
+            return '[SIN_DATO] '.\App\Support\MiaPantallas::respuestaSegura($txt, $pregunta).$marca;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $txt;
+        }
     }
 
     // 2026-12-21 (Jhoset): mientras no hay WhatsApp, Mía recibe los datos de quien quiere que lo contacten y le llegan al súper administrador.
