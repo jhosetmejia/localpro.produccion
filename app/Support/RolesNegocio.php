@@ -119,6 +119,9 @@ class RolesNegocio
         // Eventos usa EVENTOS_POR_DEFECTO; instituto y conjunto tienen su propio panel de administración
     ];
 
+    // Al encender Eventos
+    public const EVENTOS_POR_DEFECTO = ['ev_admin', 'ev_contabilidad', 'ev_logistica', 'ev_diseno', 'puerta'];
+
     // Si un negocio que no es restaurante enciende Pedidos, se le agregan estos
     public const PEDIDOS_OTRO = ['caja', 'mesero', 'cocina'];
 
