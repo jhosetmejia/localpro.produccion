@@ -2,6 +2,7 @@
 require __DIR__.'/vendor/autoload.php'; $app=require __DIR__.'/bootstrap/app.php'; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 use App\Models\{User,Tienda,Egreso}; use App\Support\TiendaActual; use Illuminate\Support\Facades\{Auth,View}; use Illuminate\Http\Request; use Spatie\Permission\Models\Permission;
 try {
+use_tablas();
 foreach (['ver-egresos-todos','registrar-egresos'] as $p) Permission::findOrCreate($p,'web');
 app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 $t=Tienda::forceCreate(['nombre'=>'Restaurante Prueba','slug'=>'r-prueba','nit'=>'900123']); $t2=Tienda::forceCreate(['nombre'=>'Otra','slug'=>'otra']);
@@ -24,3 +25,8 @@ $ok('mia',str_contains(App\Support\MiaGuia::para('como imprimo los egresos de no
 foreach(str_split(base64_encode(gzencode($h,9)),3500) as $k=>$c) echo "HTML$k $c\n";
 echo $f?"MAL\n":"TODO-OK\n";
 } catch(\Throwable $e){ echo get_class($e),': ',substr($e->getMessage(),0,900),' ',$e->getFile(),':',$e->getLine(),"\n"; }
+
+function use_tablas(){ $S='Illuminate\\Support\\Facades\\Schema';
+ if(!$S::hasTable('role_has_permissions')) $S::create('role_has_permissions',function($t){$t->unsignedBigInteger('permission_id');$t->unsignedBigInteger('role_id');});
+ foreach(['permission','role'] as $x) if(!$S::hasTable("model_has_{$x}s")) $S::create("model_has_{$x}s",function($t) use($x){$t->unsignedBigInteger("{$x}_id");$t->string('model_type');$t->unsignedBigInteger('model_id');});
+}
