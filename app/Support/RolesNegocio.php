@@ -119,6 +119,9 @@ class RolesNegocio
         // Eventos usa EVENTOS_POR_DEFECTO; instituto y conjunto tienen su propio panel de administración
     ];
 
+    // Al encender Eventos
+    public const EVENTOS_POR_DEFECTO = ['ev_admin', 'ev_contabilidad', 'ev_logistica', 'ev_diseno', 'puerta'];
+
     // Si un negocio que no es restaurante enciende Pedidos, se le agregan estos
     public const PEDIDOS_OTRO = ['caja', 'mesero', 'cocina'];
 
@@ -143,6 +146,21 @@ class RolesNegocio
             if ($tienda->mod_pedidos && \Illuminate\Support\Facades\Schema::hasTable('pedido_estaciones')) PedidoEstacion::asegurar();
             $n = 0;
             foreach ($claves as $clave) {
+                if (NegocioRol::where('nombre', self::PLANTILLAS[$clave][0])->exists()) continue;
+                self::desdePlantilla($clave);
+                $n++;
+            }
+            return $n;
+        });
+    }
+
+    /** Al encender Eventos: Administrador del evento, Contabilidad, Logística, Diseño y Puerta (solo los que falten). */
+    public static function crearEventosPorDefecto(\App\Models\Tienda $tienda): int
+    {
+        if (!$tienda->mod_eventos) return 0;
+        return (int) TiendaActual::como($tienda->id, function () {
+            $n = 0;
+            foreach (self::EVENTOS_POR_DEFECTO as $clave) {
                 if (NegocioRol::where('nombre', self::PLANTILLAS[$clave][0])->exists()) continue;
                 self::desdePlantilla($clave);
                 $n++;
