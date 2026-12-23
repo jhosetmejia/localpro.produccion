@@ -151,6 +151,21 @@ class RolesNegocio
         });
     }
 
+    /** Al encender Eventos: Administrador del evento, Contabilidad, Logística, Diseño y Puerta (solo los que falten). */
+    public static function crearEventosPorDefecto(\App\Models\Tienda $tienda): int
+    {
+        if (!$tienda->mod_eventos) return 0;
+        return (int) TiendaActual::como($tienda->id, function () {
+            $n = 0;
+            foreach (self::EVENTOS_POR_DEFECTO as $clave) {
+                if (NegocioRol::where('nombre', self::PLANTILLAS[$clave][0])->exists()) continue;
+                self::desdePlantilla($clave);
+                $n++;
+            }
+            return $n;
+        });
+    }
+
     // [grupo => [permiso => texto]] con lo que este negocio puede dar
     public static function disponibles(): array
     {
