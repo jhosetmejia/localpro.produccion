@@ -15,6 +15,9 @@ class WaPlantilla extends Model
 
     protected $fillable = ['cuenta_id', 'titulo', 'nombre', 'idioma', 'categoria', 'cuerpo', 'imagen', 'boton_texto', 'boton_url', 'estado', 'motivo', 'meta_id'];
 
+    // Se mandan a Meta antes de guardarla en la base, así que no pueden depender de los valores por defecto de la tabla
+    protected $attributes = ['idioma' => 'es', 'categoria' => 'MARKETING', 'estado' => 'PENDING'];
+
     public const ESTADOS = ['PENDING' => ['En revisión de Meta', '#f5a300'], 'APPROVED' => ['Aprobada', '#16b34a'], 'REJECTED' => ['Rechazada', '#d61f69'],
         'PAUSED' => ['Pausada por Meta', '#8a6400'], 'DISABLED' => ['Desactivada por Meta', '#6b7570']];
 
