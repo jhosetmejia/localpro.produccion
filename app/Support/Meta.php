@@ -198,6 +198,12 @@ class Meta
         }
     }
 
+    /** Cambia la foto de perfil de la página (dirección pública de la imagen). */
+    public static function fotoPerfil(RedCuenta $c, string $url): void
+    {
+        self::post($c->page_id . '/picture', ['picture' => $url, 'access_token' => $c->page_token]);
+    }
+
     // ---------- Mensajes ----------
     /** Trae las conversaciones recientes (al conectar o con el botón "Actualizar"). */
     /** Avisos de la última sincronización (para mostrarlos en pantalla). */
