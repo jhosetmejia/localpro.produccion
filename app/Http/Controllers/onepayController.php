@@ -75,11 +75,19 @@ class onepayController extends Controller
             return response()->json(['ok' => false], 401);
         }
         $ev = json_decode($cuerpo, true) ?: [];
-        $id = (string) data_get($ev, 'data.id', '');
-        if (in_array((string) data_get($ev, 'event'), ['charge.paid', 'charge.failed'], true) && $id !== ''
-            && ($pago = PagoSuscripcion::where('onepay_id', $id)->first())) {
+        // Formato de OnePay: {"charge": {...}, "event": {"type": "charge.paid"}} (el tipo también llega en x-webhook-event)
+        $tipo = data_get($ev, 'event.type') ?: (is_string($ev['event'] ?? null) ? $ev['event'] : $request->header('x-webhook-event'));
+        $c = (array) (data_get($ev, 'charge') ?: data_get($ev, 'data', []));
+        $id = (string) ($c['id'] ?? '');
+        $pago = null;
+        if (in_array($tipo, ['charge.paid', 'charge.failed'], true) && $id !== '') {
+            // El id del aviso puede no ser el mismo de la creación: también se busca por nuestra referencia (external_id)
+            $pago = PagoSuscripcion::where('onepay_id', $id)->first()
+                ?: PagoSuscripcion::whereNotNull('onepay_id')->where('referencia', (string) ($c['external_id'] ?? '-'))->first();
+        }
+        if ($pago) {
             // Lo que manda es lo que diga OnePay al consultarlo; si no responde, vale el aviso firmado
-            OnePay::aplicar($pago, OnePay::cobro($id) ?: (array) data_get($ev, 'data', []));
+            OnePay::aplicar($pago, OnePay::cobro($pago->onepay_id) ?: OnePay::cobro($id) ?: $c);
         }
 
         return response()->json(['ok' => true]);

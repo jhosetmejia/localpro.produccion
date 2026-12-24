@@ -63,6 +63,11 @@ class OnePay
     /** ¿Este pago va por Bre-B? Solo pesos colombianos y desde el umbral. */
     public static function aplica(float $pesos, string $moneda = 'COP'): bool
     {
+        // Con llave de PRUEBA solo lo ve el súper admin (para probar en producción sin que los clientes vean un QR de prueba)
+        if (self::esPruebas() && ! (auth()->check() && auth()->user()->es_superadmin)) {
+            return false;
+        }
+
         return self::activo() && $moneda === Moneda::COP && $pesos >= self::umbral();
     }
 
@@ -74,6 +79,10 @@ class OnePay
     /** Crea el cobro Bre-B (QR + llave de un solo uso) y lo deja guardado en el pago. Lanza \RuntimeException con mensaje para la persona. */
     public static function crearCobro(PagoSuscripcion $pago, string $titulo): array
     {
+        // Con llave de prueba el pago queda marcado como prueba: no genera comisiones, referidos ni cuenta como ingreso
+        if (self::esPruebas() && ! $pago->es_prueba) {
+            $pago->forceFill(['referencia' => PagoSuscripcion::PREFIJO_PRUEBA.$pago->referencia])->save();
+        }
         $pesos = (int) round(Wompi::pesos($pago));
         try {
             $r = self::http()->withHeaders(['x-idempotency' => $pago->referencia])->post(self::API.'/charges/bre-b', [
@@ -130,14 +139,23 @@ class OnePay
     /** Aplica el estado del cobro de OnePay al pago (idempotente). */
     public static function aplicar(PagoSuscripcion $pago, array $c): PagoSuscripcion
     {
-        $estado = (string) ($c['status'] ?? '');
+        // OnePay documenta paid/failed para Bre-B y succeeded/declined para los demás cargos: se aceptan los dos nombres
+        $estado = ['succeeded' => 'paid', 'declined' => 'failed'][$c['status'] ?? ''] ?? (string) ($c['status'] ?? '');
         if (! in_array($estado, ['paid', 'failed'], true)) {
             return $pago;
         }
 
         return DB::transaction(function () use ($pago, $c, $estado) {
             $pago = PagoSuscripcion::whereKey($pago->id)->lockForUpdate()->first();
-            if ($pago->estado !== 'pendiente') {
+            // Un pago que entró tarde (ya se había dado por vencido) también vale: la plata sí llegó
+            $tarde = $estado === 'paid' && $pago->estado === 'rechazado' && $pago->onepay_id;
+            if ($pago->estado !== 'pendiente' && ! $tarde) {
+                return $pago;
+            }
+            // Con la llave real, un cobro de prueba nunca activa un plan
+            if ($estado === 'paid' && ! empty($c['is_test']) && ! self::esPruebas()) {
+                Log::warning('OnePay: cobro de prueba ignorado', ['ref' => $pago->referencia]);
+
                 return $pago;
             }
             if ($estado === 'failed') {
