@@ -17,6 +17,8 @@ class Kernel extends ConsoleKernel
     {
         // $schedule->command('inspire')->hourly();
         $schedule->command('wompi:conciliar')->everyTenMinutes()->withoutOverlapping();
+        // 2026-12-19: Bre-B con OnePay: pagos pendientes cuyo aviso no llegó
+        $schedule->command('onepay:conciliar')->everyFiveMinutes()->withoutOverlapping();
         // Vigilante de errores: si alguien recibe un error, le llega un correo al súper administrador
         $schedule->command('localpro:vigilar-errores')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('localpro:vigilar-respaldos')->hourlyAt(35)->withoutOverlapping();

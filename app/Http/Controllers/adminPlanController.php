@@ -65,7 +65,12 @@ class adminPlanController extends Controller
             'meta_graph_version' => ['nullable', 'regex:/^v\d+\.\d+$/'],
             'youtube_client_id' => ['nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9._\-]*$/'],
             'youtube_client_secret' => 'nullable|string|max:200',
+            'onepay_llave' => ['nullable', 'string', 'max:200', 'regex:/^sk_[A-Za-z0-9_\-]+$/'],
+            'onepay_webhook_secreto' => 'nullable|string|max:200',
+            'onepay_webhook_token' => 'nullable|string|max:200',
+            'onepay_umbral' => 'nullable|integer|min:1000|max:100000000',
         ], [
+            'onepay_llave.regex' => 'La llave privada de OnePay empieza por sk_ (sk_test_ para pruebas) y no lleva espacios.',
             'youtube_client_id.regex' => 'El ID de cliente de Google termina en .apps.googleusercontent.com y no lleva espacios.',
             'meta_graph_version.regex' => 'La versión de la API va así: v24.0',
         ]);
@@ -94,6 +99,12 @@ class adminPlanController extends Controller
             Ajuste::guardar('tasa_ves_usd', $nueva);
         }
         \App\Support\Moneda::olvidar();
+        // 2026-12-19 (Jhoset): OnePay (Bre-B). Las llaves se guardan cifradas; vacío = no cambiar.
+        foreach (['onepay_llave', 'onepay_webhook_secreto', 'onepay_webhook_token'] as $k) {
+            if ($request->filled($k)) \App\Support\OnePay::guardarSecreto($k, trim((string) $request->input($k)));
+        }
+        if ($request->boolean('onepay_quitar')) foreach (['onepay_llave', 'onepay_webhook_secreto', 'onepay_webhook_token'] as $k) \App\Support\OnePay::guardarSecreto($k, '');
+        if ($request->filled('onepay_umbral')) Ajuste::guardar('onepay_umbral', (int) $request->input('onepay_umbral'));
         if ($request->filled('productos_paquete_cantidad')) Ajuste::guardar('productos_paquete_cantidad', (int) $request->input('productos_paquete_cantidad'));
         if ($request->has('ejemplos_tiendas')) Ajuste::guardar(asesorEjemplosController::AJUSTE, mb_substr(strtoupper(preg_replace('/[^A-Za-z0-9,\-]/', '', str_replace([' ', ';'], ',', (string) $request->input('ejemplos_tiendas')))), 0, 300));
         if ($request->has('meta_config_id')) Ajuste::guardar('meta_config_id', preg_replace('/\D/', '', (string) $request->input('meta_config_id')));
