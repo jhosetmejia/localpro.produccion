@@ -61,6 +61,7 @@ class adminPlanController extends Controller
             'productos_paquete_cantidad' => 'nullable|integer|min:1|max:100000',
             'tasa_ves_usd' => 'nullable|numeric|min:0|max:100000000',
             'meta_config_id' => 'nullable|string|max:40',
+            'meta_wa_config_id' => 'nullable|string|max:40',
             'meta_graph_version' => ['nullable', 'regex:/^v\d+\.\d+$/'],
             'youtube_client_id' => ['nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9._\-]*$/'],
             'youtube_client_secret' => 'nullable|string|max:200',
@@ -96,6 +97,7 @@ class adminPlanController extends Controller
         if ($request->filled('productos_paquete_cantidad')) Ajuste::guardar('productos_paquete_cantidad', (int) $request->input('productos_paquete_cantidad'));
         if ($request->has('ejemplos_tiendas')) Ajuste::guardar(asesorEjemplosController::AJUSTE, mb_substr(strtoupper(preg_replace('/[^A-Za-z0-9,\-]/', '', str_replace([' ', ';'], ',', (string) $request->input('ejemplos_tiendas')))), 0, 300));
         if ($request->has('meta_config_id')) Ajuste::guardar('meta_config_id', preg_replace('/\D/', '', (string) $request->input('meta_config_id')));
+        if ($request->has('meta_wa_config_id')) Ajuste::guardar('meta_wa_config_id', preg_replace('/\D/', '', (string) $request->input('meta_wa_config_id')));
         if ($request->has('meta_graph_version')) Ajuste::guardar('meta_graph_version', trim((string) $request->input('meta_graph_version')));
         // YouTube (proyecto de Google Cloud de LocalPro): el secreto se guarda cifrado y si se deja vacío no se cambia
         if ($request->has('youtube_client_id')) Ajuste::guardar('youtube_client_id', trim((string) $request->input('youtube_client_id')));

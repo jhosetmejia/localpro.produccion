@@ -87,6 +87,7 @@
                         <div class="col-md-6"><label class="form-label small fw-bold mb-1">Configuración de inicio de sesión (config_id)</label><input name="meta_config_id" class="form-control" value="{{ $metaConfigId }}" placeholder="{{ config('services.meta.config_id') ?: 'Ej. 3027406647434289' }}" inputmode="numeric"></div>
                         <div class="col-md-3"><label class="form-label small fw-bold mb-1">Versión de la API</label><input name="meta_graph_version" class="form-control" value="{{ $metaVersion }}" placeholder="{{ \App\Support\Meta::v() }}"></div>
                         <div class="col-md-3 d-grid align-items-end"><a href="{{ route('admin.planes.index', ['revisar_meta' => 1]) }}#metaDiag" class="btn btn-outline-primary mt-auto"><i class="fa-solid fa-stethoscope me-1"></i>Revisar conexión</a></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold mb-1"><i class="fa-brands fa-whatsapp me-1" style="color:#25d366"></i>Configuración de WhatsApp (registro integrado)</label><input name="meta_wa_config_id" class="form-control" value="{{ \App\Models\Ajuste::valor('meta_wa_config_id') }}" placeholder="config_id de WhatsApp" inputmode="numeric"><small class="text-muted">Con esto y la app en vivo, cada negocio conecta su número solo en Mis redes → WhatsApp masivo.</small></div>
                     </div>
                     @if ($metaDiag)
                     <ul class="list-unstyled mt-3 mb-0" id="metaDiag">

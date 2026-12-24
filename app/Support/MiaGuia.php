@@ -134,6 +134,11 @@ class MiaGuia
                 'NÓMINA · '.$r('nomina.index'),
                 '- Menú Nómina: primero "Empleados" para registrarlos. "Liquidar un periodo": Desde, Hasta, Fecha de pago → "Crear y calcular"; en Periodos, botón "Abrir" para verlo. "Nómina electrónica" para enviarla a la DIAN. Configuración: cómo maneja la nómina, pago, prefijo, exoneración (Art. 114-1 E.T.).',
             ])],
+            [['masivo', 'campaña', 'plantilla', 'whatsapp masivo', 'difusion'], implode("\n", [
+                'WHATSAPP MASIVO (API oficial de Meta) · '.$r('whatsapp.index').' · se está activando por etapas: si en Mis redes no le sale la pestaña "WhatsApp masivo", todavía no está disponible para ese negocio.',
+                '- Mis redes → pestaña "WhatsApp masivo": "Conectar mi WhatsApp"; "Plantillas" (escribir y "Enviar a Meta para aprobar"); "Personas autorizadas" → "Agregar personas"; "Nueva campaña" → "Continuar" → "Enviarme una prueba" → "Enviar campaña" (ahora o programada). Se puede pausar o cancelar.',
+                '- Solo se escribe a quien autorizó; Meta cobra los mensajes directamente al negocio; la publicidad solo sale de lunes a viernes 7 a. m.–7 p. m. y sábados 8 a. m.–3 p. m. (Ley 2300 de 2023).',
+            ])],
             [['enlace', 'linktree', 'link en bio', 'mis enlaces'], implode("\n", [
                 'MIS ENLACES (tipo Linktree) · '.$r('enlaces.index'),
                 '- Mi negocio → "Mis enlaces": "Agregar" (enlace, título, destacar, fechas para aparecer/ocultarse), subir/bajar, ocultar, editar ✏️, eliminar; "Perfil y diseño" (foto, descripción, tema, botones, redes) → "Guardar perfil"; "Publicar ahora", "Copiar", "Compartir", "QR"; estadísticas.',

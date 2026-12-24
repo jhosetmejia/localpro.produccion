@@ -53,7 +53,7 @@ class redesController extends Controller
         $cuentaSel = $this->cuentaElegida($request, $cuentas);
         $convs = RedConversacion::with('cuenta')
             ->when($cuentaSel, fn ($w) => $w->where('cuenta_id', $cuentaSel))
-            ->when(in_array($filtro, ['facebook', 'instagram', 'correo'], true), fn ($w) => $w->where('plataforma', $filtro))
+            ->when(in_array($filtro, ['facebook', 'instagram', 'whatsapp', 'correo'], true), fn ($w) => $w->where('plataforma', $filtro))
             ->when($filtro === 'sin_leer', fn ($w) => $w->where('no_leidos', '>', 0))
             ->when(isset(RedConversacion::ETIQUETAS[$filtro]), fn ($w) => $w->where('etiqueta', $filtro))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('contacto_nombre', 'like', "%$q%")->orWhere('contacto_usuario', 'like', "%$q%")->orWhere('ultimo_texto', 'like', "%$q%")))
@@ -77,7 +77,7 @@ class redesController extends Controller
         $cuentaSel = $this->cuentaElegida($request, $this->cuentas());
         return response()->json(RedConversacion::query()
             ->when($cuentaSel, fn ($w) => $w->where('cuenta_id', $cuentaSel))
-            ->when(in_array($filtro, ['facebook', 'instagram', 'correo'], true), fn ($w) => $w->where('plataforma', $filtro))
+            ->when(in_array($filtro, ['facebook', 'instagram', 'whatsapp', 'correo'], true), fn ($w) => $w->where('plataforma', $filtro))
             ->when($filtro === 'sin_leer', fn ($w) => $w->where('no_leidos', '>', 0))
             ->when(isset(RedConversacion::ETIQUETAS[$filtro]), fn ($w) => $w->where('etiqueta', $filtro))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('contacto_nombre', 'like', "%$q%")->orWhere('contacto_usuario', 'like', "%$q%")->orWhere('ultimo_texto', 'like', "%$q%")))
@@ -100,7 +100,7 @@ class redesController extends Controller
             'id' => $c->id, 'plataforma' => $c->plataforma, 'nombre' => $c->nombre, 'usuario' => $c->contacto_usuario, 'foto' => $c->contacto_foto,
             'texto' => $c->ultimo_texto, 'cuando' => $c->ultimo_en?->locale('es')->diffForHumans(null, true, true), 'no_leidos' => $c->no_leidos,
             'etiqueta' => $c->etiqueta, 'cliente_id' => $c->cliente_id, 'puede' => $c->puede_responder,
-            'vence' => $c->vence_en?->locale('es')->diffForHumans(), 'horas' => \App\Support\Meta::ventanaHoras(),
+            'vence' => $c->vence_en?->locale('es')->diffForHumans(), 'horas' => $c->horas_ventana, 'telefono' => $c->plataforma === 'whatsapp' && ctype_digit((string) $c->contacto_id) ? $c->contacto_id : null,
             'correo' => $c->plataforma === 'correo' ? $c->contacto_id : null, 'asunto' => $c->asunto,
         ];
     }
@@ -124,6 +124,7 @@ class redesController extends Controller
         $texto = trim((string) ($d['texto'] ?? ''));
         if ($texto === '' && empty($d['imagen'])) return response()->json(['message' => 'Escriba el mensaje.'], 422);
         if (!$conversacion->puede_responder) {
+            if ($conversacion->plataforma === 'whatsapp') return response()->json(['message' => 'Pasaron más de 24 horas desde el último mensaje del cliente. Escríbale desde el celular o con una plantilla en WhatsApp masivo.'], 422);
             $plazo = \App\Support\Meta::ventanaHoras() > 24 ? '7 días' : '24 horas';
             return response()->json(['message' => 'Pasaron más de ' . $plazo . ' desde el último mensaje del cliente: Meta no deja responder por aquí. Escríbale por WhatsApp o espere a que vuelva a escribir.'], 422);
         }
@@ -141,8 +142,9 @@ class redesController extends Controller
         }
         try {
             $mids = [];
-            if (!empty($d['imagen'])) $mids[] = [Meta::enviar($conversacion, null, $d['imagen']), null, $d['imagen']];
-            if ($texto !== '') $mids[] = [Meta::enviar($conversacion, $texto), $texto, null];
+            $por = $conversacion->plataforma === 'whatsapp' ? \App\Support\WhatsApp::responder(...) : Meta::enviar(...);
+            if (!empty($d['imagen'])) $mids[] = [$por($conversacion, null, $d['imagen']), null, $d['imagen']];
+            if ($texto !== '') $mids[] = [$por($conversacion, $texto), $texto, null];
         } catch (Throwable $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -205,6 +207,7 @@ class redesController extends Controller
             @set_time_limit(300);
             Meta::$hasta = microtime(true) + 240; // máximo 4 minutos en total
             foreach (RedCuenta::withoutGlobalScopes()->whereIn('id', $ids)->get() as $c) {
+                if ($c->es_whatsapp) continue; // llegan solos por el webhook
                 Meta::$avisos = [];
                 try {
                     if ($c->es_correo) {
@@ -575,6 +578,8 @@ class redesController extends Controller
         if ($cuenta->es_youtube) {
             // Se le devuelve el permiso a Google para que no quede acceso guardado
             try { \Illuminate\Support\Facades\Http::timeout(10)->asForm()->post('https://oauth2.googleapis.com/revoke', ['token' => $cuenta->youtube_token['refresh'] ?? '']); } catch (Throwable $e) {}
+        } elseif ($cuenta->es_whatsapp) {
+            \App\Support\WhatsApp::desconectar($cuenta);
         } elseif (!$cuenta->es_correo) {
             Meta::desuscribir($cuenta);
         }
@@ -587,7 +592,7 @@ class redesController extends Controller
         $cuentas = RedCuenta::orderByRaw("estado = 'desconectada'")->orderBy('page_nombre')->get();
         // "Revisar mensajes": compara lo que tiene Meta con lo guardado, para saber si algo no está llegando
         $revision = request()->boolean('revisar') && Meta::activo()
-            ? $cuentas->where('estado', '<>', 'desconectada')->reject(fn ($c) => $c->es_correo || $c->es_youtube)->flatMap(fn ($c) => Meta::probarCuenta($c))->all() : null;
+            ? $cuentas->where('estado', '<>', 'desconectada')->reject(fn ($c) => $c->es_correo || $c->es_youtube || $c->es_whatsapp)->flatMap(fn ($c) => Meta::probarCuenta($c))->all() : null;
         return view('redes.cuentas', ['cuentas' => $cuentas, 'activo' => Meta::activo(), 'revision' => $revision,
             'ytActivo' => YouTube::activo(), 'cupoYt' => YouTube::MAX_CANALES - $this->canalesYoutube()->count(),
             'webhook' => \App\Models\Ajuste::valor('meta_ultimo_webhook'),

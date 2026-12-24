@@ -393,6 +393,10 @@ class Meta
 
     public static function procesarEvento(array $ev): void
     {
+        if (($ev['object'] ?? '') === 'whatsapp_business_account') {
+            WhatsApp::procesarEvento($ev);
+            return;
+        }
         $esIg = ($ev['object'] ?? '') === 'instagram';
         foreach ($ev['entry'] ?? [] as $entry) {
             $propio = (string) ($entry['id'] ?? '');
