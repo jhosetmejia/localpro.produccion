@@ -98,13 +98,9 @@
                         <button type="button" class="toggle-pass" aria-label="Mostrar contraseña" onclick="var p=document.getElementById('password');p.type=p.type==='password'?'text':'password'"><i class="fa-regular fa-eye"></i></button>
                     </div>
                 </div>
-                <div class="field">
-                    <label for="password_confirmation">Confirmar contraseña</label>
-                    <div class="input">
-                        <i class="fa-solid fa-lock"></i>
-                        <input id="password_confirmation" name="password_confirmation" type="password" placeholder="Repita la contraseña" autocomplete="new-password" required />
-                    </div>
-                </div>
+                {{-- 2026-12-24: el código (opcional) va recogido para que el formulario sea corto; abre solo si ya trae código --}}
+                <details class="opcionales" @if (old('codigo_asesor', $codigoAsesor ?? '') || $errors->has('codigo_asesor')) open @endif style="margin:.2rem 0 .9rem">
+                    <summary style="cursor:pointer;font-weight:800;padding:.7rem 0">¿Tiene código de asesor o de un amigo? (opcional)</summary>
                 <div class="field">
                     <label for="codigo_asesor">Código de asesor o de un negocio amigo <span style="font-weight:500;opacity:.7">(opcional)</span></label>
                     <div class="input">
@@ -112,6 +108,7 @@
                         <input id="codigo_asesor" name="codigo_asesor" type="text" maxlength="20" placeholder="Código de su asesor (LCP-00012) o del negocio que lo invitó (LCT-00012)" value="{{ old('codigo_asesor', $codigoAsesor ?? '') }}" style="text-transform:uppercase" autocomplete="off" />
                     </div>
                 </div>
+                </details>
                 <div class="field">
                     <label for="conocio">¿Cómo nos conoció? <span style="font-weight:500;opacity:.7">(opcional)</span></label>
                     <div class="input">
