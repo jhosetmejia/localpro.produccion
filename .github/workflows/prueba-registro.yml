@@ -1,0 +1,22 @@
+name: Prueba registro corto
+on:
+  push:
+    branches: [pruebas/registro-corto]
+jobs:
+  probar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, gd, intl, zip, pdo_mysql, bcmath
+      - run: composer remove --dev laravel/pint --no-update --no-interaction && composer install --no-interaction --prefer-dist --no-progress --no-scripts
+      - run: |
+          printf "APP_NAME=LocalProo\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://127.0.0.1:8000\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_DATABASE=ci\nDB_USERNAME=root\nDB_PASSWORD=root\nCACHE_DRIVER=file\nSESSION_DRIVER=file\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n" > .env
+          sudo systemctl start mysql && mysql -h127.0.0.1 -uroot -proot -e "create database ci character set utf8mb4" && php artisan key:generate --force && php artisan package:discover >/dev/null && php migra.php
+          php prueba.php
+          (php artisan serve --port=8000 > /tmp/serve.log 2>&1 &) ; sleep 4
+          mkdir /tmp/pw && cp prueba.js /tmp/pw/ && cd /tmp/pw && npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps webkit chromium >/dev/null 2>&1
+          r=0; node prueba.js || r=1; cd - >/dev/null; php prueba.php ver; grep -h "ERROR" storage/logs/*.log | cut -c1-400 | tail -5; exit $r
