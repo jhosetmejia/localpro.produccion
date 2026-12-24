@@ -31,6 +31,13 @@
                         · {{ $c->sincronizado_en ? 'revisado ' . $c->sincronizado_en->locale('es')->diffForHumans() : 'conectado ' . $c->created_at->format('d/m/Y') }}</small>
                     @if ($c->estado === 'error')<small class="d-block" style="color:#b0173f"><i class="fa-solid fa-triangle-exclamation me-1"></i>{{ $c->error }} — vuelva a conectarlo abajo.</small>@endif
                 </div>
+                @elseif ($c->es_whatsapp)
+                <div class="av" style="background:#e6f9ee;color:#128c4b"><i class="fa-brands fa-whatsapp"></i></div>
+                <div class="t">
+                    <b>{{ $c->page_nombre }}</b>
+                    <small>WhatsApp (API oficial) · conectado {{ ($c->sincronizado_en ?? $c->created_at)->format('d/m/Y') }}</small>
+                    @if ($c->estado === 'error')<small class="d-block" style="color:#b0173f"><i class="fa-solid fa-triangle-exclamation me-1"></i>{{ $c->error }}</small>@endif
+                </div>
                 @elseif ($c->es_youtube)
                 <div class="av" style="overflow:hidden;background:#ffe5e5;color:#ff0000">@if ($c->page_foto)<img src="{{ $c->page_foto }}" alt="" style="width:100%;height:100%;object-fit:cover">@else<i class="fa-brands fa-youtube"></i>@endif</div>
                 <div class="t">
@@ -53,7 +60,7 @@
                 <span class="badge bg-secondary">Desconectada</span>
                 @else
                 <span class="badge {{ $c->estado === 'error' ? 'bg-danger' : 'bg-success' }}">{{ $c->estado === 'error' ? 'Con error' : 'Activa' }}</span>
-                <form method="post" action="{{ route('redes.desconectar', $c) }}" data-confirm="¿Desconectar {{ $c->page_nombre }}?" data-confirm-texto="{{ $c->es_youtube ? 'Ya no podrá subir videos a este canal desde LocalPro. Los videos que ya subió siguen en YouTube.' : 'Ya no llegarán mensajes nuevos ni podrá publicar en ella desde LocalPro. Los chats guardados se conservan.' }}" data-confirm-ok="Sí, desconectar" data-peligro>@csrf<button class="btn btn-sm btn-outline-danger">Desconectar</button></form>
+                <form method="post" action="{{ route('redes.desconectar', $c) }}" data-confirm="¿Desconectar {{ $c->page_nombre }}?" data-confirm-texto="{{ $c->es_whatsapp ? 'Se pausan las campañas y ya no llegan mensajes nuevos a LocalPro. Los chats y reportes se conservan.' : ($c->es_youtube ? 'Ya no podrá subir videos a este canal desde LocalPro. Los videos que ya subió siguen en YouTube.' : 'Ya no llegarán mensajes nuevos ni podrá publicar en ella desde LocalPro. Los chats guardados se conservan.') }}" data-confirm-ok="Sí, desconectar" data-peligro>@csrf<button class="btn btn-sm btn-outline-danger">Desconectar</button></form>
                 @endif
             </li>
             @empty

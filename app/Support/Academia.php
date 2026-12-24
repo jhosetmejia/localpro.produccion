@@ -348,6 +348,14 @@ class Academia
                         'Cada vez que ese negocio pague su <b>plan anual</b>, a usted se le abona un valor <b>de por vida</b>, que se descuenta solo cuando paga su propio plan. Si alcanza, su plan le sale gratis.',
                         'Además, los negocios que recomiendan LocalProo reciben primero las herramientas nuevas y recursos como cursos y plantillas.',
                     ], 'tip' => 'Compártalo con el vecino, su proveedor o un amigo emprendedor: la recomendación de un colega vale más que cualquier anuncio.'],
+                    // Solo para los negocios que ya pueden conectar su WhatsApp
+                    ...(WhatsApp::visible() ? [['titulo' => 'WhatsApp masivo: una promoción para todos sus clientes', 'min' => 4, 'accion' => ['whatsapp.index', 'Ir a WhatsApp masivo'], 'contenido' => [
+                        'Entre a <b>Mis redes → WhatsApp masivo</b> y toque <b>Conectar mi WhatsApp</b>. Puede seguir usando el mismo número en su celular.',
+                        'En el <b>Administrador de WhatsApp</b> de Meta agregue el medio de pago: Meta le cobra directamente cada mensaje entregado (cerca de $46 por promoción en Colombia).',
+                        'En <b>Plantillas</b> escriba el mensaje, con foto y botón si quiere, y envíelo a Meta para que lo apruebe.',
+                        'En <b>Personas autorizadas</b> agregue a quienes le dieron permiso: pegue los números desde Excel o marque sus clientes.',
+                        'En <b>Nueva campaña</b> elija la plantilla y la lista, hágase una prueba y toque <b>Enviar campaña</b>. Después ve quién la recibió, la leyó y contestó. Las respuestas llegan a <b>Mensajes</b>.',
+                    ], 'tip' => 'Escriba solo a quien le autorizó. Si varias personas reportan su número, WhatsApp le frena los envíos.']] : []),
                 ],
                 'prueba' => [
                     ['p' => '¿Qué dato es clave guardar de cada cliente?', 'o' => ['Su WhatsApp', 'Su color favorito', 'Nada'], 'r' => 0],

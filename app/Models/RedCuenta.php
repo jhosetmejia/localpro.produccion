@@ -13,7 +13,7 @@ class RedCuenta extends Model
 
     protected $table = 'redes_cuentas';
 
-    protected $fillable = ['tipo', 'page_id', 'page_nombre', 'page_foto', 'page_token', 'ig_id', 'ig_usuario', 'ig_foto', 'conectado_por', 'estado', 'error', 'sincronizado_en'];
+    protected $fillable = ['tipo', 'page_id', 'page_nombre', 'page_foto', 'page_token', 'ig_id', 'ig_usuario', 'ig_foto', 'conectado_por', 'estado', 'error', 'sincronizado_en', 'waba_id'];
 
     protected $casts = ['page_token' => 'encrypted', 'sincronizado_en' => 'datetime'];
 
@@ -30,6 +30,25 @@ class RedCuenta extends Model
     public function scopeCorreo($q)
     {
         return $q->where('tipo', 'correo');
+    }
+
+    // Número de WhatsApp por la API oficial (envíos masivos y chats)
+    public function scopeWhatsapp($q)
+    {
+        return $q->where('tipo', 'whatsapp');
+    }
+
+    public function getEsWhatsappAttribute(): bool
+    {
+        return $this->tipo === 'whatsapp';
+    }
+
+    // Acceso al número guardado cifrado (token, pin)
+    public function getWhatsappTokenAttribute(): array
+    {
+        if (!$this->es_whatsapp) return [];
+        $c = json_decode((string) $this->page_token, true);
+        return is_array($c) ? $c : [];
     }
 
     // Canales de YouTube (solo para publicar videos; no tienen bandeja de mensajes)
@@ -53,7 +72,7 @@ class RedCuenta extends Model
     // para las páginas se usa la dirección fija de su foto de perfil, que no vence.
     public function getFotoUrlAttribute(): ?string
     {
-        if ($this->es_correo) return null;
+        if ($this->es_correo || $this->es_whatsapp) return null;
         if ($this->es_youtube) return $this->page_foto;
         return preg_match('/^\d+$/', (string) $this->page_id) ? 'https://graph.facebook.com/' . $this->page_id . '/picture?type=normal' : ($this->page_foto ?: $this->ig_foto);
     }

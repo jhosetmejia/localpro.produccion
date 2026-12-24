@@ -196,7 +196,7 @@ Route::get('/blog/{slug}', function (string $slug) {
     abort_unless($a, 404);
     return view('blog.' . $slug, ['a' => $a, 'slug' => $slug]);
 })->where('slug', '[a-z0-9-]+')->name('blog.show');
-Route::post('/webhooks/meta', [metaWebhookController::class, 'evento'])->middleware('throttle:600,1');
+Route::post('/webhooks/meta', [metaWebhookController::class, 'evento'])->middleware('throttle:6000,1'); // cada mensaje masivo trae 3 avisos (enviado, entregado, leído)
 // Enlace de pago de un negocio (firmado): lo usa el dueño o su asesor para pagar el plan con Wompi sin entrar al sistema
 Route::get('/pagar/retorno', [pagarController::class, 'retorno'])->name('pagar.retorno');
 // Comprobante de pago del plan (firmado): soporte para el contador con la vigencia del servicio (p. ej. un año)
@@ -565,6 +565,26 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::get('/mis-redes/conectar/retorno', [redesController::class, 'callback'])->name('redes.callback');
     Route::get('/mis-redes/conectar/paginas', [redesController::class, 'elegir'])->name('redes.elegir');
     Route::post('/mis-redes/conectar/paginas', [redesController::class, 'guardarPaginas'])->name('redes.elegir.guardar');
+    // WhatsApp masivo por la API oficial de Meta
+    Route::controller(\App\Http\Controllers\whatsappController::class)->prefix('mis-redes/whatsapp')->name('whatsapp.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/conectar', 'conectar')->middleware('throttle:10,1')->name('conectar');
+        Route::post('/conectar-manual', 'conectarManual')->middleware('throttle:10,1')->name('conectar.manual');
+        Route::get('/campanas/nueva', 'campanaNueva')->name('campana.nueva');
+        Route::post('/campanas', 'campanaGuardar')->middleware('throttle:20,1')->name('campana.guardar');
+        Route::get('/campanas/{campana}', 'campana')->whereNumber('campana')->name('campana');
+        Route::post('/campanas/{campana}/enviar', 'campanaEnviar')->whereNumber('campana')->name('campana.enviar');
+        Route::post('/campanas/{campana}/pausar', 'campanaPausar')->whereNumber('campana')->name('campana.pausar');
+        Route::post('/campanas/{campana}/cancelar', 'campanaCancelar')->whereNumber('campana')->name('campana.cancelar');
+        Route::post('/campanas/{campana}/probar', 'campanaProbar')->whereNumber('campana')->middleware('throttle:10,1')->name('campana.probar');
+        Route::get('/plantillas', 'plantillas')->name('plantillas');
+        Route::post('/plantillas', 'plantillaGuardar')->middleware('throttle:20,1')->name('plantilla.guardar');
+        Route::post('/plantillas/actualizar', 'plantillasActualizar')->middleware('throttle:10,1')->name('plantillas.actualizar');
+        Route::delete('/plantillas/{plantilla}', 'plantillaBorrar')->whereNumber('plantilla')->name('plantilla.borrar');
+        Route::get('/personas', 'personas')->name('personas');
+        Route::post('/personas', 'personasGuardar')->middleware('throttle:20,1')->name('personas.guardar');
+        Route::post('/personas/{persona}/baja', 'personaBaja')->whereNumber('persona')->name('persona.baja');
+    });
     Route::post('/mis-redes/cuentas/{cuenta}/desconectar', [redesController::class, 'desconectar'])->whereNumber('cuenta')->name('redes.desconectar');
     // Tiquetera (restaurantes y cafeterías): almuerzos prepagados
     Route::get('/tiqueteras', [\App\Http\Controllers\tiqueteraController::class, 'index'])->name('tiqueteras.index');

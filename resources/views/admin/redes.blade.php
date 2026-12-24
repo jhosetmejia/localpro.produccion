@@ -33,7 +33,7 @@
             <div class="ar-ch">
                 @foreach ($cuentas[$t->id] as $c)
                 <span class="{{ $c->estado === 'error' ? 'err' : '' }}" title="{{ $c->error }}">
-                    @if ($c->es_youtube)<i class="fa-brands fa-youtube" style="color:#ff0000"></i>@elseif ($c->es_correo)<i class="fa-solid fa-envelope" style="color:#ea4335"></i>@else<i class="fa-brands fa-facebook" style="color:#1877f2"></i>@if ($c->ig_usuario) <i class="fa-brands fa-instagram" style="color:#e91e63"></i>@endif @endif
+                    @if ($c->es_youtube)<i class="fa-brands fa-youtube" style="color:#ff0000"></i>@elseif ($c->es_whatsapp)<i class="fa-brands fa-whatsapp" style="color:#25d366"></i>@elseif ($c->es_correo)<i class="fa-solid fa-envelope" style="color:#ea4335"></i>@else<i class="fa-brands fa-facebook" style="color:#1877f2"></i>@if ($c->ig_usuario) <i class="fa-brands fa-instagram" style="color:#e91e63"></i>@endif @endif
                     {{ $c->page_nombre }}{{ $c->ig_usuario && !$c->es_youtube ? ' · @' . $c->ig_usuario : '' }}{{ $c->estado === 'error' ? ' · con error' : '' }}
                 </span>
                 @endforeach

@@ -15,5 +15,6 @@ class RedMensaje extends Model
 
     protected $casts = ['del_cliente' => 'boolean', 'enviado_en' => 'datetime'];
 
+    public function conversacion() { return $this->belongsTo(RedConversacion::class, 'conversacion_id'); }
     public function user() { return $this->belongsTo(User::class); }
 }

@@ -41,6 +41,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('redes:publicar-programadas')->everyMinute()->withoutOverlapping(15)->runInBackground();
         // Plan B de mensajes: revisa chats nuevos aunque los avisos en tiempo real de Meta no lleguen
         $schedule->command('redes:sincronizar --limite=10')->everyTwoMinutes()->withoutOverlapping(10)->runInBackground();
+        // WhatsApp masivo por la API oficial (respeta el horario de la Ley 2300)
+        $schedule->command('whatsapp:enviar')->everyMinute()->withoutOverlapping(5)->runInBackground();
         $schedule->command('dian:enviar')->everyMinute()->withoutOverlapping();
         // Correos de fin de prueba (por vencer, vencida, último aviso) con constancia de envío
         // LocalPro gratis: 1 mes por cada emprendedor invitado que cumplió los pasos (antes de los avisos de plan)

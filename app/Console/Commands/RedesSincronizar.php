@@ -24,6 +24,7 @@ class RedesSincronizar extends Command
         $cuentas = RedCuenta::withoutGlobalScopes()->conBandeja()->where('estado', 'activa')->orderBy('sincronizado_en')->get();
         foreach ($cuentas as $c) {
             if (microtime(true) > Meta::$hasta) break;
+            if ($c->es_whatsapp) continue; // WhatsApp no deja consultar chats: llegan solos por el webhook
             Meta::$avisos = [];
             try {
                 // Correo (Gmail, Outlook…): solo los correos nuevos de la bandeja de entrada
