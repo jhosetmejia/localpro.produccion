@@ -73,7 +73,7 @@ class registroController extends Controller
             'email' => 'required|email|max:120|unique:users,email',
             'telefono' => 'required|string|max:20',
             'pais' => ['required', Rule::in(array_keys(Paises::LISTA))],
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|string|min:8', // una sola vez: el ojito deja verla y se recupera por correo
             'codigo_asesor' => 'nullable|string|max:20',
             'conocio' => ['nullable', Rule::in(array_keys(\App\Support\Canales::PREGUNTA))],
             'acepto' => 'accepted',
@@ -86,7 +86,6 @@ class registroController extends Controller
             'telefono.required' => 'Escriba su número de celular o WhatsApp.',
             'password.required' => 'Escriba una contraseña.',
             'password.min' => 'La contraseña debe tener mínimo 8 caracteres.',
-            'password.confirmed' => 'Las contraseñas no coinciden.',
         ]);
 
         $primerNombre = strtok(trim($datos['name']), ' ');
