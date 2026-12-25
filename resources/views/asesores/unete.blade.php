@@ -54,7 +54,6 @@
                 <div class="field"><label>Nombre completo</label><input class="in" name="name" value="{{ old('name', session('aspirante_datos.name')) }}" maxlength="80" required autocomplete="name"></div>
                 <div class="field"><label>Celular (WhatsApp)</label><input class="in" name="telefono" value="{{ old('telefono', session('aspirante_datos.telefono')) }}" maxlength="20" inputmode="tel" required autocomplete="tel" placeholder="Ej: 300 123 4567"></div>
                 @include('layouts.partials.ubicacion', ['pais' => $invita->pais ?: 'CO', 'departamento' => $invita->departamento, 'ciudad' => $invita->ciudad, 'clase' => 'in', 'envoltura' => 'field', 'etiqueta' => ''])
-                <div class="field"><label>Zona / comuna donde trabajarías <span style="font-weight:500;opacity:.7">(opcional)</span></label><input class="in" name="zona" value="{{ old('zona', $invita->zona) }}" maxlength="60" placeholder="Ej: Comuna 10"></div>
                 <div class="field"><label>¿Tienes experiencia en ventas?</label>
                     <select class="in" name="experiencia" required>
                         <option value="">Elige una opción…</option>
@@ -62,10 +61,12 @@
                     </select>
                 </div>
                 <div class="field"><label>Correo (para entrar)</label><input class="in" type="email" name="email" value="{{ old('email') }}" maxlength="120" required autocomplete="email"></div>
-                <div class="dos">
-                    <div class="field"><label>Clave</label><input class="in" type="password" name="password" minlength="8" required autocomplete="new-password" placeholder="Mínimo 8"></div>
-                    <div class="field"><label>Repite la clave</label><input class="in" type="password" name="password_confirmation" required autocomplete="new-password"></div>
-                </div>
+                {{-- 2026-12-25: la clave una sola vez (el ojito deja verla) y la zona recogida, para que inscribirse sea corto --}}
+                <div class="field"><label>Clave (mínimo 8 caracteres)</label><input class="in" type="password" name="password" minlength="8" required autocomplete="new-password"></div>
+                <details @if (old('zona', $invita->zona)) open @endif style="margin:0 0 .9rem">
+                    <summary style="cursor:pointer;font-weight:700;padding:.6rem 0">Agregar mi zona o comuna (opcional)</summary>
+                    <div class="field"><label>Zona / comuna donde trabajarías <span style="font-weight:500;opacity:.7">(opcional)</span></label><input class="in" name="zona" value="{{ old('zona', $invita->zona) }}" maxlength="60" placeholder="Ej: Comuna 10"></div>
+                </details>
                 <p style="font-size:.85rem;color:#6b7570;margin:.2rem 0 .8rem">Es una actividad independiente por comisión, sin salario fijo ni contrato laboral. Al inscribirte aceptas las <a href="{{ route('legal.terminos') }}" target="_blank" rel="noopener" style="font-weight:800">condiciones de uso</a> y la <a href="{{ route('legal.privacidad') }}" target="_blank" rel="noopener" style="font-weight:800">política de privacidad</a>.</p>
                 <button class="btn btn-amber btn-block" type="submit" style="margin-top:.4rem">Inscribirme y presentar la prueba <i class="fa-solid fa-arrow-right"></i></button>
             </form>

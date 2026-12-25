@@ -41,14 +41,14 @@ class aspiranteController extends Controller
             'name' => 'required|string|max:80',
             'telefono' => 'required|string|max:20',
             'email' => 'required|email|max:120|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|string|min:8', // una sola vez: el ojito deja verla y se recupera por correo
             'pais' => 'required|string|size:2',
             'zona' => 'nullable|string|max:60',
             'experiencia' => 'required|in:' . implode(',', array_keys(Asesor::EXPERIENCIA)),
         ] + Ubicaciones::reglas($request->input('pais'), $request->input('departamento'), true), Ubicaciones::mensajes() + [
             'email.unique' => 'Ya existe una cuenta con ese correo.',
             'password.min' => 'La clave debe tener mínimo 8 caracteres.',
-            'password.confirmed' => 'Las claves no coinciden.',
+            'password.required' => 'Escriba una clave.',
             'telefono.required' => 'Escriba su celular (WhatsApp).',
             'experiencia.required' => 'Cuéntenos si tiene experiencia en ventas.',
         ]);
