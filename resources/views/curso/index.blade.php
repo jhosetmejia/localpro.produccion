@@ -8,21 +8,21 @@
 <div class="w">
     @include('curso._top_panel')
     @php
-        $total = count($lecciones);
-        $vistas = count(array_intersect(array_keys($lecciones), $hechas));
+        $total = count($obligatorias);
+        $vistas = count(array_intersect($obligatorias, $hechas));
         $aprobado = (bool) $yo->curso_aprobado_at;
         $pasos = $total + 2;
         $listos = $vistas + ($aprobado ? 2 : 0);
-        $siguiente = collect(array_keys($lecciones))->first(fn ($n) => !in_array($n, $hechas, true));
+        $siguiente = collect($obligatorias)->first(fn ($n) => !in_array($n, $hechas, true));
         $res = session('resultado');
-        $minutos = array_sum(array_column($lecciones, 'minutos'));
+        $minutos = array_sum(array_column(array_intersect_key($lecciones, array_flip($obligatorias)), 'minutos'));
         $nuevas = array_filter($lecciones, fn ($l, $n) => !empty($l['nuevo']) && !in_array($n, $hechas, true), ARRAY_FILTER_USE_BOTH);
     @endphp
 
     <div class="hero">
         <small>Curso básico de asesores</small>
         <h1>Hola {{ strtok($yo->nombre, ' ') }}, <em>bienvenido</em> 👋</h1>
-        <p>Son {{ $total }} lecciones cortas (unos {{ $minutos }} minutos) y una prueba básica fácil de {{ $preguntas }} preguntas. Al pasarla te damos un enlace para compartir con tu reclutador y quedas listo para empezar a ganar.</p>
+        <p>Son {{ $total }} lecciones cortas (unos {{ $minutos }} minutos) y una prueba básica fácil de {{ $preguntas }} preguntas. Al pasarla quedas activo de una vez, con tu enlace para inscribir negocios.</p>
     </div>
 
     @if ($aprobado && $nuevas)
@@ -50,7 +50,7 @@
         <div style="display:flex;justify-content:space-between;font-weight:800"><span>Tu avance</span><span>{{ (int) round($listos / $pasos * 100) }}%</span></div>
         <div class="barra"><div style="width:{{ $listos / $pasos * 100 }}%"></div></div>
 
-        @foreach ($lecciones as $n => $l)
+        @foreach (array_intersect_key($lecciones, array_flip($obligatorias)) as $n => $l)
             @php $ok = in_array($n, $hechas, true); $abierta = $ok || $n === $siguiente || $aprobado; @endphp
             <a href="{{ route('curso.leccion', $n) }}" class="paso {{ $ok ? 'ok' : ($abierta ? '' : 'bloq') }}">
                 <div class="ic"><i class="fa-solid {{ $ok ? 'fa-check' : $l['icono'] }}"></i></div>
@@ -80,6 +80,19 @@
     @else
         <a href="{{ route('curso.examen') }}" class="btn btn-g btn-block">{{ $intentos ? 'Intentar la prueba otra vez' : 'Presentar la prueba' }} <i class="fa-solid fa-arrow-right"></i></a>
     @endif
+
+    <div class="card" style="margin-top:14px">
+        <h2 style="margin:0 0 4px;font-size:1.15rem">Para vender más</h2>
+        <p style="margin:0 0 6px;color:var(--mut);font-weight:600">{{ $aprobado ? 'Lecciones para aprender a mostrar LocalPro a cada tipo de negocio. Véalas cuando quiera.' : 'No las necesitas para la prueba: se abren cuando quedes activo.' }}</p>
+        @foreach (array_diff_key($lecciones, array_flip($obligatorias)) as $n => $l)
+            @php $ok = in_array($n, $hechas, true); $abierta = $ok || $aprobado; @endphp
+            <a href="{{ route('curso.leccion', $n) }}" class="paso {{ $ok ? 'ok' : ($abierta ? '' : 'bloq') }}">
+                <div class="ic"><i class="fa-solid {{ $ok ? 'fa-check' : $l['icono'] }}"></i></div>
+                <div class="t"><b>{{ $n }}. {{ $l['titulo'] }}@if (!empty($l['nuevo']) && !$ok) <span style="background:#a6f34a;color:#0b0d0c;border-radius:20px;padding:1px 8px;font-size:.62rem;vertical-align:middle">NUEVO</span>@endif</b><small>{{ $ok ? 'Vista ✓' : $l['minutos'] . ' min de lectura' }}</small></div>
+                @if (!$ok && $abierta)<i class="fa-solid fa-chevron-right" style="color:#16b34a"></i>@endif
+            </a>
+        @endforeach
+    </div>
 
 </div>
 </div>

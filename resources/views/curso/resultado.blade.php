@@ -34,12 +34,25 @@
     <div class="hero">
         <small>Prueba básica aprobada</small>
         <h1>¡Pasaste la prueba básica, <em>{{ strtok($a->nombre, ' ') }}</em>! 🎉</h1>
-        <p>Ya conoces qué es LocalPro, cómo se inscribe un negocio y cómo ganas. Ahora mándale tu Misión Cumplida a tu guía.</p>
+        <p>Ya conoces qué es LocalPro, cómo se inscribe un negocio y cómo ganas. {{ $admin ? '' : 'Ya eres asesor activo.' }} Ahora vamos por tu primer negocio.</p>
         @if ($a->curso_nota)
         <div class="nota"><b>{{ $a->curso_nota }}%</b><span>de respuestas correctas</span></div>
         @endif
     </div>
 
+    {{-- 2026-12-25: lo primero es salir a buscar el primer negocio, con su enlace y el mensaje listo --}}
+    @if (!$admin && $a->codigo)
+    @php $msjNegocio = 'Hola, ¿cómo va el negocio? Le quiero mostrar LocalPro: ventas, caja e inventario desde el celular, y su propia tienda en línea. Es 1 mes gratis. Puede crear su cuenta aquí: ' . $a->enlace . ' ¿Le ayudo a dejarla lista?'; @endphp
+    <div class="card" style="border:2px solid #2fd15a">
+        <h2 style="margin:0 0 4px;font-size:1.25rem">🚀 Busca tu primer negocio hoy</h2>
+        <p style="margin:0 0 10px;color:var(--mut);font-weight:600">Piensa en 3 negocios que conozcas: la tienda del barrio, la peluquería, el restaurante. Mándales este mensaje, ya lleva tu enlace:</p>
+        <div style="background:#f4f8f5;border-left:4px solid #16b34a;border-radius:12px;padding:12px 14px;margin-bottom:12px;overflow-wrap:anywhere">{{ $msjNegocio }}</div>
+        <a class="btn btn-w btn-block" target="_blank" rel="noopener" href="https://wa.me/?text={{ rawurlencode($msjNegocio) }}"><i class="fa-brands fa-whatsapp"></i> Mandarlo por WhatsApp</a>
+        <p style="margin:10px 0 0;color:var(--mut);font-weight:600;font-size:.88rem">Tu comisión sale cuando el negocio paga su plan anual; la prueba gratis no genera comisión.</p>
+    </div>
+    @endif
+
+    @if ($reclutador || $admin)
     <div class="card">
         <h2 style="margin:0 0 4px;font-size:1.25rem">🏆 Misión cumplida: avísale a tu guía</h2>
         <p style="margin:0;color:var(--mut);font-weight:600">
@@ -57,6 +70,7 @@
 
         <a class="btn btn-w btn-block" target="_blank" rel="noopener" href="{{ $wa }}"><i class="fa-brands fa-whatsapp"></i> Enviar mi Misión Cumplida a mi guía</a>
     </div>
+    @endif
 
     @if (!$admin && $a->falta_perfil)
     <a class="perfil" href="{{ route('cuenta.edit') }}#pago">

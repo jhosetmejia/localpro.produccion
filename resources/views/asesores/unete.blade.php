@@ -44,7 +44,7 @@
                 </div>
             @else
             <h1 class="serif" style="font-size:2.2rem">Únete como asesor</h1>
-            <p class="sub">Te invita <b>{{ $invita->nombre }}</b>{{ $invita->id ? ' (' . $invita->cargo_nombre . ')' : '' }}. Llena tus datos básicos y presenta una prueba corta (unos 10 minutos) para conocer LocalPro.</p>
+            <p class="sub">Te invita <b>{{ $invita->nombre }}</b>{{ $invita->id ? ' (' . $invita->cargo_nombre . ')' : '' }}. Llena tus datos, mira 4 lecciones cortas (unos 10 minutos) y presenta una prueba fácil. Si la pasas, quedas activo de una vez.</p>
             <div class="seguro"><i class="fa-solid fa-shield-halved"></i><span>Aquí <b>no</b> te pedimos cédula ni cuentas bancarias. Eso lo llenas después en tu perfil, solo si decides trabajar con nosotros.</span></div>
 
             @if ($errors->any())<div class="alert">{{ $errors->first() }}</div>@endif

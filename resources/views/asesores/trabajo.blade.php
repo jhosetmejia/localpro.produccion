@@ -56,7 +56,7 @@
     <h2 class="serif">Cómo empezar</h2>
     <div class="cj"><ol>
         <li>Llene sus datos básicos.</li>
-        <li>Vea las lecciones cortas y presente la prueba, desde el celular.</li>
+        <li>Vea 4 lecciones cortas (unos 10 minutos) y presente una prueba fácil, desde el celular.</li>
         <li>Al aprobar queda activo, con su panel, su enlace y sus comisiones.</li>
     </ol></div>
     <div class="hero-actions"><a class="btn btn-amber" href="{{ $unete }}">Inscribirme gratis</a></div>

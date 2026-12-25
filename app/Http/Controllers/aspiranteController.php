@@ -30,6 +30,9 @@ class aspiranteController extends Controller
 
     public function form(string $codigo)
     {
+        // Quien abre el enlace directo o en otro navegador no pierde de dónde llegó
+        $desde = (string) request()->query('desde', '');
+        if (!session('origen_trabajo') && preg_match('/^[a-z0-9\-]{2,50}$/', $desde)) session(['origen_trabajo' => $desde]);
         return view('asesores.unete', ['invita' => $this->invitador($codigo), 'enviado' => session('enviado')]);
     }
 

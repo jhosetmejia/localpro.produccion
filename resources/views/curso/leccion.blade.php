@@ -7,8 +7,9 @@
 <div class="lpx">
 <div class="w">
     @include('curso._top_panel')
-    <div style="display:flex;justify-content:space-between;font-weight:800;color:var(--mut);font-size:.9rem"><span>Lección {{ $n }} de {{ $total }}</span><span>{{ $l['minutos'] }} min</span></div>
-    <div class="barra" style="margin-bottom:16px"><div style="width:{{ $n / $total * 100 }}%"></div></div>
+    @php $extra = $n > $obligatorias; $de = $extra ? $total : $obligatorias; @endphp
+    <div style="display:flex;justify-content:space-between;font-weight:800;color:var(--mut);font-size:.9rem"><span>Lección {{ $n }} de {{ $de }}</span><span>{{ $l['minutos'] }} min</span></div>
+    <div class="barra" style="margin-bottom:16px"><div style="width:{{ $n / $de * 100 }}%"></div></div>
 
     <div class="card">
         <div style="width:52px;height:52px;border-radius:16px;background:var(--g);display:grid;place-items:center;font-size:1.3rem;margin-bottom:12px"><i class="fa-solid {{ $l['icono'] }}"></i></div>
@@ -41,7 +42,7 @@
         <button class="btn btn-g btn-block"><i class="fa-solid fa-check"></i> Entendí la lección, continuar y subir más tarde</button>
         <p style="text-align:center;color:var(--mut);font-size:.88rem;font-weight:600;margin:8px 0 0">La lección queda aprobada. Subir sus contactos le queda como <b>pendiente</b> en su panel, para cuando usted quiera.</p>
         @else
-        <button class="btn btn-g btn-block">{{ $n < $total ? 'Entendido, siguiente lección' : 'Entendido, ir al examen' }} <i class="fa-solid fa-arrow-right"></i></button>
+        <button class="btn btn-g btn-block">{{ $n < $de ? 'Entendido, siguiente lección' : ($yo->curso_aprobado_at ? 'Entendido' : 'Entendido, presentar la prueba') }} <i class="fa-solid fa-arrow-right"></i></button>
         @endif
     </form>
     <div style="text-align:center;margin-top:12px"><a href="{{ $n > 1 ? route('curso.leccion', $n - 1) : route('curso.index') }}" style="color:var(--mut);font-weight:700;text-decoration:none"><i class="fa-solid fa-arrow-left"></i> {{ $n > 1 ? 'Lección anterior' : 'Volver al curso' }}</a></div>
