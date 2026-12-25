@@ -40,6 +40,7 @@ class PruebaHumo extends Command
         // Públicas
         $publicas = ['login', 'registro', 'trabajo', 'marketplace', 'giro360', 'giro360.audio', 'legal.terminos', 'password.request'];
         foreach ($publicas as $r) $this->abrir($r);
+        $this->abrir('unete.form', [\App\Models\Asesor::CODIGO_LOCALPRO]);
         if ($tienda) {
             $this->abrir('catalogo.show', [$tienda->slug]);
             if ($tienda->usa_carta) { $this->abrir('catalogo.carta', [$tienda->slug]); $this->abrir('catalogo.carta.imprimir', [$tienda->slug]); }
@@ -59,6 +60,14 @@ class PruebaHumo extends Command
             foreach (['admin.inicio', 'admin.usuarios', 'admin.tiendas.index', 'admin.pagos', 'admin.giro360', 'admin.eventos', 'admin.donaciones', 'admin.opiniones', 'admin.cut', 'admin.sitio'] as $r) {
                 $this->abrir($r, [], $admin);
             }
+        }
+
+        // Camino del asesor: curso, resultado y su panel
+        if ($admin) { $this->abrir('curso.index', [], $admin); $this->abrir('curso.leccion', [1], $admin); }
+        $asesor = User::where('es_superadmin', false)->whereHas('asesor', fn ($q) => $q->where('activo', true)->whereNotNull('curso_aprobado_at'))->orderBy('id')->first();
+        if ($asesor) {
+            foreach (['curso.index', 'curso.resultado', 'asesor.index'] as $r) $this->abrir($r, [], $asesor);
+            $this->abrir('curso.leccion', [5], $asesor);
         }
 
         // Si fallan TODAS las páginas a la vez, el problema es de la prueba (no del sistema): avisa pero no bloquea

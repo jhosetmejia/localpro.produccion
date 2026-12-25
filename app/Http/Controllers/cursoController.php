@@ -76,7 +76,7 @@ class cursoController extends Controller
         if (!$this->esAdmin($a)) $a->load('reclutador.user:id,name');
 
         return view('curso.index', $this->comunes($a) + [
-            'lecciones' => CursoAsesor::lecciones(),
+            'lecciones' => CursoAsesor::lecciones(), 'obligatorias' => CursoAsesor::obligatorias(),
             'hechas' => $this->hechas($a),
             'intentos' => $a->id ? DB::table('asesor_examenes')->where('asesor_id', $a->id)->count() : (int) session('curso_admin.intentos', 0),
             'minima' => CursoAsesor::notaMinima(),
@@ -109,7 +109,7 @@ class cursoController extends Controller
             $tarea = ['hecha' => $this->esAdmin($a) || self::tareaHecha($a), 'r' => $a->id ? asesorContactosController::resumen($a->id) : ['total' => 0, 'contactados' => 0, 'hoy' => 0]];
         }
         return view('curso.leccion', $this->comunes($a) + [
-            'n' => $n, 'l' => $lecciones[$n], 'total' => count($lecciones), 'hechas' => $hechas, 'tarea' => $tarea,
+            'n' => $n, 'l' => $lecciones[$n], 'total' => count($lecciones), 'obligatorias' => CursoAsesor::OBLIGATORIAS, 'hechas' => $hechas, 'tarea' => $tarea,
         ]);
     }
 
@@ -139,9 +139,13 @@ class cursoController extends Controller
             sort($hechas);
             $this->guardar($a, ['curso_modulos' => $hechas]);
         }
+        // Con las obligatorias vistas pasa a la prueba; las demás lecciones son para después de quedar activo
+        if (!$a->curso_aprobado_at && $n === CursoAsesor::OBLIGATORIAS) {
+            return redirect()->route('curso.examen');
+        }
         return isset($lecciones[$n + 1])
             ? redirect()->route('curso.leccion', $n + 1)
-            : redirect()->route('curso.examen');
+            : redirect()->route($a->curso_aprobado_at ? 'curso.index' : 'curso.examen');
     }
 
     public function examen(Request $request)
@@ -149,7 +153,7 @@ class cursoController extends Controller
         $a = $this->yo();
         if (!$a) return redirect()->route('panel');
         if ($a->curso_aprobado_at) return redirect()->route('curso.resultado');
-        if (count(array_intersect(array_keys(CursoAsesor::lecciones()), $this->hechas($a))) < count(CursoAsesor::lecciones())) {
+        if (array_diff(CursoAsesor::obligatorias(), $this->hechas($a))) {
             return redirect()->route('curso.index')->with('error', 'Primero vea las lecciones del curso.');
         }
 
@@ -157,7 +161,7 @@ class cursoController extends Controller
         $request->session()->put('curso_examen', $ids);
         $banco = CursoAsesor::preguntas();
 
-        [$guia, $waRecorrido] = $this->guia($a, 'ya terminé el recorrido del curso de LocalPro 🚀 (' . count(CursoAsesor::lecciones()) . ' lecciones). Ahora voy por la prueba.');
+        [$guia, $waRecorrido] = $this->guia($a, 'ya terminé el recorrido del curso de LocalPro 🚀 (' . CursoAsesor::OBLIGATORIAS . ' lecciones). Ahora voy por la prueba.');
 
         return view('curso.examen', $this->comunes($a) + [
             'guia' => $guia, 'waRecorrido' => $waRecorrido,

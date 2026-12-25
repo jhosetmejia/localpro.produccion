@@ -79,7 +79,7 @@
     @php
         // Tarea de la lección de contactos que dejó "para más tarde"
         $lecTarea = collect(\App\Support\CursoAsesor::lecciones())->filter(fn ($l) => ($l['tarea'] ?? null) === 'contactos')->keys()->first();
-        $tareaPend = $lecTarea && in_array($lecTarea, array_map('intval', (array) ($yoA->curso_modulos ?? [])), true) && !\App\Http\Controllers\cursoController::tareaHecha($yoA);
+        $tareaPend = $lecTarea && !\App\Http\Controllers\cursoController::tareaHecha($yoA);
     @endphp
     @if ($tareaPend)
     <div class="lp-box mb-3 d-flex align-items-center gap-3 flex-wrap" style="border:2px dashed #f5b544;background:#fffdf3">
@@ -195,7 +195,7 @@
         <h3><span><i class="fa-solid fa-graduation-cap me-1"></i> Haciendo el curso ({{ $enCurso->count() }})</span><small class="text-muted">Al aprobarlo quedan en su equipo solos</small></h3>
         <ul class="lp-list">
             @foreach ($enCurso as $p)
-            @php $vistas = count($p->curso_modulos ?? []); @endphp
+            @php $vistas = min(4, count($p->curso_modulos ?? [])); @endphp
             <li style="flex-wrap:wrap">
                 <div class="av"><i class="fa-solid fa-book-open"></i></div>
                 <div class="t"><b>{{ $p->nombre }}</b><small>Lecciones {{ $vistas }}/4{{ $p->curso_nota !== null ? ' · mejor nota examen ' . $p->curso_nota . '%' : '' }} · se inscribió {{ $p->created_at->locale('es')->diffForHumans() }}</small></div>

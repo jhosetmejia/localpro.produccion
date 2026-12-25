@@ -33,6 +33,8 @@ class aspiranteController extends Controller
         // De dónde llegó (vacantes en grupos: ?desde=grupo-ipiales)
         $desde = (string) request()->query('desde', '');
         if (preg_match('/^[a-z0-9:\-]{2,60}$/', $desde)) session(['origen_asesor' => $desde]);
+        // Quien abre el enlace directo o en otro navegador no pierde de dónde llegó
+        if (!session('origen_trabajo') && preg_match('/^[a-z0-9\-]{2,50}$/', $desde)) session(['origen_trabajo' => $desde]);
         return view('asesores.unete', ['invita' => $this->invitador($codigo), 'enviado' => session('enviado')]);
     }
 

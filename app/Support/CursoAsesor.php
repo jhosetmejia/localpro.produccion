@@ -16,10 +16,23 @@ class CursoAsesor
     public const LECCION_CONTACTOS = 7;
     public const TAREA_MINIMO = 3; // contactos escritos para dar la tarea por hecha
 
-    /** [lecciones que le faltan, total de lecciones]. Cuenta solo las lecciones que existen hoy. */
+    // 2026-12-25: para presentar la prueba y quedar activo bastan las 4 primeras (unos 10 minutos, lo que se promete en la vacante).
+    // Las demás quedan abiertas en el curso para aprender a vender más, sin frenar a quien apenas empieza.
+    public const OBLIGATORIAS = 4;
+
+    // Preguntas de la prueba: solo lo que se ve en las lecciones obligatorias
+    public const PREGUNTAS_PRUEBA = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 39];
+
+    /** Números de las lecciones que hay que ver para presentar la prueba */
+    public static function obligatorias(): array
+    {
+        return array_slice(array_keys(self::lecciones()), 0, self::OBLIGATORIAS);
+    }
+
+    /** [lecciones obligatorias que le faltan, total de obligatorias]. */
     public static function faltan(\App\Models\Asesor $a): array
     {
-        $todas = array_keys(self::lecciones());
+        $todas = self::obligatorias();
 
         return [count(array_diff($todas, array_map('intval', $a->curso_modulos ?? []))), count($todas)];
     }
@@ -246,7 +259,7 @@ class CursoAsesor
     /** Escoge las preguntas del examen al azar */
     public static function armarExamen(): array
     {
-        $ids = array_keys(self::preguntas());
+        $ids = array_values(array_intersect(self::PREGUNTAS_PRUEBA, array_keys(self::preguntas())));
         shuffle($ids);
         return array_slice($ids, 0, min(self::cantidadPreguntas(), count($ids)));
     }
