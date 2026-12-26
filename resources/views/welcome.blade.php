@@ -17,7 +17,7 @@
             <a class="link link-blog" href="{{ route('blog.index') }}">Blog</a>
             <div class="nav-cta">
                 <a class="btn btn-ghost" href="{{ route('login') }}">Ingresar</a>
-                <a class="btn btn-ink" href="{{ route('registro') }}">Crear cuenta</a>
+                <a class="btn btn-ink" href="{{ route('registro') }}">Empezar gratis</a>
             </div>
         </nav>
     </div>
@@ -31,7 +31,7 @@
                 <h1 class="serif rise d1">Te ayudamos a <em>gestionar</em> tu negocio.</h1>
                 <p class="lead rise d2">Caja, inventario con stock actualizado, clientes y su <b>propia tienda en línea que aparece en Google</b>. Para tiendas de ropa, calzado, ferreterías, restaurantes, minimercados y más. Desde el celular o el computador.</p>
                 <div class="hero-actions rise d3">
-                    <a class="btn btn-amber" href="{{ route('registro') }}"><i class="fa-solid fa-user-plus"></i> Crear cuenta</a>
+                    <a class="btn btn-amber" href="{{ route('registro') }}"><i class="fa-solid fa-gift"></i> Empezar 1 mes gratis</a>
                     <a class="btn btn-ghost" href="{{ route('login') }}"><i class="fa-solid fa-arrow-right-to-bracket"></i> Ingresar</a>
                 </div>
                 <button type="button" class="app-card rise d3" id="btnDescargarApp" onclick="window.lpInstalarApp && window.lpInstalarApp()">
@@ -230,7 +230,7 @@
             <h2 class="serif">Su negocio, <span class="grad-text">más ordenado</span> desde hoy.</h2>
             <p>Cree su cuenta gratis o ingrese si ya tiene una.</p>
             <div class="hero-actions">
-                <a class="btn btn-amber" href="{{ route('registro') }}">Crear cuenta</a>
+                <a class="btn btn-amber" href="{{ route('registro') }}">Empezar gratis</a>
                 <a class="btn btn-ink" href="{{ route('login') }}">Ingresar</a>
                 <button type="button" class="btn btn-app" onclick="window.lpInstalarApp && window.lpInstalarApp()"><i class="fa-solid fa-mobile-screen-button"></i> Descargar app</button>
             </div>

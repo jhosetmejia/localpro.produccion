@@ -37,7 +37,7 @@
             <p class="sub">Paso 1 de 4 · Su cuenta queda lista para <b>negocios de alquiler</b>: fechas, abonos, entrega y devolución. Prueba gratis, sin tarjeta.</p>
             @else
             <h1 class="serif">Crear cuenta de empresa</h1>
-            <p class="sub">Paso 1 de 4 · Sus datos como dueño del negocio. En 3 minutos estará vendiendo.</p>
+            <p class="sub"><b>1 mes gratis, sin tarjeta.</b> Paso 1 de 4 · Sus datos como dueño del negocio.</p>
             @endif
 
             @if ($errors->any())
