@@ -103,7 +103,23 @@
     <nav class="migas" aria-label="Ruta">@foreach ($migas as $i => $m)@if ($i < count($migas) - 1)<a href="{{ $m[1] }}">{{ $m[0] }}</a> › @else<span>{{ \Illuminate\Support\Str::limit($m[0], 60) }}</span>@endif @endforeach</nav>
     @endif
     @yield('volver')
-    @yield('cuerpo')
+    @php
+        // 2026-12-26: invitación corta a mitad del artículo (antes del segundo subtítulo): la del final casi nadie la alcanza a ver.
+        // No sale en los artículos que no son para dueños de negocio.
+        $cuerpo = $__env->yieldContent('cuerpo');
+        $sinCta = ['trabajar-desde-casa-como-asesor-comercial', 'lp-chat-red-social-narinense-chatear-y-conocer-gente', 'editor-de-video-gratuito-para-celular',
+            'como-poner-subtitulos-automaticos-a-un-video-gratis', 'editor-de-videos-gratis-sin-marca-de-agua-localprocut', 'navidad-localproo-ayudas-para-los-ninos-de-pasto'];
+        if ($rol && $esArticulo && ! in_array($slug, $sinCta, true)) {
+            $h1 = strpos($cuerpo, '<h2');
+            $h2 = $h1 === false ? false : strpos($cuerpo, '<h2', $h1 + 3);
+            if ($h2 !== false) {
+                $caja = '<div class="box" style="text-align:center"><b>Pruébelo en su negocio: 1 mes gratis, sin tarjeta.</b><br>Se maneja desde el celular y tiene app.'
+                    . '<a class="cta" style="margin:12px 0 0;color:#fff" href="' . e($urlCta($rol['tipo'])) . '">Empezar gratis</a></div>';
+                $cuerpo = substr($cuerpo, 0, $h2) . $caja . substr($cuerpo, $h2);
+            }
+        }
+    @endphp
+    {!! $cuerpo !!}
 
     @if ($esArticulo && !empty($a['faq']))
     <h2>Preguntas frecuentes</h2>

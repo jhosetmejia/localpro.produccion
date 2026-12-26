@@ -40,7 +40,10 @@ class Canales
             str_starts_with($d, 'lpchat') => 'LP Chat',
             str_starts_with($d, 'cut') => 'LocalProCut',
             str_starts_with($d, 'blog') => 'Blog',
-            str_contains($d, 'grupo') || (bool) preg_match('/^fb(empleo|bolsa)/', $d) => 'Grupos de Facebook',
+            // Vacante en grupos: cada grupo lleva su enlace (fb-trabajos-cali, fb-eje-cafetero, fb-anuncios-pasto…). Lo de la página
+            // empieza por fb-imagen / fb-texto / fb-reel. Va antes de "anuncio" para que fb-anuncios-pasto no cuente como pauta.
+            str_contains($d, 'grupo') || $d === 'fbanunciospasto'
+                || (bool) preg_match('/^fb(?!clid|imagen|texto|reel|video|historia|estado|perfil|pagina|messenger|pauta|anuncio)[a-z]{4,}/', $d) => 'Grupos de Facebook',
             str_contains($d, 'pauta') || str_contains($d, 'anuncio') => 'Anuncios pagados',
             str_contains($d, 'instagram') || $d === 'ig' => 'Instagram',
             str_contains($d, 'facebook') || str_starts_with($d, 'fb') || str_contains($d, 'messenger') => 'Facebook',
