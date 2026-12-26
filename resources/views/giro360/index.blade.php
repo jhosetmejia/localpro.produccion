@@ -25,6 +25,8 @@ body.cam{padding:0;overflow:hidden;background:#000}
 .cam-top .brand i{width:28px;height:28px;font-size:.62rem}
 .redondo{appearance:none;border:0;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;cursor:pointer}
 .redondo svg{width:24px;height:24px}
+.cam-der{display:flex;gap:10px;flex:none}
+.redondo:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .cam-tools{position:absolute;z-index:2;right:max(14px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 84px);display:flex;flex-direction:column;gap:10px;align-items:flex-end}
 .redondo.on{background:#ffd60a;color:#111}
 .redondo .tx{font:800 .85rem var(--body)}
@@ -78,7 +80,11 @@ body.cam{padding:0;overflow:hidden;background:#000}
   <video id="cam" playsinline muted autoplay></video>
   <div class="cam-top">
     <div class="brand"><i>360</i>{{ !empty($evento360) ? \Illuminate\Support\Str::limit($evento360['nombre'], 28) : 'Giro 360' }}</div>
-    <button class="redondo" id="voltear" type="button" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2"/><path d="M14 9.8l.3 1.8-1.8.2M10 16.2l-.3-1.8 1.8-.2"/></svg></button>
+    <div class="cam-der">
+      <!-- 2026-12-26 (Jhoset): tuerca de configuración (logo, música y edición antes de grabar) -->
+      <button class="redondo" id="tuerca" type="button" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.28-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.18l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button class="redondo" id="voltear" type="button" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2"/><path d="M14 9.8l.3 1.8-1.8.2M10 16.2l-.3-1.8 1.8-.2"/></svg></button>
+    </div>
   </div>
   <!-- 2026-12-11: linterna, lente (gran angular) y zoom. Solo salen si el celular lo permite -->
   <div class="cam-tools">
@@ -274,7 +280,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
       var tx = document.createElement('span'); tx.textContent = o.txt;
       if (o.sub) { var sm = document.createElement('small'); sm.textContent = o.sub; tx.appendChild(sm); }
       b.appendChild(tx);
-      b.onclick = function () { cerrarHoja(); o.accion(); };
+      b.onclick = function () { var v = volverCfg; cerrarHoja(); o.accion(); if (v) configuracion(); };
       if (o.oir) {
         // Fila con botón para escuchar la canción antes de elegirla
         var fila = document.createElement('div'); fila.className = 'op-fila';
@@ -298,7 +304,8 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     sonando.onended = pararCancion;
     sonando.play().catch(function () { pararCancion(); });
   }
-  function cerrarHoja() { pararCancion(); $('hoja').hidden = true; }
+  var volverCfg = false, enCfg = false;
+  function cerrarHoja() { pararCancion(); volverCfg = enCfg = false; $('hoja').hidden = true; }
   $('hoja-x').onclick = cerrarHoja;
   $('hoja').addEventListener('click', function (e) { if (e.target === $('hoja')) cerrarHoja(); });
 
@@ -341,7 +348,19 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     ops.push({ txt: logoId === 'propio' ? 'Cambiar mi logo' : 'Cargar un logo', sub: 'Una imagen del celular (PNG sin fondo queda mejor)', ic: '📤', on: logoId === 'propio', accion: function () { $('in-logo').click(); } });
     hoja('Logo del video', ops);
   };
-  $('in-logo').onchange = function () { var f = this.files[0]; this.value = ''; if (f) ponerLogo(URL.createObjectURL(f), 'Mi logo', 'propio'); };
+  $('in-logo').onchange = function () { var f = this.files[0]; this.value = ''; if (f) { ponerLogo(URL.createObjectURL(f), 'Mi logo', 'propio'); if (enCfg) configuracion(); } };
+
+  // ===== Tuerca: lo mismo de la pantalla siguiente (logo, música y edición), desde la cámara =====
+  function configuracion() {
+    function ir(id) { return function () { $(id).onclick(); volverCfg = true; }; }
+    var L = LOGOS.filter(function (x) { return x.id === logoId; })[0], ops = [
+      { txt: 'Logo', sub: $('t-logo').textContent, img: L ? L.url : (logoId === 'propio' ? $('logo-prev').src : ''), ic: '🖼️', accion: ir('b-logo') },
+      { txt: 'Música', sub: $('t-musica').textContent, ic: '🎵', accion: ir('b-musica') },
+      { txt: 'Edición', sub: conEdicion ? 'Con edición: rápido y lento' : 'Sin edición: velocidad normal', ic: '✨', accion: ir('b-edicion') }
+    ];
+    hoja('Configuración', ops); enCfg = true;
+  }
+  $('tuerca').onclick = function () { if (!grabando && !tCuenta) configuracion(); };
 
   // Arranque: Mis audios del celular (si los hay) y la canción por defecto
   // Lo que subió una persona (audios, logo, texto) queda solo en su celular y se borra a las 24 horas
