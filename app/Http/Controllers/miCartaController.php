@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Producto;
 use App\Support\CartaIa;
+use App\Support\CartaPdf;
 use Illuminate\Http\Request;
 use App\Support\TiendaActual;
 
@@ -29,6 +30,7 @@ class miCartaController extends Controller
             'cartaIaFecha' => CartaIa::fecha($t->id),
             'instruccionesIa' => CartaIa::instrucciones($t, $secciones),
             'cartaIaCompartir' => $ia !== null ? CartaIa::compartido($t->id) : null,
+            'cartaPdf' => CartaPdf::leer($t->id),
             'disenosPublicos' => CartaIa::publicas($t->id),
         ]);
     }
@@ -54,6 +56,40 @@ class miCartaController extends Controller
         $accion = in_array($request->query('accion'), ['pdf', 'jpg'], true) ? $request->query('accion') : null;
         $src = route('catalogo.carta.imprimir', $t->slug) . '?' . http_build_query(array_filter(['plantilla' => $plantilla, 'accion' => $accion, 'embed' => 1]));
         return view('negocio.carta-imprimir', ['src' => $src]);
+    }
+
+    // Carta ya hecha (PDF o fotos): llega convertida en imágenes desde el navegador y queda de una en el QR de las mesas
+    public function guardarPdf(Request $request)
+    {
+        $request->validate([
+            'pdf' => 'nullable|required_without:paginas|file|mimes:pdf|max:8192',
+            'paginas' => 'nullable|array|max:' . CartaPdf::MAX_PAGINAS,
+            'paginas.*' => 'file|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ], [
+            'pdf.required_without' => 'Elija el PDF de su carta.',
+            'pdf.mimes' => 'Ese archivo no es un PDF.',
+            'pdf.max' => 'El PDF pesa mucho. Suba uno más liviano.',
+            'paginas.max' => 'Su carta tiene más de ' . CartaPdf::MAX_PAGINAS . ' páginas.',
+            'paginas.*' => 'No se pudo leer una de las páginas. Intente otra vez.',
+        ]);
+        CartaPdf::guardar(TiendaActual::id(), $request->file('pdf'), $request->file('paginas', []));
+        session()->flash('success', '¡Listo! El QR de las mesas ya abre su carta.');
+        return response()->json(['ok' => true]);
+    }
+
+    public function qrPdf(Request $request)
+    {
+        $si = $request->boolean('en_qr');
+        CartaPdf::usarEnQr(TiendaActual::id(), $si);
+        return redirect()->route('carta.index')->with('success', $si
+            ? 'Ahora el QR de las mesas abre la carta que usted subió.'
+            : 'El QR de las mesas volvió a su carta de LocalPro.');
+    }
+
+    public function borrarPdf()
+    {
+        CartaPdf::borrar(TiendaActual::id());
+        return redirect()->route('carta.index')->with('success', 'Carta borrada. El QR volvió a su carta de LocalPro.');
     }
 
     // Guarda la carta que el negocio hizo con su IA (código HTML pegado)
@@ -89,6 +125,7 @@ class miCartaController extends Controller
     {
         $si = $request->boolean('en_qr');
         CartaIa::usarEnQr(TiendaActual::id(), $si);
+        if ($si) CartaPdf::usarEnQr(TiendaActual::id(), false); // en el QR va una sola carta
         return redirect()->route('carta.index')->with('success', $si
             ? 'Ahora el QR de las mesas abre su carta personalizada (con el botón "Pedir en línea").'
             : 'El QR de las mesas volvió a la carta en línea normal.');

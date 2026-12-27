@@ -197,6 +197,10 @@ class catalogoController extends Controller
     {
         $tienda = $this->tienda($slug);
         $this->contarVisita($tienda);
+        // Carta propia en PDF o fotos (?pedir=1 y ?tema= abren la carta normal)
+        if (!$request->has('pedir') && !$request->has('tema') && ($carta = \App\Support\CartaPdf::leer($tienda->id)) && $carta->en_qr) {
+            return view('catalogo.carta-pdf', compact('tienda', 'carta'));
+        }
         // El negocio eligió su carta hecha con IA para el QR (?pedir=1 abre la carta normal para hacer el pedido)
         if (!$request->has('pedir') && !$request->has('tema') && \App\Support\CartaIa::enQr($tienda->id)
             && ($html = \App\Support\CartaIa::leer($tienda->id)) !== null) {
