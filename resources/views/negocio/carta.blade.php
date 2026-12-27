@@ -87,11 +87,13 @@
             Para ver y descargar su carta, active su tienda en línea en <a href="{{ route('negocio.edit') }}" style="color:inherit;text-decoration:underline">Datos del negocio</a> ("Tienda en línea visible al público").
         </div>
     @endunless
-    @if ($listo && !$hayProductos)
+    @if ($listo && !$hayProductos && !($cartaPdf && $cartaPdf->en_qr))
         <div class="alert border-0 fw-semibold" style="background:#fff5d6;color:#8a6400">
             Su carta está vacía. Cree sus platos en <a href="{{ route('productos.create') }}" style="color:inherit;text-decoration:underline">Productos</a> con nombre, precio, categoría (Entradas, Platos fuertes, Bebidas…) y una foto.
         </div>
     @endif
+
+    @include('negocio._carta-pdf')
 
     {{-- Carta personalizada hecha con la IA del negocio --}}
     <div class="mc-ia" id="carta-ia">
