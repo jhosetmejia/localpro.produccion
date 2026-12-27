@@ -22,7 +22,8 @@ $h=view('negocio._carta-pdf',['tienda'=>$t,'cartaPdf'=>$x,'listo'=>true])->rende
 $h=view('negocio._carta-pdf',['tienda'=>$t,'cartaPdf'=>null,'listo'=>true])->render(); ok('panel vacio',str_contains($h,'Subir PDF'));
 $c->guardarPdf($req(['pdf'=>$pdf()])); $x=CartaPdf::leer(5); ok('solo pdf y borra la anterior',!$x->paginas && $x->pdf_url && !$d->exists($vieja));
 $h=view('catalogo.carta-pdf',['tienda'=>$t,'carta'=>$x])->render(); ok('boton abrir',str_contains($h,'Abrir la carta'));
-foreach(['vacio'=>[],'html disfrazado'=>['paginas'=>[UploadedFile::fake()->createWithContent('a.jpg','<script>1</script>')]],'pdf falso'=>['pdf'=>UploadedFile::fake()->createWithContent('c.pdf','<html>hola')],'16 paginas'=>['paginas'=>array_map(fn($i)=>$img("$i.jpg"),range(1,16))]] as $n=>$f){ try{$c->guardarPdf($req($f));ok("rechaza $n",false);}catch(Illuminate\Validation\ValidationException $e){ok("rechaza $n: ".collect($e->errors())->flatten()->first(),true);} }
+$real=function($n,$t){$f=tempnam('/tmp','r');file_put_contents($f,$t);return new UploadedFile($f,$n,str_ends_with($n,'pdf')?'application/pdf':'image/jpeg',null,true);};
+foreach(['vacio'=>[],'html disfrazado'=>['paginas'=>[$real('a.jpg','<script>1</script>')]],'pdf falso'=>['pdf'=>$real('c.pdf','<html>hola')],'16 paginas'=>['paginas'=>array_map(fn($i)=>$img("$i.jpg"),range(1,16))]] as $n=>$f){ try{$c->guardarPdf($req($f));ok("rechaza $n",false);}catch(Illuminate\Validation\ValidationException $e){ok("rechaza $n: ".collect($e->errors())->flatten()->first(),true);} }
 $q=fn($v)=>Request::create('/x','POST',['en_qr'=>$v]);
 $c->qrPdf($q(0)); ok('apaga qr',!CartaPdf::leer(5)->en_qr); $c->qrPdf($q(1)); $c->qrIa($q(1)); ok('IA en qr apaga pdf',!CartaPdf::leer(5)->en_qr);
 $c->borrarPdf(); ok('borra',!CartaPdf::leer(5) && !$d->allFiles());
