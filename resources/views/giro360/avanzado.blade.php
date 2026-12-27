@@ -544,7 +544,7 @@
   $('in-cam').onchange = $('in-gal').onchange = function () { var f = this.files[0]; this.value = ''; if (f) editar(f); };
 
   function formato() {
-    var l = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    var l = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
     if (!window.MediaRecorder) return null;
     for (var i = 0; i < l.length; i++) if (MediaRecorder.isTypeSupported(l[i])) return l[i];
     return null;
@@ -556,9 +556,21 @@
     if (!mime || !cv.captureStream) { ver('inicio'); aviso('Este navegador no puede editar video. Abra el link en Chrome (Android) o Safari actualizado (iPhone).'); return; }
     ver('proceso'); $('prog').style.width = '0';
     var ef = efectoActual();
-    var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+    // 2026-12-27: en iPhone (Safari) el video que no está a la vista en la página se dibuja NEGRO: se pone encima del lienzo
+    var stg = cv.parentNode; stg.style.position = 'relative';
+    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;z-index:1';
+    stg.appendChild(v);
+    var quitarV = function () { try { v.onended = null; v.pause(); v.remove(); } catch (e) {} };
+    // Si aun así sale negro o se traba, se entrega el video original (nunca uno negro)
+    var darOriginal = function () {
+      quitarV(); editado = file; extEditado = (file.name || '').split('.').pop().toLowerCase(); if (['mp4', 'webm', 'mov'].indexOf(extEditado) < 0) extEditado = 'mp4';
+      mostrarResultado(); var m = $('dl-msg'); m.className = 'msg'; m.textContent = 'Este celular no dejó editar el video: aquí tiene su video original.'; m.hidden = false;
+    };
     v.src = URL.createObjectURL(file);
-    v.onerror = function () { ver('inicio'); aviso('No se pudo abrir ese video. Pruebe grabarlo de nuevo.'); };
+    v.onerror = function () { quitarV(); ver('inicio'); aviso('No se pudo abrir ese video. Pruebe grabarlo de nuevo.'); };
+    // Se arranca con el toque de la persona: en ahorro de batería el iPhone no lo deja arrancar después
+    var arranque = v.play(); if (arranque && arranque.catch) arranque.catch(function () {});
     v.onloadedmetadata = function () {
       var W = v.videoWidth, H = v.videoHeight, k = Math.min(1, 1920 / Math.max(W, H));
       W = Math.round(W * k / 2) * 2; H = Math.round(H * k / 2) * 2;
@@ -569,6 +581,7 @@
       var durFinal = plan ? plan.T : dur * factorDuracion(ef);
       var stream = cv.captureStream(30);
       var fuente = null, ganancia = null;
+      v.onloadedmetadata = null;
       listoParaEditar().then(prepMusica).then(function (buf) {
         if (buf && actx) {
           var dest = actx.createMediaStreamDestination();
@@ -578,17 +591,29 @@
         }
         var trozos = [], rec;
         try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10000000 }); }
-        catch (e) { ver('inicio'); aviso('No se pudo empezar a grabar el video editado.'); return; }
+        catch (e) { darOriginal(); return; }
         extEditado = mime.indexOf('mp4') > -1 ? 'mp4' : 'webm';
         rec.ondataavailable = function (e) { if (e.data && e.data.size) trozos.push(e.data); };
         rec.onstop = function () {
           try { if (fuente) fuente.stop(); } catch (e) {}
+          quitarV();
           editado = new Blob(trozos, { type: mime.split(';')[0] });
           mostrarResultado();
         };
-        var fin = false, rateAnt = 0, tIni = 0;
+        var fin = false, rateAnt = 0, tIni = 0, n = 0, negros = 0, tUlt = -1, tQuieto = 0;
+        var mini = document.createElement('canvas'); mini.width = mini.height = 8; var mctx = mini.getContext('2d', { willReadFrequently: true });
+        function fallar() { if (fin) return; fin = true; rec.onstop = null; try { rec.stop(); } catch (e) {} try { if (fuente) fuente.stop(); } catch (e) {} darOriginal(); }
+        function revisarNegro() {
+          if (n++ % 6) return;
+          try {
+            mctx.clearRect(0, 0, 8, 8); mctx.drawImage(cv, 0, 0, W, H * 0.6, 0, 0, 8, 8);
+            var px = mctx.getImageData(0, 0, 8, 8).data, l = 0; for (var q = 0; q < px.length; q += 4) l += px[q] + px[q + 1] + px[q + 2];
+            negros = l / 192 < 1.5 ? negros + 1 : 0;
+          } catch (e) {}
+        }
         function dibujar() {
           ctx.drawImage(v, 0, 0, W, H);
+          if (tIni) revisarNegro();
           var lw = 0, lh = 0;
           if (logoImg) {
             lw = W * (W > H ? 0.22 : 0.42); lh = lw * logoImg.naturalHeight / logoImg.naturalWidth;
@@ -615,19 +640,22 @@
           if (Math.abs(r - rateAnt) > 0.02) { try { v.playbackRate = r; rateAnt = r; } catch (e) {} }
           dibujar();
           $('prog').style.width = Math.min(100, x * 100).toFixed(1) + '%';
+          var ahora = performance.now();
+          if (v.currentTime !== tUlt) { tUlt = v.currentTime; tQuieto = ahora; }
+          else if (x > 0.85 && ahora - tQuieto > 1500) { v.onended(); return; }
+          else if (ahora - tQuieto > 5000) return fallar();
+          if (negros >= 10) return fallar();
           requestAnimationFrame(cuadro);
         }
         v.onended = function () {
           if (fin) return; fin = true; dibujar(); $('prog').style.width = '100%';
           setTimeout(function () { try { rec.stop(); } catch (e) {} }, 250);
         };
-        v.currentTime = 0;
-        dibujar();
-        rec.start(250);
+        v.pause(); v.currentTime = 0;
         v.playbackRate = Math.max(0.25, Math.min(4, plan ? plan.r[0] * plan.esc : velocidad(ef, 0)));
         v.play().then(function () {
           // La canción arranca justo con el video para que queden sincronizados
-          tIni = performance.now();
+          tIni = tQuieto = performance.now(); dibujar(); rec.start(250);
           if (fuente) {
             var t0 = actx.currentTime;
             ganancia.gain.setValueAtTime(1, t0);
@@ -636,7 +664,7 @@
             fuente.start(t0, Math.min(cfg.desde || 0, Math.max(0, fuente.buffer.duration - 1)));
           }
           requestAnimationFrame(cuadro);
-        }).catch(function () { fin = true; try { rec.stop(); } catch (e) {} ver('inicio'); aviso('El celular no dejó reproducir el video. Intente de nuevo.'); });
+        }).catch(fallar);
       });
     };
   }

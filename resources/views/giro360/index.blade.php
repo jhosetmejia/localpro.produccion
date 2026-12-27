@@ -36,6 +36,8 @@ body.cam{padding:0;overflow:hidden;background:#000}
 .rec{appearance:none;width:86px;height:86px;border-radius:50%;border:5px solid #fff;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
 .rec i{width:66px;height:66px;border-radius:50%;background:var(--accent);transition:all .2s}
 .rec.on i{width:34px;height:34px;border-radius:9px;background:#ff3b30}
+.cam-gal{appearance:none;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:10px 16px;font:600 .88rem var(--body);cursor:pointer}
+.cam-abajo p.alerta{background:#ffd60a;color:#111;border-radius:14px;padding:8px 14px;text-shadow:none}
 .rec:focus-visible{outline:3px solid var(--accent2);outline-offset:4px}
 .tiempo{font:800 1rem var(--display);color:#fff;background:#ff3b30;border-radius:99px;padding:4px 12px;font-variant-numeric:tabular-nums}
 .cuenta{position:absolute;inset:0;z-index:3;display:grid;place-items:center;font:800 min(40vw,220px) var(--display);color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6);pointer-events:none}
@@ -91,6 +93,7 @@ body.cam{padding:0;overflow:hidden;background:#000}
     <span class="tiempo" id="tiempo" hidden>0:00</span>
     <button class="rec" id="rec" type="button" aria-label="Grabar"><i></i></button>
     <p id="cam-ayuda">Ponga el celular en la máquina y toque el botón. Tiene 3 segundos.</p>
+    <button class="cam-gal" id="cam-gal" type="button">Elegir un video ya grabado</button>
   </div>
   <div class="sincam" id="sincam" hidden>
     <div class="brand" style="justify-content:center"><i>360</i>Giro 360</div>
@@ -114,6 +117,7 @@ body.cam{padding:0;overflow:hidden;background:#000}
         <button class="aj" id="b-edicion" type="button"><span aria-hidden="true">✨</span>Edición: <b id="t-edicion">Sí</b></button>
       </div>
     </div>
+    <div class="msg err" id="listo-msg" role="status" hidden></div>
     <button class="btn big" id="producir" type="button">Producir video</button>
     <button class="otro" id="repetir" type="button">Grabar de nuevo</button>
   </div>
@@ -418,18 +422,18 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
     try { t.applyConstraints({ advanced: [{ torch: linternaOn }] }).catch(function () { linternaOn = false; herramientas(); }); } catch (e) { linternaOn = false; }
     $('linterna').classList.toggle('on', linternaOn);
   };
-  $('lente').onclick = function () { if (grabando || traseras.length < 2) return; lenteI = (lenteI + 1) % traseras.length; zoomVal = null; abrirCamara(); };
+  $('lente').onclick = function () { if (grabando || tCuenta || traseras.length < 2) return; lenteI = (lenteI + 1) % traseras.length; zoomVal = null; abrirCamara(); };
 
   function abrirCamara() {
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || tipoCam() === null) return sinCamara();
-    var vc = { width: { ideal: IOS ? 1920 : 1280 }, height: { ideal: IOS ? 1080 : 720 }, frameRate: { ideal: IOS ? 60 : 30 } };
+    var vc = { width: { ideal: IOS ? 1920 : 1280 }, height: { ideal: IOS ? 1080 : 720 }, frameRate: { ideal: 30 } };
     if (facing === 'environment' && lenteI >= 0 && traseras[lenteI] && traseras[lenteI].deviceId) vc.deviceId = { exact: traseras[lenteI].deviceId };
     else vc.facingMode = facing;
     navigator.mediaDevices.getUserMedia({ audio: false, video: vc })
       .then(function (s) {
-        stream = s; $('cam').srcObject = s; $('cam').play().catch(function () {}); $('sincam').hidden = true;
+        stream = s; vigilarCamara(s); $('cam').srcObject = s; $('cam').play().catch(function () {}); $('sincam').hidden = true;
         // Lente actual en la lista (los nombres de los lentes solo se ven después de dar permiso)
         listarTraseras().then(function () {
           if (lenteI < 0) { var id = (s.getVideoTracks()[0].getSettings() || {}).deviceId; traseras.forEach(function (d, k) { if (d.deviceId === id) lenteI = k; }); }
@@ -442,32 +446,96 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
         sinCamara('No se pudo abrir la cámara aquí. Toque para abrir la cámara del celular.');
       });
   }
-  $('voltear').onclick = function () { if (grabando) return; facing = facing === 'environment' ? 'user' : 'environment'; lenteI = -1; zoomVal = null; linternaOn = false; abrirCamara(); };
+  $('voltear').onclick = function () { if (grabando || tCuenta) return; facing = facing === 'environment' ? 'user' : 'environment'; lenteI = -1; zoomVal = null; linternaOn = false; abrirCamara(); };
+
+  // ===== 2026-12-27: cuadros en vivo, luz y cortes de la cámara =====
+  // En iPhone (Safari) volver a reproducir lo grabado para editarlo podía salir NEGRO con solo el logo. Mientras se graba
+  // se guardan los cuadros de la cámara en vivo (JPEG) y el video final se arma con ellos, sin reproducir nada.
+  // En Android se edita el video grabado, como siempre. En los dos se mide la luz para avisar si la imagen está muy oscura.
+  var AYUDA = 'Ponga el celular en la máquina y toque el botón. Tiene 3 segundos.';
+  var LADO_CUADRO = 1280, MS_CUADRO = 32;
+  var cuadros = [], luzMax = null, oscuros = 0, corte = false;
+  function ayuda(t, alerta) { $('cam-ayuda').textContent = t; $('cam-ayuda').classList.toggle('alerta', !!alerta); }
+  function luzDe(m, fuente, sw, sh) {
+    m.clearRect(0, 0, 8, 8); m.drawImage(fuente, 0, 0, sw, sh, 0, 0, 8, 8);
+    var px = m.getImageData(0, 0, 8, 8).data, l = 0;
+    for (var q = 0; q < px.length; q += 4) l += px[q] + px[q + 1] + px[q + 2];
+    return l / 192;
+  }
+  function mini() { var c = document.createElement('canvas'); c.width = c.height = 8; return c.getContext('2d', { willReadFrequently: true }); }
+  function vigilarCamara(s) {
+    var t = s.getVideoTracks()[0];
+    t.addEventListener('ended', function () { if (stream === s && grabando) { corte = true; parar(); } });
+    t.addEventListener('mute', function () { setTimeout(function () { if (stream === s && grabando && t.muted) { corte = true; parar(); } }, 700); });
+  }
+  // Al volver de una llamada o de otra app la cámara puede quedar congelada o negra: se abre de nuevo
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (grabando) { corte = true; parar(); } return; }
+    var t = pista();
+    if (!grabando && !tCuenta && t && !$('s-cam').hidden && (t.readyState === 'ended' || t.muted)) abrirCamara();
+  });
+  function capturar(t0) {
+    var v = $('cam'), c = document.createElement('canvas'), x = null, m = mini(), ult = -1e9, ultLuz = -1e9, enCurso = 0;
+    cuadros = []; luzMax = 0; oscuros = 0;
+    (function paso() {
+      if (!grabando) return;
+      requestAnimationFrame(paso);
+      var ms = performance.now() - t0, w = v.videoWidth, h = v.videoHeight;
+      if (!w || !h) return;
+      try {
+        if (ms - ultLuz >= 400) {
+          ultLuz = ms; var l = luzDe(m, v, w, h); luzMax = Math.max(luzMax, l);
+          oscuros = l < 10 ? oscuros + 1 : 0;
+          if (oscuros >= 3) ayuda('⚠️ Se ve muy oscuro: ponga más luz y revise que nada tape la cámara', true);
+          else if ($('cam-ayuda').classList.contains('alerta') && l >= 14) ayuda('Grabando… toque para terminar');
+        }
+        // Si el celular no alcanza a comprimir, se salta el cuadro en vez de acumular memoria
+        if (!IOS || ms - ult < MS_CUADRO - 4 || enCurso >= 4) return;
+        ult = ms;
+        var k = Math.min(1, LADO_CUADRO / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);
+        if (!x || c.width !== W || c.height !== H) { c.width = W; c.height = H; x = c.getContext('2d'); }
+        x.drawImage(v, 0, 0, W, H);
+        var lista = cuadros, q = { t: ms / 1000, b: null, w: W, h: H }; lista.push(q); enCurso++;
+        c.toBlob(function (b) { enCurso--; q.b = b; }, 'image/jpeg', 0.85);
+      } catch (e) {}
+    })();
+  }
+  // Sirven si hay suficientes, sin huecos grandes y la cámara no estaba negra
+  function cuadrosListos() {
+    var l = cuadros.filter(function (q) { return q.b && q.b.size; });
+    if (l.length < 12 || !(luzMax > 1)) return null;
+    var D = l[l.length - 1].t - l[0].t;
+    if (D < 0.8 || l.length / D < 10 || (durCrudo && D < durCrudo * 0.8)) return null;
+    for (var i = 1; i < l.length; i++) if (l[i].t - l[i - 1].t > 1) return null;
+    return l;
+  }
 
   var tCuenta = null, tReloj = null;
   $('rec').onclick = function () {
     despertar();
     if (grabando) return parar();
-    if (tCuenta) { clearInterval(tCuenta); tCuenta = null; $('cuenta').hidden = true; return; }
+    if (tCuenta) { clearInterval(tCuenta); tCuenta = null; $('cuenta').hidden = true; ayuda(AYUDA); return; }
     // Primero el registro/código (antes ni siquiera abría la cámara y el botón no hacía nada)
     if (bloqueado()) return puedeGrabar(function () { if (stream) $('rec').click(); else abrirCamara(); });
     if (!stream) return abrirCamara();
-    var n = CUENTA; $('cuenta').textContent = n; $('cuenta').hidden = false; $('cam-ayuda').textContent = 'Prepárese…';
+    var n = CUENTA; $('cuenta').textContent = n; $('cuenta').hidden = false; ayuda('Prepárese…');
     tCuenta = setInterval(function () { n--; if (n > 0) $('cuenta').textContent = n; else { clearInterval(tCuenta); tCuenta = null; $('cuenta').hidden = true; empezar(); } }, 1000);
   };
   function empezar() {
-    var tipo = tipoCam(); trozos = [];
+    var tipo = tipoCam(); trozos = []; corte = false;
+    if (!stream || (pista() && pista().readyState === 'ended')) { ayuda(AYUDA); return abrirCamara(); }
     try { grabadora = tipo ? new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: IOS ? 12000000 : 8000000 }) : new MediaRecorder(stream); }
     catch (e) { return sinCamara('Este celular no deja grabar aquí. Toque para abrir la cámara del celular.'); }
     grabadora.ondataavailable = function (e) { if (e.data && e.data.size) trozos.push(e.data); };
     grabadora.onstop = function () {
+      if (grabando) parar(); // el celular paró la grabación por su cuenta
       crudo = new Blob(trozos, { type: (grabadora.mimeType || tipo || 'video/webm').split(';')[0] });
       if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
       mostrarListo();
     };
-    var t0 = Date.now(); grabando = true; $('rec').classList.add('on'); $('rec').setAttribute('aria-label', 'Detener'); $('tiempo').hidden = false; $('cam-ayuda').textContent = 'Grabando… toque para terminar';
+    var t0 = Date.now(); grabando = true; $('rec').classList.add('on'); $('rec').setAttribute('aria-label', 'Detener'); $('tiempo').hidden = false; ayuda('Grabando… toque para terminar'); $('cam-gal').hidden = true;
     try { navigator.wakeLock && navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {}); } catch (e) {}
-    grabadora.start(250);
+    grabadora.start(250); capturar(performance.now());
     tReloj = setInterval(function () {
       var s = (Date.now() - t0) / 1000; durCrudo = s;
       $('tiempo').textContent = '0:' + String(Math.floor(s)).padStart(2, '0') + ' / 0:' + SEG_MAX;
@@ -476,18 +544,24 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
   }
   function parar() {
     if (!grabando) return; grabando = false; clearInterval(tReloj);
-    $('rec').classList.remove('on'); $('rec').setAttribute('aria-label', 'Grabar'); $('tiempo').hidden = true; $('cam-ayuda').textContent = 'Ponga el celular en la máquina y toque el botón. Tiene 3 segundos.';
+    $('rec').classList.remove('on'); $('rec').setAttribute('aria-label', 'Grabar'); $('tiempo').hidden = true; ayuda(AYUDA); $('cam-gal').hidden = false;
     try { wake && wake.release(); } catch (e) {}
     try { grabadora.stop(); } catch (e) {}
   }
   // Respaldo: cámara del celular o video de la galería
   $('abrir-nativa').onclick = function () { despertar(); puedeGrabar(function () { $('in-cam').click(); }); };
-  $('elegir-video').onclick = function () { despertar(); puedeGrabar(function () { $('in-gal').click(); }); };
-  $('in-cam').onchange = $('in-gal').onchange = function () { var f = this.files[0]; this.value = ''; if (f) { crudo = f; durCrudo = 0; mostrarListo(); } };
+  $('cam-gal').onclick = $('elegir-video').onclick = function () { despertar(); puedeGrabar(function () { $('in-gal').click(); }); };
+  $('in-cam').onchange = $('in-gal').onchange = function () { var f = this.files[0]; this.value = ''; if (!f) return;
+    if (tCuenta) { clearInterval(tCuenta); tCuenta = null; $('cuenta').hidden = true; ayuda(AYUDA); }
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
+    cuadros = []; luzMax = null; corte = false; crudo = f; durCrudo = 0; mostrarListo(); };
 
   // ===== 2. Una sola pantalla =====
   function mostrarListo() {
     var v = $('crudo'); v.src = URL.createObjectURL(crudo); v.play().catch(function () {});
+    var m = $('listo-msg'), t = corte ? 'La cámara se cortó mientras grababa (una llamada, el bloqueo de pantalla u otra app). Revise el video antes de producirlo.'
+      : (luzMax !== null && luzMax < 10 ? 'El video quedó muy oscuro. Ponga más luz, revise que nada tape la cámara y grabe de nuevo.' : '');
+    m.textContent = t; m.hidden = !t;
     ver('listo'); etiqueta();
   }
   $('repetir').onclick = function () { $('crudo').pause(); ver('cam'); abrirCamara(); };
@@ -495,7 +569,7 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
 
   // ===== 3. Producir (en el celular: velocidad según la canción, logo y música) =====
   function tipoSalida() {
-    var l = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    var l = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
     if (!window.MediaRecorder) return null;
     for (var i = 0; i < l.length; i++) if (MediaRecorder.isTypeSupported(l[i])) return l[i];
     return null;
@@ -527,97 +601,161 @@ window.EVENTO_360 = {!! json_encode($evento360 ?? null, JSON_UNESCAPED_UNICODE |
       setTimeout(function () { if (!listo) { listo = true; v.currentTime = 0; ok(durCrudo || 10); } }, 2500);
     });
   }
+  // Plan B: si no se puede editar, la persona se lleva su video original (nunca uno negro)
+  function darOriginal() {
+    editado = crudo; extEditado = /webm/.test(crudo.type || '') ? 'webm' : (/quicktime|mov/.test(crudo.type || '') ? 'mov' : 'mp4');
+    mostrarFinal(); var m = $('dl-msg'); m.className = 'msg'; m.textContent = 'Este celular no dejó editar el video: aquí tiene su video original.'; m.hidden = false;
+  }
+  var turno = 0;
   function producir() {
-    var mime = tipoSalida(), cv = $('cv');
-    if (!mime || !cv.captureStream) { ver('final'); aviso('Este navegador no puede editar video. Abra el link en Chrome (Android) o Safari actualizado (iPhone).'); return; }
+    var mime = tipoSalida(), cv = $('cv'), mio = ++turno;
+    if (!mime || !cv.captureStream) { darOriginal(); return; }
     ver('proceso'); $('prog').style.width = '0';
-    var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
-    // 2026-12-11: en iPhone (Safari) un video que no está en la página se dibuja NEGRO (salía solo el logo).
-    // Se pone dentro de la página, diminuto y casi transparente, y se quita al terminar.
-    // Segunda vez (iPhone seguía negro): el video se ve de verdad encima del lienzo, en el cuadro de "Produciendo".
-    var stg = cv.parentNode; stg.style.position = 'relative';
-    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;z-index:1';
-    stg.appendChild(v);
-    var quitarV = function () { try { v.pause(); v.remove(); } catch (e) {} };
-    v.src = URL.createObjectURL(crudo);
-    v.onerror = function () { quitarV(); ver('listo'); };
-    v.onloadedmetadata = function () {
-      v.onloadedmetadata = null;
-      Promise.all([duracionDe(v), Promise.race([Promise.all([pendiente || Promise.resolve(), logoPend || Promise.resolve()]), new Promise(function (ok) { setTimeout(ok, 8000); })])]).then(function (r) {
-        var dur = r[0];
-        var W = v.videoWidth || 720, H = v.videoHeight || 1280, k = Math.min(1, (IOS ? 1920 : 1280) / Math.max(W, H));
-        W = Math.max(16, Math.round(W * k / 16) * 16); H = Math.max(16, Math.round(H * k / 16) * 16); cv.width = W; cv.height = H;
-        var ctx = cv.getContext('2d'), out = cv.captureStream(30);
-        var plan = (conEdicion && ritmo && musicaBuf) ? planRitmo(dur) : null;
-        var durFinal = plan ? plan.T : (conEdicion ? dur * factorClasico() : dur);
-        var fuente = null, gan = null, a = audioCtx();
-        if (musicaBuf && a) {
-          var dest = a.createMediaStreamDestination(); gan = a.createGain(); gan.connect(dest);
-          fuente = a.createBufferSource(); fuente.buffer = musicaBuf; fuente.connect(gan);
-          dest.stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
-        }
-        var partes = [], rec;
-        try { rec = new MediaRecorder(out, { mimeType: mime, videoBitsPerSecond: 10000000 }); } catch (e) { ver('listo'); return; }
-        extEditado = mime.indexOf('mp4') > -1 ? 'mp4' : 'webm';
-        rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
-        // 2026-12-04: el archivo del navegador no trae la duración (la galería y WhatsApp lo ven de 1 s): se arregla aquí mismo
-        var tRec = 0;
-        rec.onstop = function () {
-          try { fuente && fuente.stop(); } catch (e) {}
-          quitarV();
-          var crudoEd = new Blob(partes, { type: mime.split(';')[0] }), ms = tRec ? performance.now() - tRec : durFinal * 1000;
-          arreglarArchivo(crudoEd, ms).then(function (b) { editado = b; mostrarFinal(); });
-        };
-        var fin = false, rateAnt = 0, tIni = 0, logo = logoImg, tUlt = -1, tQuieto = performance.now(), negros = 0, revisados = 0, mini = document.createElement('canvas'); mini.width = 8; mini.height = 8; var mctx = mini.getContext('2d');
-        function dibujar() {
-          ctx.drawImage(v, 0, 0, W, H);
-          if (logo) {
-            var lw = W * (W > H ? 0.22 : 0.42), lh = lw * logo.naturalHeight / logo.naturalWidth;
-            if (lh > H * 0.24) { lh = H * 0.24; lw = lh * logo.naturalWidth / logo.naturalHeight; }
-            ctx.drawImage(logo, (W - lw) / 2, H * 0.95 - lh, lw, lh);
-          }
-        }
-        function cuadro() {
-          if (fin) return;
-          var x = dur ? v.currentTime / dur : 0, r;
-          if (plan) {
-            var tau = (performance.now() - tIni) / 1000, i = Math.min(plan.r.length - 1, Math.floor(tau / PASO));
-            var esperado = Math.min(dur, plan.cum[i] * plan.esc), corr = Math.max(0.7, Math.min(1.3, 1 + (esperado - v.currentTime) * 1.2));
-            r = plan.r[i] * plan.esc * corr;
-          } else r = conEdicion ? velClasico(x) : 1;
-          r = Math.max(0.25, Math.min(TOPE, r));
-          if (Math.abs(r - rateAnt) > 0.02) { try { v.playbackRate = r; rateAnt = r; } catch (e) {} }
-          dibujar(); $('prog').style.width = Math.min(100, x * 100).toFixed(1) + '%';
-          // 2026-12-11: si el celular (iPhone) entrega el video NEGRO, se para y se le da el video original
-          if (revisados < 40 && v.currentTime > 0.3) {
-            revisados++;
-            try {
-              mctx.drawImage(v, 0, 0, 8, 8); var px = mctx.getImageData(0, 0, 8, 8).data, luz = 0;
-              for (var q = 0; q < px.length; q += 4) luz += px[q] + px[q + 1] + px[q + 2];
-              if (luz < 8 * 8 * 3 * 6) negros++; else negros = 0;
-            } catch (e) {}
-            if (negros >= 25) { fin = true; try { rec.onstop = null; rec.stop(); } catch (e) {} try { fuente && fuente.stop(); } catch (e) {} quitarV(); editado = crudo; extEditado = /webm/.test(crudo.type || '') ? 'webm' : (/quicktime|mov/.test(crudo.type || '') ? 'mov' : 'mp4'); mostrarFinal(); var m = $('dl-msg'); m.className = 'msg'; m.textContent = 'Este celular no dejó editar el video: aquí tiene su video original.'; m.hidden = false; return; }
-          }
-          // 2026-12-11: seguro por si el video se queda quieto al final (algunos WebM de Android no avisan que terminaron)
-          var ahora = performance.now();
-          if (v.currentTime !== tUlt) { tUlt = v.currentTime; tQuieto = ahora; }
-          else if (ahora - tQuieto > (x > 0.85 ? 1500 : 5000)) { v.onended(); return; }
-          requestAnimationFrame(cuadro);
-        }
-        v.onended = function () { if (fin) return; fin = true; dibujar(); $('prog').style.width = '100%'; setTimeout(function () { try { rec.stop(); } catch (e) {} }, 250); };
-        v.currentTime = 0; dibujar(); rec.start(250); tRec = performance.now();
-        v.playbackRate = Math.max(0.25, Math.min(TOPE, plan ? plan.r[0] * plan.esc : (conEdicion ? velClasico(0) : 1)));
-        v.play().then(function () {
-          tIni = performance.now();
-          if (fuente) {
-            var t0 = a.currentTime;
-            gan.gain.setValueAtTime(1, t0); gan.gain.setValueAtTime(1, t0 + Math.max(0, durFinal - 1.2)); gan.gain.linearRampToValueAtTime(0, t0 + durFinal);
-            fuente.start(t0, 0);
-          }
-          requestAnimationFrame(cuadro);
-        }).catch(function () { fin = true; try { rec.stop(); } catch (e) {} ver('listo'); });
-      });
+    var lista = cuadrosListos();
+    // El video se pone a andar con el toque del botón (el iPhone en ahorro de batería no lo deja arrancar después)
+    var fuenteV = lista ? desdeCuadros(lista) : desdeVideo();
+    var espera = Promise.race([Promise.all([pendiente || Promise.resolve(), logoPend || Promise.resolve()]), new Promise(function (ok) { setTimeout(ok, 8000); })]);
+    Promise.all([fuenteV.lista, espera]).then(function () { if (mio === turno) grabarEditado(fuenteV, mime, cv); })
+      .catch(function () { if (mio !== turno) return; fuenteV.cerrar(); darOriginal(); });
+  }
+
+  // Fuente 1: los cuadros guardados en vivo (iPhone). No depende de que Safari pueda volver a reproducir el video
+  function desdeCuadros(l) {
+    var t0 = l[0].t, D = l[l.length - 1].t - t0, listos = {}, pidiendo = {}, actual = null, error = 0, cerrado = false;
+    function soltar(im) { try { if (im && im.close) im.close(); } catch (e) {} }
+    function abrir(b) {
+      function img() { return new Promise(function (ok, mal) { var u = URL.createObjectURL(b), im = new Image(); im.onload = function () { URL.revokeObjectURL(u); ok(im); }; im.onerror = function () { URL.revokeObjectURL(u); mal(); }; im.src = u; }); }
+      return window.createImageBitmap ? createImageBitmap(b).catch(img) : img();
+    }
+    function pedir(i) {
+      if (listos[i] || pidiendo[i] || cerrado) return pidiendo[i] || Promise.resolve();
+      return (pidiendo[i] = abrir(l[i].b).then(function (im) { delete pidiendo[i]; if (cerrado) soltar(im); else listos[i] = im; }, function () { delete pidiendo[i]; error++; }));
+    }
+    function indice(p) { var a = 0, b = l.length - 1, t = t0 + p; while (a < b) { var m = (a + b + 1) >> 1; if (l[m].t <= t) a = m; else b = m - 1; } return a; }
+    return {
+      ancho: l[0].w, alto: l[0].h, dur: D, pos: 0,
+      lista: pedir(0).then(function () { if (!listos[0]) throw 0; }),
+      arrancar: function () { return Promise.resolve(); },
+      // r = velocidad: se van abriendo los cuadros que siguen
+      avanzar: function (p, r) {
+        this.pos = Math.min(D, p);
+        var i = indice(this.pos), k;
+        for (k = 0; k < 8; k++) pedir(indice(Math.min(D, this.pos + k * r / 30)));
+        var mejor = -1; for (k in listos) if (+k <= i && +k > mejor) mejor = +k;
+        if (mejor >= 0) actual = listos[mejor];
+        for (k in listos) if (+k < mejor) { soltar(listos[k]); delete listos[k]; }
+        this.fallo = error > 10;
+      },
+      terminado: function () { return this.pos >= D - 0.001; },
+      pintar: function (ctx, W, H) {
+        if (!actual) return; var w = actual.width, h = actual.height, k = Math.min(W / w, H / h);
+        if (Math.abs(w / h - W / H) > 0.05) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.drawImage(actual, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k); }
+        else ctx.drawImage(actual, 0, 0, W, H);
+      },
+      cerrar: function () { cerrado = true; for (var k in listos) soltar(listos[k]); listos = {}; }
     };
+  }
+
+  // Fuente 2: el video grabado o elegido de la galería. En Safari tiene que verse en la página, si no se dibuja negro
+  function desdeVideo() {
+    var v = document.createElement('video'), stg = $('cv').parentNode, url = URL.createObjectURL(crudo);
+    v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+    stg.style.position = 'relative';
+    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none;z-index:1';
+    stg.appendChild(v); v.src = url;
+    var fuente = {
+      video: v, ancho: 0, alto: 0, dur: 0, pos: 0, fin: false, rate: 0, tUlt: -1, tQuieto: 0,
+      arrancar: function () { var f = this; f.tQuieto = performance.now(); v.onended = function () { f.fin = true; }; return v.play(); },
+      avanzar: function (p, r) {
+        // Se corrige la velocidad para no desfasarse de la música
+        this.pos = v.currentTime;
+        if (p !== null) r *= Math.max(0.7, Math.min(1.3, 1 + (Math.min(this.dur, p) - this.pos) * 1.2));
+        r = Math.max(0.25, Math.min(TOPE, r));
+        if (Math.abs(r - this.rate) > 0.02) { try { v.playbackRate = r; this.rate = r; } catch (e) {} }
+        // Algunos WebM de Android no avisan que terminaron; si se queda quieto a la mitad, es una falla
+        var a = performance.now();
+        if (this.pos !== this.tUlt) { this.tUlt = this.pos; this.tQuieto = a; }
+        else if (this.pos > this.dur * 0.85) { if (a - this.tQuieto > 1500) this.fin = true; }
+        else if (a - this.tQuieto > 5000) this.fallo = true;
+      },
+      terminado: function () { return this.fin; },
+      pintar: function (ctx, W, H) { ctx.drawImage(v, 0, 0, W, H); },
+      cerrar: function () { try { v.onended = null; v.pause(); v.remove(); URL.revokeObjectURL(url); } catch (e) {} }
+    };
+    var metadatos = new Promise(function (ok, mal) { v.onloadedmetadata = function () { v.onloadedmetadata = null; ok(); }; v.onerror = mal; setTimeout(mal, 15000); });
+    var arranque = v.play(); if (arranque && arranque.catch) arranque.catch(function () {});
+    fuente.lista = metadatos.then(function () { v.pause(); return duracionDe(v); }).then(function (d) {
+      fuente.dur = d; fuente.ancho = v.videoWidth || 720; fuente.alto = v.videoHeight || 1280;
+      return new Promise(function (ok) { if (v.currentTime < 0.05 && !v.seeking) return ok(); v.onseeked = function () { v.onseeked = null; ok(); }; v.currentTime = 0; setTimeout(ok, 1500); });
+    });
+    return fuente;
+  }
+
+  function grabarEditado(f, mime, cv) {
+    var dur = f.dur, W = f.ancho, H = f.alto, k = Math.min(1, (IOS && f.video ? 1920 : 1280) / Math.max(W, H));
+    W = Math.max(16, Math.round(W * k / 16) * 16); H = Math.max(16, Math.round(H * k / 16) * 16); cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d'), out = cv.captureStream(30);
+    var plan = (conEdicion && ritmo && musicaBuf) ? planRitmo(dur) : null;
+    var durFinal = plan ? plan.T : (conEdicion ? dur * factorClasico() : dur);
+    var fuente = null, gan = null, a = audioCtx();
+    if (musicaBuf && a) {
+      var dest = a.createMediaStreamDestination(); gan = a.createGain(); gan.connect(dest);
+      fuente = a.createBufferSource(); fuente.buffer = musicaBuf; fuente.connect(gan);
+      dest.stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
+    }
+    var partes = [], rec, fin = false, tRec = 0, tIni = 0, tAnt = 0, pos = 0, logo = logoImg, m = mini(), n = 0, negros = 0;
+    function apagar() { fin = true; try { fuente && fuente.stop(); } catch (e) {} f.cerrar(); out.getTracks().forEach(function (t) { t.stop(); }); }
+    function fallar() { if (fin) return; if (rec) { rec.onstop = null; try { rec.stop(); } catch (e) {} } apagar(); darOriginal(); }
+    try { rec = new MediaRecorder(out, { mimeType: mime, videoBitsPerSecond: 10000000 }); } catch (e) { return fallar(); }
+    extEditado = mime.indexOf('mp4') > -1 ? 'mp4' : 'webm';
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
+    // El archivo del navegador no trae la duración (la galería y WhatsApp lo ven de 1 s): se arregla aquí mismo
+    rec.onstop = function () {
+      var ms = tRec ? performance.now() - tRec : durFinal * 1000; apagar();
+      var b0 = new Blob(partes, { type: mime.split(';')[0] });
+      if (b0.size < 10000) return darOriginal();
+      arreglarArchivo(b0, ms).then(function (b) { editado = b; mostrarFinal(); });
+    };
+    function dibujar() {
+      f.pintar(ctx, W, H);
+      // Se revisa durante todo el video la parte de arriba (sin el logo): si sale totalmente negro y la cámara sí veía, no se entrega
+      if (tIni && n++ % 6 === 0) { try { negros = luzDe(m, cv, W, H * 0.6) < 1.5 ? negros + 1 : 0; } catch (e) {} }
+      if (logo) {
+        var lw = W * (W > H ? 0.22 : 0.42), lh = lw * logo.naturalHeight / logo.naturalWidth;
+        if (lh > H * 0.24) { lh = H * 0.24; lw = lh * logo.naturalWidth / logo.naturalHeight; }
+        ctx.drawImage(logo, (W - lw) / 2, H * 0.95 - lh, lw, lh);
+      }
+    }
+    function cuadro() {
+      if (fin) return;
+      var ahora = performance.now(), tau = (ahora - tIni) / 1000, r, meta = null;
+      if (plan) {
+        var x = Math.min(plan.n, tau / PASO), i = Math.min(plan.n - 1, Math.floor(x));
+        r = plan.r[i] * plan.esc; meta = (plan.cum[i] + (plan.cum[i + 1] - plan.cum[i]) * Math.min(1, x - i)) * plan.esc;
+        if (tau >= plan.T) meta = dur;
+      } else {
+        r = conEdicion ? velClasico(Math.min(1, (f.video ? f.pos : pos) / dur)) : 1;
+        if (!f.video) { pos += r * Math.min(0.25, (ahora - tAnt) / 1000); meta = pos; }
+      }
+      tAnt = ahora;
+      f.avanzar(meta, r); dibujar();
+      $('prog').style.width = Math.min(100, f.pos / dur * 100).toFixed(1) + '%';
+      if (f.fallo || negros >= 10) return fallar();
+      if (f.terminado()) { fin = true; $('prog').style.width = '100%'; setTimeout(function () { try { rec.stop(); } catch (e) { fin = false; fallar(); } }, 250); return; }
+      requestAnimationFrame(cuadro);
+    }
+    // Primero anda la imagen y después se graba: así el video no empieza en negro
+    f.arrancar().then(function () {
+      if (fin) return;
+      f.avanzar(0, plan ? plan.r[0] * plan.esc : (conEdicion ? velClasico(0) : 1)); dibujar();
+      rec.start(250); tRec = tIni = tAnt = performance.now();
+      if (fuente) {
+        var t0 = a.currentTime;
+        gan.gain.setValueAtTime(1, t0); gan.gain.setValueAtTime(1, t0 + Math.max(0, durFinal - 1.2)); gan.gain.linearRampToValueAtTime(0, t0 + durFinal);
+        fuente.start(t0, 0);
+      }
+      requestAnimationFrame(cuadro);
+    }).catch(fallar);
   }
 
   // ===== Cobro: sin registro de clientes (2026-12-11, Jhoset lo pidió quitar) =====
