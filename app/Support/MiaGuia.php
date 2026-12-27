@@ -46,7 +46,7 @@ class MiaGuia
                 '- Filtros de la lista: Activos, Productos, Servicios, Poco stock, Agotados, Ocultos; y "Escanear" con la cámara para buscar.',
                 '- Etiquetas con código de barras: botones "Ver todas las etiquetas" y "Etiquetas para mercancía nueva" arriba en Productos.',
             ])],
-            [['carta', 'menu del restaurante', 'subir pdf', 'pdf', 'qr de las mesas'], implode("\n", [
+            [['carta', 'menu del restaurante', 'subir pdf', 'pdf', 'qr', 'escane', 'qr de las mesas'], implode("\n", [
                 'MI CARTA (restaurantes y cafeterías) · '.$r('carta.index'),
                 '- Si ya tiene su carta hecha en PDF o en fotos: Mi carta → "¿Ya tiene su carta hecha? Súbala en PDF" → botón "Subir PDF" (si ya hay una, "Cambiar mi carta"). El QR de las mesas la abre tal cual; al cambiarla, el QR sigue siendo el mismo. Con esa carta los clientes solo miran, no piden desde el QR.',
                 '- Para volver a la carta de LocalPro con pedidos: apague "El QR de las mesas abre esta carta" o toque "Borrar".',
