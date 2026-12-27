@@ -15,7 +15,7 @@ class Caja extends Model
     protected $fillable = [
         'user_id', 'abierta_en', 'cerrada_en', 'monto_inicial', 'total_ventas',
         'efectivo_esperado', 'efectivo_contado', 'diferencia', 'nota_apertura', 'nota_cierre', 'estado',
-        'efectivo_bs_esperado', 'efectivo_bs_contado',
+        'efectivo_bs_esperado', 'efectivo_bs_contado', 'deja_en_caja', 'entrega_a', 'explicacion', 'cerrada_por',
     ];
 
     protected $casts = ['abierta_en' => 'datetime', 'cerrada_en' => 'datetime'];
@@ -33,6 +33,51 @@ class Caja extends Model
     public static function abiertaDe(int $userId): ?self
     {
         return static::where('user_id', $userId)->where('estado', 'abierta')->latest('id')->first();
+    }
+
+    /**
+     * Dentro de una transacción: aparta la caja y confirma que sigue abierta, para que ningún movimiento
+     * entre mientras se está haciendo el cierre (quedaría por fuera del cuadre).
+     */
+    public static function exigirAbierta(int $id): self
+    {
+        $caja = static::whereKey($id)->lockForUpdate()->first();
+        if (!$caja || $caja->estado !== 'abierta') {
+            throw \Illuminate\Validation\ValidationException::withMessages(['caja' => 'Esta caja se acaba de cerrar. Abra una caja nueva e intente otra vez.']);
+        }
+        return $caja;
+    }
+
+    /** Si la caja ya se cerró, vuelve a calcular lo que debía haber y la diferencia (lo contado no cambia). */
+    public function recalcularCierre(float $esperadoAntes): void
+    {
+        if ($this->estado !== 'cerrada') return;
+        $ahora = $this->efectivoEsperado();
+        $this->update([
+            'efectivo_esperado' => $ahora,
+            'diferencia' => $this->diferencia !== null ? round((float) $this->diferencia + ($esperadoAntes - $ahora), 2) : null,
+        ]);
+    }
+
+    /**
+     * Todo lo que entró (ventas y abonos, por cualquier método) en varias cajas a la vez: [caja_id => total].
+     */
+    public static function entroPorCaja(array $ids): array
+    {
+        if (!$ids) return [];
+        $S = \Illuminate\Support\Facades\Schema::class;
+        $filas = DB::table('pos_venta_pagos as p')
+            ->join('pos_ventas as v', 'v.id', '=', 'p.pos_venta_id')
+            ->join('metodos_pago as m', 'm.id', '=', 'p.metodo_pago_id')
+            ->whereIn('v.caja_id', $ids)->where('v.estado', 'pagada')
+            ->when($S::hasColumn('metodos_pago', 'interno'), fn ($q) => $q->where('m.interno', false))
+            ->groupBy('v.caja_id')->select('v.caja_id', DB::raw('SUM(p.monto) as total'))->get();
+        foreach (['separado_abonos', 'alquiler_abonos', 'tratamiento_abonos'] as $tabla) {
+            if (!$S::hasTable($tabla)) continue;
+            $filas = $filas->concat(DB::table($tabla)->whereIn('caja_id', $ids)->where('anulado', false)
+                ->groupBy('caja_id')->select('caja_id', DB::raw('SUM(monto) as total'))->get());
+        }
+        return $filas->groupBy('caja_id')->map(fn ($g) => (float) $g->sum('total'))->all();
     }
 
     /**
@@ -244,6 +289,17 @@ class Caja extends Model
             }
         }
 
+        // Efectivo que se sacó de la caja a mitad de turno
+        if ($S::hasTable('caja_retiros')) {
+            foreach ($this->retiros()->with('user:id,name')->whereNull('anulado_en')->get() as $r) {
+                $filas->push((object) [
+                    'hora' => $r->created_at, 'tipo' => 'Retiro', 'numero' => 'RT-' . $r->id,
+                    'detalle' => 'Lo recibió ' . $r->recibe . ($r->nota ? ' · ' . $r->nota : '') . ($r->user ? ' · registró ' . $r->user->name : ''),
+                    'nombre' => 'Efectivo de la caja', 'es_efectivo' => true, 'monto' => -(float) $r->valor, 'egreso' => true, 'retiro_id' => $r->id,
+                ]);
+            }
+        }
+
         return self::soloEfectivoReal($filas->map(function ($f) { $f->extra ??= null; return $f; }))
             ->map(function ($f) { if (!empty($f->egreso)) $f->es_efectivo = true; return $f; })
             ->sortBy('hora')->values();
@@ -278,7 +334,7 @@ class Caja extends Model
     {
         $efectivo = $this->totalesPorMetodo()->where('es_efectivo', true)->filter(fn ($t) => ($t->moneda ?? null) !== 'VES')->sum('total');
         $devuelto = $this->reembolsosPorMetodo()->where('es_efectivo', true)->filter(fn ($t) => ($t->moneda ?? null) !== 'VES')->sum('total');
-        return (float) $this->monto_inicial + (float) $efectivo - (float) $devuelto - $this->totalEgresos();
+        return (float) $this->monto_inicial + (float) $efectivo - (float) $devuelto - $this->totalEgresos() - $this->totalRetiros();
     }
 
     // Venezuela: bolívares en efectivo que deben estar en la caja (lo recibido en Bs; abonos y devoluciones a la tasa de hoy)
@@ -308,5 +364,21 @@ class Caja extends Model
     public function totalEgresos(): float
     {
         return \Illuminate\Support\Facades\Schema::hasTable('egresos') ? (float) $this->egresos()->sum('valor') : 0.0;
+    }
+
+    // Efectivo sacado a mitad de turno (sin los anulados)
+    public function retiros()
+    {
+        return $this->hasMany(CajaRetiro::class);
+    }
+
+    public function totalRetiros(): float
+    {
+        return \Illuminate\Support\Facades\Schema::hasTable('caja_retiros') ? (float) $this->retiros()->whereNull('anulado_en')->sum('valor') : 0.0;
+    }
+
+    public function eventos()
+    {
+        return $this->hasMany(CajaEvento::class);
     }
 }

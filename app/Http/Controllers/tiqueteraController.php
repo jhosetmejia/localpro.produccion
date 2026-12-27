@@ -92,6 +92,7 @@ class tiqueteraController extends Controller
 
         $tq = DB::transaction(function () use ($d, $caja, $metodo) {
             $tienda = Tienda::whereKey(TiendaActual::id())->lockForUpdate()->first();
+            Caja::exigirAbierta($caja->id);
             $tipoDoc = Facturador::tipoDocumento($tienda, false);
             Facturador::asegurarNumeracion($tienda, $tipoDoc);
             $tel = preg_replace('/\D/', '', (string) ($d['cliente_telefono'] ?? ''));

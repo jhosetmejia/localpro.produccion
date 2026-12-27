@@ -7,9 +7,11 @@ use App\Models\MetodoPago;
 use App\Models\Negocio;
 use App\Models\PosVenta;
 use App\Models\ProductoVariante;
+use App\Support\CajaSegura;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 class posController extends Controller
@@ -165,6 +167,7 @@ class posController extends Controller
             'cliente_telefono' => 'nullable|string|max:20',
             'factura_electronica' => 'nullable|boolean',
             'pedido_id' => 'nullable|integer',
+            'clave_descuento' => 'nullable|string|max:20',
         ], [
             'items.required' => 'Agregue al menos una prenda.',
             'pagos.required' => 'Indique cómo pagó el cliente.',
@@ -205,6 +208,7 @@ class posController extends Controller
             $items = collect($datos['items'])->map(fn ($i) => array_merge($i, ['precio' => $variantes[$i['variante_id']]->precio_final]));
             $subtotal = $items->sum(fn ($i) => round($i['cantidad'] * $i['precio'], 2));
             $descuento = min((float) ($datos['descuento'] ?? 0), $subtotal);
+            $autorizado = $this->revisarDescuento($descuento, $subtotal, (string) ($datos['clave_descuento'] ?? ''));
             $total = round($subtotal - $descuento, 2);
             // IVA / impoconsumo incluidos en el precio: se separa base e impuesto de cada línea (con el descuento repartido)
             $imp = \App\Support\Dian\Impuestos::calcular($items->map(fn ($i) => [
@@ -286,6 +290,7 @@ class posController extends Controller
 
             // Documento que sale: tiquete, POS electrónico o factura electrónica (si el cliente la pide)
             $tienda = \App\Models\Tienda::whereKey(\App\Support\TiendaActual::id())->lockForUpdate()->first();
+            Caja::exigirAbierta($caja->id);
             $tipoDoc = \App\Support\Dian\Facturador::tipoDocumento($tienda, !empty($datos['factura_electronica']));
             $adquiriente = \App\Support\Dian\Facturador::adquiriente($clienteId ? \App\Models\Cliente::with('persona.documento')->find($clienteId) : null);
             if (!empty($datos['factura_electronica']) && $tipoDoc !== 'fe') {
@@ -369,6 +374,12 @@ class posController extends Controller
             // Factura / POS electrónico: queda registrado y se envía al proveedor apenas se guarde la venta
             \App\Support\Dian\Facturador::enviarDespues(\App\Support\Dian\Facturador::registrarVenta($venta));
 
+            // Descuento alto de un cajero: queda registrado para el dueño
+            $pct = $subtotal > 0 ? round($descuento / $subtotal * 100, 1) : 0;
+            if ($autorizado || ($pct >= CajaSegura::DESCUENTO_ALTO && !CajaSegura::encargado())) {
+                CajaSegura::evento($autorizado ? 'descuento_autorizado' : 'descuento_alto', $caja, $descuento, 'Venta ' . $venta->numero . ': ' . str_replace('.', ',', (string) $pct) . '% de ' . dinero($subtotal));
+            }
+
             // Pedido de restaurante cobrado: queda pagado y (si paga primero) pasa a las estaciones
             if (!empty($datos['pedido_id']) && \Illuminate\Support\Facades\Schema::hasTable('pedidos')) {
                 $ped = \App\Models\Pedido::whereKey($datos['pedido_id'])->lockForUpdate()->first();
@@ -389,6 +400,32 @@ class posController extends Controller
             'factura_url' => $venta->url_factura,
             'whatsapp' => $venta->whatsapp_numero,
         ]);
+    }
+
+    /**
+     * Tope de descuento del cajero (Cierres de caja → Seguridad de la caja). Para pasarse, el dueño escribe su clave en el POS.
+     * Devuelve true si se autorizó con clave.
+     */
+    private function revisarDescuento(float $descuento, float $subtotal, string $clave): bool
+    {
+        if ($descuento <= 0 || $subtotal <= 0 || CajaSegura::encargado()) return false;
+        $cfg = CajaSegura::config();
+        if ($cfg['tope_desc'] === null || $descuento <= round($subtotal * $cfg['tope_desc'] / 100, 2) + 0.01) return false;
+
+        $tope = str_replace('.', ',', (string) $cfg['tope_desc']) . '%';
+        if (!$cfg['clave']) {
+            throw ValidationException::withMessages(['descuento' => "Usted puede dar hasta $tope de descuento. Para dar más, pídale al dueño que haga la venta."]);
+        }
+        $intentos = 'caja-clave:' . \App\Support\TiendaActual::id() . ':' . Auth::id();
+        $negar = fn (string $m) => throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json(['message' => $m, 'pide_clave' => true], 422));
+        if ($clave === '') $negar("El descuento pasa del $tope permitido. Pídale al dueño o administrador que escriba su clave.");
+        if (RateLimiter::tooManyAttempts($intentos, 5)) $negar('Demasiados intentos con la clave. Espere 10 minutos o baje el descuento.');
+        if (!CajaSegura::claveCorrecta($clave)) {
+            RateLimiter::hit($intentos, 600);
+            $negar('Esa clave no es. Intente de nuevo o baje el descuento.');
+        }
+        RateLimiter::clear($intentos);
+        return true;
     }
 
     // Venezuela: el dueño o administrador pone la tasa del día de su tienda (o vuelve a la tasa general de LocalPro)
@@ -558,7 +595,7 @@ class posController extends Controller
             if ($venta->estado !== 'pagada') {
                 return;
             }
-            abort_if($venta->caja->estado !== 'abierta', 422, 'Solo se pueden anular ventas de una caja abierta.');
+            abort_if(Caja::whereKey($venta->caja_id)->lockForUpdate()->value('estado') !== 'abierta', 422, 'Solo se pueden anular ventas de una caja abierta.');
             abort_if(\App\Models\Devolucion::vigentes()->where('pos_venta_id', $venta->id)->exists(), 422, 'Esta venta tiene devoluciones; no se puede anular.');
             foreach ($venta->items as $item) {
                 if ($item->variante && $item->variante->controla) {

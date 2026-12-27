@@ -628,6 +628,13 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::get('/cajas/actual', [cajaController::class, 'actual'])->name('cajas.actual');
     Route::get('/cajas/cerrar', [cajaController::class, 'cerrar'])->name('cajas.cerrar');
     Route::post('/cajas/cerrar', [cajaController::class, 'guardarCierre'])->name('cajas.guardarCierre');
+    Route::post('/cajas/retiro', [cajaController::class, 'retiro'])->middleware('throttle:20,1')->name('cajas.retiro');
+    Route::post('/cajas/retiros/{retiro}/anular', [cajaController::class, 'anularRetiro'])->whereNumber('retiro')->name('cajas.retiro.anular');
+    Route::post('/cajas/seguridad', [cajaController::class, 'seguridad'])->name('cajas.seguridad');
+    Route::get('/cajas/{caja}/cerrar', [cajaController::class, 'cerrarOtra'])->whereNumber('caja')->name('cajas.cerrarOtra');
+    Route::post('/cajas/{caja}/cerrar', [cajaController::class, 'guardarCierreOtra'])->whereNumber('caja')->name('cajas.guardarCierreOtra');
+    Route::post('/cajas/{caja}/explicar', [cajaController::class, 'explicar'])->whereNumber('caja')->name('cajas.explicar');
+    Route::post('/cajas/{caja}/recontar', [cajaController::class, 'recontar'])->whereNumber('caja')->name('cajas.recontar');
     Route::get('/cajas/{caja}', [cajaController::class, 'show'])->name('cajas.show');
     Route::get('/cajas/{caja}/reporte', [cajaController::class, 'reporte'])->name('cajas.reporte');
 

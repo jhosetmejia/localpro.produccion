@@ -14,15 +14,18 @@
             <label class="form-label">Base de caja (efectivo inicial)</label>
             <div class="input-group mb-3">
                 <span class="input-group-text fw-bold" style="border-radius:12px 0 0 12px">{{ moneda()['simbolo'] }}</span>
-                <input data-dinero type="number" name="monto_inicial" min="0" step="{{ paso_dinero() }}" class="form-control form-control-lg fw-bold" value="{{ old('monto_inicial', 0) }}" required autofocus>
+                <input data-dinero type="number" name="monto_inicial" min="0" step="{{ paso_dinero() }}" class="form-control form-control-lg fw-bold" value="{{ old('monto_inicial', $ultima?->deja_en_caja !== null ? (float) $ultima->deja_en_caja : 0) }}" required autofocus>
             </div>
             <div class="d-flex gap-2 flex-wrap mb-3">
                 @foreach (moneda()['decimales'] ? [20, 50, 100, 200] : [50000, 100000, 200000, 300000] as $b)
                 <button type="button" class="btn btn-sm btn-info" onclick="this.form.monto_inicial.value={{ $b }}">@pesos($b)</button>
                 @endforeach
             </div>
-            <label class="form-label">Nota (opcional)</label>
-            <input name="nota_apertura" class="form-control mb-4" maxlength="255" placeholder="Ej: Turno mañana">
+            @if ($ultima?->deja_en_caja !== null)
+            <div class="mb-3 p-2 px-3 small fw-bold" style="background:#fff5d6;color:#8a6400;border-radius:14px"><i class="fa-solid fa-circle-info me-1"></i>En su último cierre quedaron @pesos($ultima->deja_en_caja) en el cajón. Si hoy hay otra cantidad, escriba en la nota por qué.</div>
+            @endif
+            <label class="form-label">Nota</label>
+            <input name="nota_apertura" class="form-control mb-4" maxlength="255" value="{{ old('nota_apertura') }}" placeholder="Ej: Turno mañana">
             <button class="btn btn-primary btn-lg w-100"><i class="fa-solid fa-lock-open me-1"></i>Abrir caja e ir al POS</button>
         </form>
         @if ($ultima)

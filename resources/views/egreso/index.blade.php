@@ -88,7 +88,7 @@
                 <small class="text-muted d-block mb-3" id="egCajaBox">No tiene caja abierta: el egreso queda anotado sin descontarse de ninguna caja.</small>
                 @endif
                 <div class="mb-3">
-                    <label class="form-label">Foto del recibo <span class="text-muted fw-normal">(opcional)</span></label>
+                    <label class="form-label">Foto del recibo <span class="text-muted fw-normal">{{ $fotoDesde !== null ? '(obligatoria si sale de la caja y vale ' . dinero($fotoDesde) . ' o más)' : '(opcional)' }}</span></label>
                     <input type="file" name="soporte" accept="image/*" class="form-control">
                 </div>
                 <div class="mb-3"><input name="nota" class="form-control" value="{{ old('nota') }}" maxlength="255" placeholder="Nota (opcional): a quién se le pagó, número de factura…"></div>

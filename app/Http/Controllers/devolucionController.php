@@ -64,6 +64,7 @@ class devolucionController extends Controller
             if ($venta->estado !== 'pagada') {
                 throw ValidationException::withMessages(['cantidades' => 'Esta venta está anulada.']);
             }
+            Caja::exigirAbierta($caja->id);
             $venta->load('items.variante.producto');
             $devuelto = $this->devueltoPorItem($venta);
 
@@ -221,7 +222,7 @@ class devolucionController extends Controller
             ->groupBy('di.pos_venta_item_id')
             ->select('di.pos_venta_item_id', DB::raw('SUM(di.cantidad) as c'))
             ->get()
-            ->mapWithKeys(fn ($r) => [(int) $r->pos_venta_item_id => (int) $r->c])
+            ->mapWithKeys(fn ($r) => [(int) $r->pos_venta_item_id => round((float) $r->c, 3)] /* con decimales: lo que se vende por metro o kilo */)
             ->all();
     }
 }
