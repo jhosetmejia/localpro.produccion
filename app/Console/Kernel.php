@@ -61,6 +61,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('lpchat:campana-localpro')->everyFiveMinutes()->withoutOverlapping(10)->runInBackground();
         // LP Chat: copia aquí las fotos de PFN/NES (llegan como enlaces de Backblaze que se vencen)
         $schedule->command('lpchat:fotos')->everyFiveMinutes()->withoutOverlapping(10)->runInBackground();
+        $schedule->command('cajas:sin-cerrar')->dailyAt('09:15')->withoutOverlapping();
         $schedule->command('separados:avisos')->dailyAt('09:20')->withoutOverlapping();
         // Prospección: busca firmas contables y su correo; envía la secuencia repartida en el día (lunes a viernes, 8 a 5)
         $schedule->command('prospectos:buscar')->dailyAt('06:30')->withoutOverlapping(60)->runInBackground();

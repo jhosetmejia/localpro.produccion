@@ -342,6 +342,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
         <div class="fe-sw on"><i class="fa-solid fa-receipt"></i> <span><b>POS electrónico</b><small>Esta venta se reporta a la DIAN automáticamente.</small></span></div>
         @endif
         <div class="err" id="pErr"></div>
+        <div class="fcli" id="pClaveW" style="display:none"><label>Clave del dueño para autorizar el descuento<input id="pClave" type="password" inputmode="numeric" maxlength="20" autocomplete="one-time-code"></label></div>
         <button class="mbtn" id="pOk">Confirmar venta <kbd>Enter</kbd></button>
     </div>
 </div>
@@ -631,6 +632,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
         var ef = METODOS.find(function (m) { return m.es_efectivo; }) || METODOS[0];
         if (ef) pagos[ef.id] = '';
         pintarMetodos();
+        $('pClave').value = ''; $('pClaveW').style.display = 'none';
         abrir('ovPay');
         setTimeout(function () { var i = document.querySelector('#prows input'); if (i) i.focus(); }, 60);
     }
@@ -805,7 +807,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
 
     function confirmar() {
         if (enviando || $('pOk').disabled) return;
-        enviando = true; $('pOk').disabled = true; $('pOk').textContent = 'Registrando…';
+        enviando = true; $('pOk').disabled = true; $('pOk').textContent = 'Registrando…'; $('pErr').style.display = 'none';
         fetch(URL_VENTA, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': CSRF },
@@ -817,7 +819,8 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
                 cliente_nombre: $('cn').value.trim() || null,
                 cliente_telefono: $('ct').value.trim() || null,
                 factura_electronica: !!($('pFe') && $('pFe').checked),
-                pedido_id: PEDIDO ? PEDIDO.id : null
+                pedido_id: PEDIDO ? PEDIDO.id : null,
+                clave_descuento: $('pClave').value || null
             })
         }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (res) {
@@ -825,9 +828,11 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
                 var m = res.d.message || 'No se pudo registrar la venta.';
                 if (res.d.errors) { var k = Object.keys(res.d.errors)[0]; m = res.d.errors[k][0]; }
                 $('pErr').textContent = m; $('pErr').style.display = 'block';
+                if (res.d.pide_clave) { $('pClaveW').style.display = ''; $('pClave').value = ''; $('pClave').focus(); }
                 return;
             }
             ultima = res.d;
+            $('pClave').value = ''; $('pClaveW').style.display = 'none';
             cerrar('ovPay');
             $('okNum').textContent = ({ fe: 'Factura electrónica ', pos_e: 'POS electrónico ' }[ultima.tipo_doc] || '') + ultima.numero + ' · ' + fmt(ultima.total);
             if ($('pFe')) $('pFe').checked = false;
@@ -839,7 +844,8 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
         }).catch(function () {
             $('pErr').textContent = 'Sin conexión. La venta NO se registró, intente de nuevo.'; $('pErr').style.display = 'block';
         }).finally(function () {
-            enviando = false; $('pOk').innerHTML = 'Confirmar venta <kbd>Enter</kbd>'; resumen();
+            enviando = false; $('pOk').innerHTML = 'Confirmar venta <kbd>Enter</kbd>';
+            var verErr = $('pErr').style.display; resumen(); $('pErr').style.display = verErr; // resumen() lo esconde: el error debe quedar a la vista
         });
     }
     $('pOk').addEventListener('click', confirmar);

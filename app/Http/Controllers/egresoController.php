@@ -6,11 +6,14 @@ use App\Models\Caja;
 use App\Models\Egreso;
 use App\Models\MetodoPago;
 use App\Models\Negocio;
+use App\Support\CajaSegura;
 use App\Support\HojaCalculo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 // Egresos del negocio. Vendedor: anota y ve los suyos y los de sus compañeros. Dueño/administrador: ve y anota todos.
 class egresoController extends Controller
@@ -35,6 +38,7 @@ class egresoController extends Controller
             'porCategoria' => (clone $base)->selectRaw('categoria, SUM(valor) as total, COUNT(*) as n')->groupBy('categoria')->orderByDesc('total')->get(),
             'metodos' => MetodoPago::activos()->get(['id', 'nombre', 'es_efectivo']),
             'caja' => Caja::abiertaDe($u->id),
+            'fotoDesde' => CajaSegura::encargado($u) ? null : CajaSegura::config()['foto_desde'],
             'desde' => $desde, 'hasta' => $hasta, 'cat' => $cat, 'quien' => $quien,
         ]);
     }
@@ -111,18 +115,23 @@ class egresoController extends Controller
         // Si sale en efectivo de la caja abierta, se descuenta de lo que debe haber en caja
         $caja = $metodo?->es_efectivo && !MetodoPago::esElectronico($metodo->nombre) && $request->boolean('de_caja', true) ? Caja::abiertaDe($u->id) : null;
 
-        Egreso::create([
-            'user_id' => $u->id,
-            'fecha' => $datos['fecha'] ?? today(),
-            'concepto' => $datos['concepto'],
-            'categoria' => $datos['categoria'],
-            'valor' => $datos['valor'],
-            'metodo_pago_id' => $metodo?->id,
-            'caja_id' => $caja?->id,
-            'de_admin' => $u->can('ver-egresos-todos'),
-            'soporte_path' => $request->hasFile('soporte') ? $request->file('soporte')->store('egresos', 'public') : null,
-            'nota' => $datos['nota'] ?? null,
-        ]);
+        if ($caja) $this->exigirFoto((float) $datos['valor'], $request->hasFile('soporte'));
+
+        DB::transaction(function () use ($u, $datos, $metodo, $caja, $request) {
+            if ($caja) Caja::exigirAbierta($caja->id);
+            Egreso::create([
+                'user_id' => $u->id,
+                'fecha' => $datos['fecha'] ?? today(),
+                'concepto' => $datos['concepto'],
+                'categoria' => $datos['categoria'],
+                'valor' => $datos['valor'],
+                'metodo_pago_id' => $metodo?->id,
+                'caja_id' => $caja?->id,
+                'de_admin' => $u->can('ver-egresos-todos'),
+                'soporte_path' => $request->hasFile('soporte') ? $request->file('soporte')->store('egresos', 'public') : null,
+                'nota' => $datos['nota'] ?? null,
+            ]);
+        });
 
         return back()->with('success', 'Egreso anotado' . ($caja ? ' y descontado del efectivo de su caja.' : '.'));
     }
@@ -165,14 +174,30 @@ class egresoController extends Controller
             $cambios['caja_id'] = $caja?->id;
         }
 
-        if ($request->hasFile('soporte')) {
-            if ($egreso->soporte_path) {
-                Storage::disk('public')->delete($egreso->soporte_path);
-            }
-            $cambios['soporte_path'] = $request->file('soporte')->store('egresos', 'public');
-        }
+        if (!empty($cambios['caja_id'])) $this->exigirFoto((float) $cambios['valor'], $request->hasFile('soporte') || $egreso->soporte_path);
 
-        $egreso->update($cambios);
+        DB::transaction(function () use ($egreso, $cambios, $request) {
+            // El valor cambia lo que debe haber: la caja tiene que seguir abierta hasta terminar
+            if (array_key_exists('caja_id', $cambios)) {
+                foreach (array_unique(array_filter([$egreso->caja_id, $cambios['caja_id']])) as $id) Caja::exigirAbierta((int) $id);
+            }
+            $cajaAntes = $egreso->caja;
+            $valorAntes = (float) $egreso->valor;
+            $salioDeCaja = array_key_exists('caja_id', $cambios) && $cajaAntes && !$cambios['caja_id'];
+            $cambioValor = $cajaAntes && isset($cambios['valor']) && abs((float) $cambios['valor'] - $valorAntes) > 0.004;
+
+            if ($request->hasFile('soporte')) {
+                // El recibo anterior de un cajero no se borra: puede hacer falta para revisar
+                if ($egreso->soporte_path && CajaSegura::encargado()) Storage::disk('public')->delete($egreso->soporte_path);
+                $cambios['soporte_path'] = $request->file('soporte')->store('egresos', 'public');
+            }
+            $egreso->update($cambios);
+            if (($salioDeCaja || $cambioValor) && !CajaSegura::encargado()) {
+                CajaSegura::evento('egreso_editado', $cajaAntes, (float) $egreso->valor, '"' . $egreso->concepto . '": '
+                    . ($cambioValor ? 'antes ' . dinero($valorAntes) . ', ahora ' . dinero($egreso->valor) : dinero($valorAntes))
+                    . ($salioDeCaja ? '. Ya no sale de la caja' : ''));
+            }
+        });
 
         return back()->with('success', 'Egreso actualizado.');
     }
@@ -184,10 +209,27 @@ class egresoController extends Controller
         if (!$egreso->puedeBorrar($u)) {
             return back()->withErrors('Este egreso ya no se puede borrar (su caja está cerrada). Pídale al administrador que lo corrija.');
         }
-        if ($egreso->soporte_path) {
-            Storage::disk('public')->delete($egreso->soporte_path);
-        }
-        $egreso->delete();
+        $encargado = CajaSegura::encargado();
+        DB::transaction(function () use ($egreso, $encargado) {
+            $caja = $egreso->caja_id ? Caja::whereKey($egreso->caja_id)->lockForUpdate()->first() : null;
+            if ($caja && !$encargado) Caja::exigirAbierta($caja->id);
+            $antes = $caja ? $caja->efectivoEsperado() : 0.0;
+            $egreso->delete();
+            $caja?->recalcularCierre($antes); // si esa caja ya se cerró, el cuadre queda al día
+            if (!$encargado) CajaSegura::evento('egreso_borrado', $caja, (float) $egreso->valor, '"' . $egreso->concepto . '" del ' . $egreso->fecha->format('d/m/Y'));
+        });
+        // El recibo de un gasto que borró un cajero se conserva
+        if ($egreso->soporte_path && $encargado) Storage::disk('public')->delete($egreso->soporte_path);
         return back()->with('success', 'Egreso borrado.');
+    }
+
+    // Gastos pagados con la caja: desde el valor que puso el dueño, el cajero debe subir la foto del recibo
+    private function exigirFoto(float $valor, bool $tieneFoto): void
+    {
+        if ($tieneFoto || CajaSegura::encargado()) return;
+        $desde = CajaSegura::config()['foto_desde'];
+        if ($desde !== null && $valor + 0.004 >= $desde) {
+            throw ValidationException::withMessages(['soporte' => 'Este negocio pide la foto del recibo para gastos de la caja desde ' . dinero($desde) . '. Tómela o súbala en "Foto del recibo".']);
+        }
     }
 }

@@ -88,6 +88,7 @@ class separadoController extends Controller
 
         $sep = DB::transaction(function () use ($d, $caja) {
             Tienda::whereKey(TiendaActual::id())->lockForUpdate()->first();
+            Caja::exigirAbierta($caja->id);
             $ids = collect($d['items'])->pluck('variante_id')->unique();
             $vars = ProductoVariante::with('producto:id,nombre,precio_venta,precio_costo,controla_inventario,unidad')->whereIn('id', $ids)->lockForUpdate()->get()->keyBy('id');
             if ($vars->count() !== $ids->count()) throw ValidationException::withMessages(['items' => 'Alguna prenda ya no está disponible. Recargue la página.']);
@@ -162,6 +163,7 @@ class separadoController extends Controller
 
         $abono = DB::transaction(function () use ($separado, $d, $metodo, $caja) {
             $s = Separado::whereKey($separado->id)->lockForUpdate()->first();
+            Caja::exigirAbierta($caja->id);
             $monto = round((float) $d['monto'], 2);
             if ($monto > $s->saldo + 0.001) throw ValidationException::withMessages(['monto' => 'Solo le falta ' . dinero($s->saldo) . '. No puede abonar más.']);
             return self::registrarAbono($s, $monto, $metodo->id, $caja->id, $d['nota'] ?? null);
@@ -248,6 +250,7 @@ class separadoController extends Controller
 
         $venta = DB::transaction(function () use ($separado, $caja) {
             $s = Separado::with('items.variante.producto')->whereKey($separado->id)->lockForUpdate()->first();
+            Caja::exigirAbierta($caja->id);
             $venta = PosVenta::create([
                 'numero' => TiendaActual::tienda()->siguienteNumeroPos(),
                 'caja_id' => $caja->id, 'user_id' => Auth::id(), 'cliente_id' => $s->cliente_id,
@@ -279,6 +282,7 @@ class separadoController extends Controller
 
         DB::transaction(function () use ($separado, $d, $devolver, $caja) {
             $s = Separado::with('items.variante')->whereKey($separado->id)->lockForUpdate()->first();
+            if ($devolver) Caja::exigirAbierta($caja->id);
             // La prenda vuelve al inventario disponible
             foreach ($s->items as $i) {
                 if ($i->variante && $i->variante->controla) $i->variante->moverStock((float) $i->cantidad, 'sep_cancelado', $s->numero);

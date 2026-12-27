@@ -51,6 +51,7 @@
     <div class="b">EFECTIVO</div>
     <table>
         <tr><td>Base inicial</td><td class="r">{{ dinero($caja->monto_inicial, false) }}</td></tr>
+        @if (($rtCaja = $caja->totalRetiros()) > 0)<tr><td>Retiros de efectivo</td><td class="r">-{{ dinero($rtCaja, false) }}</td></tr>@endif
         <tr><td>Esperado en caja</td><td class="r">{{ dinero($caja->efectivo_esperado ?? $caja->efectivoEsperado(), false) }}</td></tr>
         <tr><td>Contado</td><td class="r">{{ $caja->efectivo_contado !== null ? dinero($caja->efectivo_contado, false) : '—' }}</td></tr>
         @if ($caja->efectivo_bs_esperado !== null)
@@ -61,6 +62,14 @@
         <tr class="b xl"><td>{{ abs($caja->diferencia) < (moneda()["decimales"] ? 0.01 : 1) ? 'CUADRA' : ($caja->diferencia < 0 ? 'FALTANTE' : 'SOBRANTE') }}</td><td class="r">{{ dinero(abs($caja->diferencia), false) }}</td></tr>
         @endif
     </table>
+    @if ($caja->deja_en_caja !== null)
+    <hr>
+    <table>
+        <tr><td>Queda en el cajón</td><td class="r">{{ dinero($caja->deja_en_caja, false) }}</td></tr>
+        <tr><td>Entrega{{ $caja->entrega_a ? ' a ' . $caja->entrega_a : '' }}</td><td class="r">{{ dinero(max(0, $caja->efectivo_contado - $caja->deja_en_caja), false) }}</td></tr>
+    </table>
+    @endif
+    @if ($caja->explicacion)<hr><div>Explicación: {{ $caja->explicacion }}</div>@endif
     @if ($caja->nota_cierre)<hr><div>Nota: {{ $caja->nota_cierre }}</div>@endif
     <hr>
     <br><br>

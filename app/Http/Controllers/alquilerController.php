@@ -189,6 +189,7 @@ class alquilerController extends Controller
 
         DB::transaction(function () use ($alquiler, $nuevo, $devolver, $caja) {
             $a = Alquiler::whereKey($alquiler->id)->lockForUpdate()->first();
+            if ($devolver) Caja::exigirAbierta($caja->id);
             if ($devolver) {
                 $metodo = MetodoPago::activos()->where('es_efectivo', true)->first() ?? MetodoPago::activos()->first();
                 AlquilerAbono::create([
@@ -280,6 +281,7 @@ class alquilerController extends Controller
     {
         return DB::transaction(function () use ($alquiler, $caja, $metodo, $monto, $nota, $referencia) {
             $a = Alquiler::whereKey($alquiler->id)->lockForUpdate()->first();
+            Caja::exigirAbierta($caja->id);
             if ($a->pos_venta_id) return [$a, null, PosVenta::find($a->pos_venta_id)];
             $monto = round($monto, 2);
             if ($monto > $a->saldo + 0.001) {

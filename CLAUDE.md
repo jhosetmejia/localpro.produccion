@@ -30,6 +30,8 @@ Sitio en vivo: https://localproo.com
 - **Regla (2026-12-12, Jhoset): una IA NUNCA conversa con otra IA** (Mía de PFN/NES, IA de LocalPro, bots de ECO). Envíos masivos excluyen cuentas de asistentes (`LpChatVendedora::esAsistente`) y toda IA nueva lleva freno anti-bucle (máx. respuestas por chat al día).
 - LocalPro es referencia: a veces pide replicar sus herramientas (p. ej. "Mis enlaces" tipo Linktree) en NES o PFN.
 
+- **Caja segura** (2026-12-26, Jhoset: evitar robos): `App\Support\CajaSegura`. El vendedor cierra a ciegas (nunca mandarle al navegador lo que debe haber mientras la caja esté abierta), dice cuánto deja en el cajón y, si no cuadra, explica una sola vez. Dueño/administrador (`CajaSegura::encargado`): ve todo, cierra cajas ajenas, corrige conteos y anula retiros. Reglas por negocio en Cierres de caja → Seguridad (`t{id}_caja_ciega|tope_desc|clave|foto_desde`). Lo que hay que revisar queda en `caja_eventos` (campanita; faltantes, sobrantes, bases distintas, retiros y cajas sin cerrar además por LP Chat, solo en producción). Todo movimiento de plata va en transacción con `Caja::exigirAbierta($id)`; si cambia algo de una caja cerrada, `recalcularCierre($antes)`.
+
 ## Stack y despliegue
 - Laravel 12, PHP 8.2, Blade, Spatie Permission, Sanctum. BD MySQL en el VPS.
 - Repo `jhosetmejia/localpro.produccion`, rama **`master`**.

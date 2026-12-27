@@ -343,6 +343,7 @@ class odontologiaController extends Controller
 
         $abono = DB::transaction(function () use ($plan, $d, $metodo, $caja) {
             $p = TratamientoPlan::whereKey($plan->id)->lockForUpdate()->first();
+            Caja::exigirAbierta($caja->id);
             $p->load('items');
             $monto = round((float) $d['monto'], 2);
             if ($monto > $p->saldo + 0.001) {

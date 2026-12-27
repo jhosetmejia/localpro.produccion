@@ -26,6 +26,7 @@ class Notificaciones
         Anuncios::class,
         SeparadosPorVencer::class,
         CambiosDePagoCajero::class,
+        CajaSegura::class, // 2026-12-26: faltantes, retiros, gastos borrados, descuentos altos y cajas sin cerrar
         LpChatAvisos::class, // 2026-11-17: mensajes sin leer en LP Chat (personales y de la empresa)
     ];
 
