@@ -29,7 +29,7 @@
                 <thead><tr><th>#</th>@if ($todas)<th>Vendedor</th>@endif<th>Apertura</th><th>Cierre</th><th>Base</th><th>Entró</th><th>Debe haber</th><th>Contó</th><th>Resultado</th><th></th></tr></thead>
                 <tbody>
                 @forelse ($cajas as $c)
-                @php $abierta = $c->estado === 'abierta'; $oculto = $abierta && $ciego; $vieja = $abierta && $c->abierta_en->lt(now()->subDay()); @endphp
+                @php $abierta = $c->estado === 'abierta'; $anulada = $c->estado === 'anulada'; $oculto = $abierta && $ciego; $vieja = $abierta && $c->abierta_en->lt(now()->subDay()); @endphp
                 <tr>
                     <td class="fw-bold" data-t="Caja">#{{ $c->id }}</td>
                     @if ($todas)<td class="fw-bold" data-t="Vendedor">{{ $c->user->name ?? '—' }} @if ($c->user?->retirado_en)<small class="text-muted fw-normal d-block">Se retiró el {{ $c->user->retirado_en->format('d/m/Y') }}</small>@endif</td>@endif
@@ -37,10 +37,11 @@
                     <td class="text-nowrap" data-t="Cierre">{{ $c->cerrada_en?->format('d/m h:i a') ?? '—' }}</td>
                     <td data-t="Base">@pesos($c->monto_inicial)</td>
                     <td data-t="Entró">{{ $oculto ? '—' : dinero($entro[$c->id] ?? 0) }}</td>
-                    <td class="fw-bold" data-t="Debe haber">{{ $oculto ? 'Sale al cerrar' : dinero($debe[$c->id] ?? 0) }}</td>
+                    <td class="fw-bold" data-t="Debe haber">{{ $anulada ? '—' : ($oculto ? 'Sale al cerrar' : dinero($debe[$c->id] ?? 0)) }}</td>
                     <td data-t="Contó">{{ $c->efectivo_contado !== null ? dinero($c->efectivo_contado) : '—' }}</td>
                     <td data-t="Resultado">
-                        @if ($abierta) <span class="badge {{ $vieja ? 'bg-warning text-dark' : 'bg-success' }}">{{ $vieja ? 'Sin cerrar' : 'Abierta' }}</span>
+                        @if ($anulada) <span class="badge bg-secondary">Anulada</span>
+                        @elseif ($abierta) <span class="badge {{ $vieja ? 'bg-warning text-dark' : 'bg-success' }}">{{ $vieja ? 'Sin cerrar' : 'Abierta' }}</span>
                         @elseif ($c->diferencia === null) —
                         @elseif (abs($c->diferencia) < \App\Support\CajaSegura::minimo()) <span class="badge bg-success">Cuadró</span>
                         @else <span class="badge {{ $c->diferencia < 0 ? 'bg-danger' : 'bg-warning text-dark' }}">{{ $c->diferencia < 0 ? 'Faltó' : 'Sobró' }} @pesos(abs($c->diferencia))</span>
@@ -49,7 +50,7 @@
                     <td class="text-end text-nowrap">
                         <a href="{{ route('cajas.show', $c) }}" class="btn btn-sm btn-dark">Ver</a>
                         @if ($abierta && $encargado && (int) $c->user_id !== (int) auth()->id())<a href="{{ route('cajas.cerrarOtra', $c) }}" class="btn btn-sm btn-light"><i class="fa-solid fa-lock me-1"></i>Cerrar</a>@endif
-                        @if (!$abierta)<a href="{{ route('cajas.reporte', $c) }}" target="_blank" class="btn btn-sm btn-info" title="Imprimir cuadre"><i class="fa-solid fa-print"></i></a>@endif
+                        @if (!$abierta && !$anulada)<a href="{{ route('cajas.reporte', $c) }}" target="_blank" class="btn btn-sm btn-info" title="Imprimir cuadre"><i class="fa-solid fa-print"></i></a>@endif
                     </td>
                 </tr>
                 @empty

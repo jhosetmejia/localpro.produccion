@@ -35,6 +35,12 @@ class Caja extends Model
         return static::where('user_id', $userId)->where('estado', 'abierta')->latest('id')->first();
     }
 
+    /** Nunca se usó: sin ventas (ni anuladas), abonos, devoluciones, gastos ni retiros. */
+    public function sinMovimientos(): bool
+    {
+        return $this->estado === 'abierta' && !$this->ventas()->exists() && $this->movimientos()->isEmpty();
+    }
+
     /**
      * Dentro de una transacción: aparta la caja y confirma que sigue abierta, para que ningún movimiento
      * entre mientras se está haciendo el cierre (quedaría por fuera del cuadre).
