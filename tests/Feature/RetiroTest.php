@@ -20,6 +20,21 @@ class RetiroTest extends TestCase
         TiendaActual::set($t->id);
         $c = Caja::create(['user_id' => $v->id, 'abierta_en' => now(), 'monto_inicial' => 0, 'estado' => 'abierta']);
 
+        // Caja del jefe abierta por error: se anula; con movimientos o siendo vendedor, no
+        $j = Caja::create(['user_id' => $dueno->id, 'abierta_en' => now()->subDays(70), 'monto_inicial' => 25000, 'estado' => 'abierta', 'nota_apertura' => 'Primera caja']);
+        $this->actingAs($dueno)->get('/cajas/' . $j->id)->assertOk()->assertSee('Anular caja')->assertSee('Primera caja');
+        $this->actingAs($v)->post("/cajas/{$c->id}/anular", ['motivo_anular' => 'xxx'])->assertForbidden();
+        $this->actingAs($dueno)->post("/cajas/{$j->id}/anular", [])->assertSessionHasErrors('motivo_anular');
+        DB::table('caja_retiros')->insert(['tienda_id' => $t->id, 'caja_id' => $j->id, 'valor' => 5, 'recibe' => 'x', 'created_at' => now()]);
+        $this->actingAs($dueno)->post("/cajas/{$j->id}/anular", ['motivo_anular' => 'error'])->assertSessionHasErrors('motivo_anular');
+        DB::table('caja_retiros')->delete();
+        $this->actingAs($dueno)->post("/cajas/{$j->id}/anular", ['motivo_anular' => 'Se abrió por error'])->assertRedirect(route('cajas.index'));
+        $this->assertSame('anulada', DB::table('cajas')->find($j->id)->estado);
+        $this->assertNull(Caja::abiertaDe($dueno->id));
+        $this->actingAs($dueno)->get('/cajas')->assertOk()->assertSee('Anulada');
+        $this->actingAs($dueno)->get('/cajas/' . $j->id)->assertOk()->assertSee('Se abrió por error');
+        $this->actingAs($dueno)->get('/cajas/' . $j->id . '/reporte')->assertRedirect();
+
         // Con la caja abierta la pantalla lo avisa y el servidor no deja
         $this->actingAs($dueno)->get('/users')->assertOk()->assertSee('Tiene abierta la caja #' . $c->id)->assertSee('Cerrar su caja');
         $this->actingAs($dueno)->delete('/users/' . $v->id)->assertRedirect(route('users.index'))->assertSessionHas('error');
