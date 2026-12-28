@@ -56,7 +56,14 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'es_superadmin' => 'boolean',
         'terminos_aceptados_at' => 'datetime',
+        'retirado_en' => 'datetime',
     ];
+
+    // Quién lo retiró del negocio (si es ex empleado)
+    public function retiradoPor()
+    {
+        return $this->belongsTo(User::class, 'retirado_por');
+    }
 
     public function ventas(){
         return $this->hasMany(Venta::class);

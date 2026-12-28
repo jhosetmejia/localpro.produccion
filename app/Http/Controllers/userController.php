@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use App\Models\Caja;
 use App\Models\User;
+use App\Support\CajaSegura;
 use App\Support\PermisosVendedor;
 use App\Support\TiendaActual;
 use Illuminate\Http\Request;
@@ -29,7 +31,13 @@ class userController extends Controller
     public function index()
     {
         $users = User::where('tienda_id', TiendaActual::id())->orderBy('name')->get();
-        return view('user.index', compact('users'));
+        return view('user.index', [
+            'users' => $users,
+            // Cajas abiertas del equipo: hay que cerrarlas antes de retirar a la persona
+            'abiertas' => Caja::whereIn('user_id', $users->pluck('id'))->where('estado', 'abierta')->get()->keyBy('user_id'),
+            'encargado' => CajaSegura::encargado(),
+            'retirados' => User::with('retiradoPor:id,name')->whereNotNull('retirado_en')->where('retirado_de', TiendaActual::id())->latest('retirado_en')->get(),
+        ]);
     }
 
     public function create()
@@ -102,38 +110,46 @@ class userController extends Controller
         return redirect()->route('users.index')->with('success', 'Usuario editado');
     }
 
-    public function destroy(string $id)
+    // Retirar a un empleado: nunca se borra. Primero hay que cerrar su caja; después pierde el acceso al instante
+    // y todo lo que hizo sigue a su nombre "(ex empleado)", con la fecha, quién lo retiró y por qué.
+    public function destroy(Request $request, string $id)
     {
         $user = User::findOrFail($id);
         $this->deMiTienda($user);
-        abort_if((int) $user->id === (int) Auth::id(), 422, 'No puede eliminar su propio usuario.');
-        abort_if($user->es_superadmin, 422, 'Este usuario no se puede eliminar.');
+        abort_if((int) $user->id === (int) Auth::id(), 422, 'No puede retirar su propio usuario.');
+        abort_if($user->es_superadmin, 422, 'Este usuario no se puede retirar.');
+        $datos = $request->validate(['motivo' => 'nullable|string|max:160']);
 
-        $user->syncRoles([]);
-        $user->syncPermissions([]);
-        $user->tokens()->delete();
+        $caja = DB::transaction(function () use ($user, $datos) {
+            $u = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $abierta = Caja::where('user_id', $u->id)->where('estado', 'abierta')->lockForUpdate()->first();
+            if ($abierta) return $abierta;
 
-        $retirado = false;
-        try {
-            DB::transaction(fn () => $user->delete());
-        } catch (\Illuminate\Database\QueryException $e) {
-            // Tiene historial (cajas, ventas…): no se puede borrar sin dañar los reportes.
-            // Se retira: sale de la tienda, no puede entrar y libera su correo. Su nombre sigue en el historial.
-            // Sus ventas siguen a su nombre (no se pasan a otro) y en los reportes sale como "(ex empleado)".
-            $nombre = str_contains($user->name, '(ex empleado)') ? $user->name : \Illuminate\Support\Str::limit(trim($user->name), 200, '') . ' (ex empleado)';
-            $user->forceFill([
+            $u->syncRoles([]);
+            $u->syncPermissions([]);
+            $u->tokens()->delete();
+            $nombre = str_contains($u->name, '(ex empleado)') ? $u->name : \Illuminate\Support\Str::limit(trim($u->name), 200, '') . ' (ex empleado)';
+            $u->forceFill([
                 'name' => $nombre,
                 'tienda_id' => null,
-                'email' => 'retirado-' . $user->id . '-' . time() . '@localproo.invalid',
+                'email' => 'retirado-' . $u->id . '-' . time() . '@localproo.invalid', // libera su correo
                 'telefono' => null,
                 'password' => Hash::make(\Illuminate\Support\Str::random(40)),
                 'remember_token' => null,
+                'retirado_en' => now(),
+                'retirado_de' => TiendaActual::id(),
+                'retirado_por' => Auth::id(),
+                'retirado_motivo' => $datos['motivo'] ?? null,
             ])->save();
-            $retirado = true;
+            return null;
+        });
+
+        if ($caja) {
+            return redirect()->route('users.index')->with('error', $user->name . ' tiene abierta la caja #' . $caja->id . '. Ciérrela primero y después lo retira.');
         }
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return redirect()->route('users.index')->with('success', $retirado ? 'Usuario retirado: sus ventas siguen a su nombre (ex empleado) en los reportes' : 'Usuario eliminado');
+        return redirect()->route('users.index')->with('success', 'Empleado retirado. Ya no puede entrar y sus ventas siguen a su nombre.');
     }
 
     // Permisos extra del vendedor: el dueño elige qué más puede hacer (crear productos, etc.)

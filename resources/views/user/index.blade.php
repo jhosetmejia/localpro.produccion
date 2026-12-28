@@ -107,7 +107,7 @@
                                 @endcan
                                 @can('eliminar-user')
                                 @if ((int) $item->id !== (int) auth()->id() && !$item->es_superadmin)
-                                <button type="button" class="del" title="Eliminar" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}"><i class="fa-regular fa-trash-can"></i></button>
+                                <button type="button" class="del" title="Retirar empleado" aria-label="Retirar empleado" data-bs-toggle="modal" data-bs-target="#confirmModal-{{$item->id}}"><i class="fa-regular fa-trash-can"></i></button>
                                 @endif
                                 @endcan
                             </div>
@@ -144,33 +144,61 @@
                     @endif
                     @endcan
 
-                    <!-- Modal de confirmación-->
-                    <div class="modal fade" id="confirmModal-{{$item->id}}" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                    @can('eliminar-user')
+                    @if ((int) $item->id !== (int) auth()->id() && !$item->es_superadmin)
+                    @php $abierta = $abiertas[$item->id] ?? null; @endphp
+                    <!-- Retirar empleado: si tiene la caja abierta, primero se cierra -->
+                    <div class="modal fade" id="confirmModal-{{$item->id}}" tabindex="-1" aria-labelledby="retirarTit-{{$item->id}}" aria-hidden="true">
                         <div class="modal-dialog">
-                            <div class="modal-content">
+                            <form class="modal-content" action="{{ route('users.destroy', ['user' => $item->id]) }}" method="post">
+                                @method('DELETE')
+                                @csrf
                                 <div class="modal-header">
-                                    <h1 class="modal-title fs-5" id="exampleModalLabel">Mensaje de confirmación</h1>
+                                    <h1 class="modal-title fs-5" id="retirarTit-{{$item->id}}">Retirar a {{ $item->name }}</h1>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                                 </div>
                                 <div class="modal-body">
-                                    ¿Seguro que quieres eliminar el usuario? Ya no podrá entrar. Si tiene ventas, quedan a su nombre como "ex empleado" para los reportes.
+                                    @if ($abierta)
+                                    <p class="fw-bold mb-1">Tiene abierta la caja #{{ $abierta->id }} desde el {{ $abierta->abierta_en->format('d/m/Y h:i a') }}.</p>
+                                    <p class="mb-0">Cuente la plata y cierre esa caja. Después lo puede retirar.</p>
+                                    @else
+                                    <p>Deja de tener acceso en ese momento, también en el celular donde tenga la sesión abierta. Sus ventas y cajas siguen a su nombre como "ex empleado".</p>
+                                    <label class="form-label fw-bold" for="motivo-{{$item->id}}">Motivo <span class="fw-normal text-muted">(opcional)</span></label>
+                                    <input type="text" name="motivo" id="motivo-{{$item->id}}" class="form-control" maxlength="160" autocomplete="off" placeholder="Ej: renunció, terminó el contrato">
+                                    @endif
                                 </div>
                                 <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                                    <form action="{{ route('users.destroy',['user'=>$item->id]) }}" method="post">
-                                        @method('DELETE')
-                                        @csrf
-                                        <button type="submit" class="btn btn-danger">Confirmar</button>
-                                    </form>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    @if (!$abierta)
+                                    <button type="submit" class="btn btn-danger">Retirar empleado</button>
+                                    @elseif ($encargado)
+                                    <a href="{{ route('cajas.cerrarOtra', $abierta) }}" class="btn btn-primary">Cerrar su caja</a>
+                                    @endif
                                 </div>
-                            </div>
+                            </form>
                         </div>
                     </div>
+                    @endif
+                    @endcan
                     @endforeach
                 </tbody>
             </table>
         </div>
     </div>
+
+    @if ($retirados->isNotEmpty())
+    <div class="card mt-4 mb-4">
+        <div class="card-header"><i class="fa-solid fa-user-clock me-1"></i> Ex empleados</div>
+        <ul class="list-group list-group-flush">
+            @foreach ($retirados as $r)
+            <li class="list-group-item">
+                <b>{{ trim(str_replace('(ex empleado)', '', $r->name)) }}</b>
+                <div class="small text-muted">Se retiró el {{ $r->retirado_en->format('d/m/Y h:i a') }}{{ $r->retiradoPor ? ' · lo retiró ' . $r->retiradoPor->name : '' }}{{ $r->retirado_motivo ? ' · ' . $r->retirado_motivo : '' }}</div>
+            </li>
+            @endforeach
+        </ul>
+    </div>
+    @endif
 
 
 </div>

@@ -32,7 +32,7 @@
                 @php $abierta = $c->estado === 'abierta'; $oculto = $abierta && $ciego; $vieja = $abierta && $c->abierta_en->lt(now()->subDay()); @endphp
                 <tr>
                     <td class="fw-bold" data-t="Caja">#{{ $c->id }}</td>
-                    @if ($todas)<td class="fw-bold" data-t="Vendedor">{{ $c->user->name ?? '—' }}</td>@endif
+                    @if ($todas)<td class="fw-bold" data-t="Vendedor">{{ $c->user->name ?? '—' }} @if ($c->user?->retirado_en)<small class="text-muted fw-normal d-block">Se retiró el {{ $c->user->retirado_en->format('d/m/Y') }}</small>@endif</td>@endif
                     <td class="text-nowrap" data-t="Apertura">{{ $c->abierta_en->format('d/m h:i a') }}</td>
                     <td class="text-nowrap" data-t="Cierre">{{ $c->cerrada_en?->format('d/m h:i a') ?? '—' }}</td>
                     <td data-t="Base">@pesos($c->monto_inicial)</td>

@@ -30,7 +30,7 @@ class cajaController extends Controller
     public function index(Request $request)
     {
         $todas = Auth::user()->can('ver-cajas-todas');
-        $cajas = Caja::with('user:id,name')
+        $cajas = Caja::with('user:id,name,retirado_en')
             ->when(!$todas, fn ($q) => $q->where('user_id', Auth::id()))
             ->orderByRaw("estado = 'abierta' desc")
             ->latest('abierta_en')
@@ -105,7 +105,7 @@ class cajaController extends Controller
     public function show(Caja $caja)
     {
         $this->autorizar($caja);
-        $caja->load('user:id,name');
+        $caja->load('user:id,name,retirado_en');
         $ciego = $caja->estado === 'abierta' && CajaSegura::aCiegas();
         $encargado = CajaSegura::encargado();
         return view('caja.show', [

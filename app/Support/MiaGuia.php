@@ -107,7 +107,7 @@ class MiaGuia
             [['usuario', 'empleado', 'vendedor', 'permiso', 'rol', 'acceso', 'clave del trabajador', 'cajero'], implode("\n", [
                 'USUARIOS Y PERMISOS · '.$r('users.index'),
                 '- Mi negocio → Usuarios → "Añadir nuevo usuario": nombres, email, WhatsApp, contraseña, confirmar y Rol ("Crear o editar roles" si necesita otro) → Guardar.',
-                '- Por usuario: "Editar", "Permisos del vendedor", "Compartir accesos por WhatsApp" (le manda el usuario y una clave nueva opcional), "Eliminar".',
+                '- Por usuario: "Editar", "Permisos del vendedor", "Compartir accesos por WhatsApp" (le manda el usuario y una clave nueva opcional), "Retirar empleado" (el bote de basura: pide cerrar primero su caja si la tiene abierta; pierde el acceso al instante y sus ventas quedan a su nombre como ex empleado). Abajo sale la lista "Ex empleados" con la fecha.',
             ])],
             [['reporte', 'ganancia', 'cuanto vendi', 'informe', 'exportar', 'lo mas vendido', 'estadistica'], implode("\n", [
                 'REPORTES · '.$r('reportes.index'),
