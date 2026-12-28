@@ -24,7 +24,7 @@ class cajaController extends Controller
         $this->middleware(function ($request, $next) {
             abort_unless(CajaSegura::encargado(), 403, 'Solo el dueño o el administrador puede hacer esto.');
             return $next($request);
-        })->only(['cerrarOtra', 'guardarCierreOtra', 'recontar', 'anularRetiro', 'seguridad']);
+        })->only(['cerrarOtra', 'guardarCierreOtra', 'recontar', 'anularRetiro', 'seguridad', 'anular']);
     }
 
     public function index(Request $request)
@@ -116,6 +116,7 @@ class cajaController extends Controller
             'ventas' => $caja->ventas()->with('pagos.metodo')->latest()->get(),
             'esperado' => $ciego ? null : ($caja->estado === 'abierta' ? $caja->efectivoEsperado() : (float) $caja->efectivo_esperado),
             'reembolsos' => $ciego ? collect() : $caja->reembolsosPorMetodo(),
+            'anulable' => $encargado && $caja->sinMovimientos(),
             'eventos' => $encargado ? $caja->eventos()->with('user:id,name')->latest('id')->limit(50)->get() : collect(),
         ]);
     }
@@ -229,6 +230,21 @@ class cajaController extends Controller
         return redirect()->route('cajas.reporte', $caja)->with('success', 'Caja cerrada.');
     }
 
+    // Caja abierta por error: se anula (no se cierra con una base que nunca existió). Solo si no tuvo ningún movimiento.
+    public function anular(Request $request, Caja $caja)
+    {
+        $d = $request->validate(['motivo_anular' => 'required|string|min:3|max:200'], ['motivo_anular.required' => 'Escriba por qué se anula la caja.', 'motivo_anular.min' => 'Escriba un poco más: por qué se anula.']);
+        DB::transaction(function () use ($caja, $d) {
+            $c = Caja::exigirAbierta($caja->id);
+            if (!$c->sinMovimientos()) {
+                throw ValidationException::withMessages(['motivo_anular' => 'Esta caja ya tiene movimientos: no se puede anular. Cuente la plata y ciérrela.']);
+            }
+            $c->update(['estado' => 'anulada', 'cerrada_en' => now(), 'cerrada_por' => Auth::id(), 'nota_cierre' => $d['motivo_anular']]);
+            CajaSegura::evento('caja_anulada', $c, (float) $c->monto_inicial, 'Motivo: ' . $d['motivo_anular']);
+        });
+        return redirect()->route('cajas.index')->with('success', 'Caja #' . $caja->id . ' anulada. No cuenta en ningún cuadre.');
+    }
+
     // El cajero (o el encargado) explica el faltante o sobrante. Se escribe una sola vez: después no se cambia.
     public function explicar(Request $request, Caja $caja)
     {
@@ -318,6 +334,7 @@ class cajaController extends Controller
     public function reporte(Caja $caja)
     {
         $this->autorizar($caja);
+        if ($caja->estado === 'anulada') return redirect()->route('cajas.show', $caja);
         // Con la caja abierta, el informe mostraría lo que debe haber
         if ($caja->estado === 'abierta' && CajaSegura::aCiegas()) return redirect()->route('cajas.show', $caja);
         return view('caja.reporte', [

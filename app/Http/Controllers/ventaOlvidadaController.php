@@ -46,7 +46,7 @@ class ventaOlvidadaController extends Controller
 
     private function cajas()
     {
-        return Caja::with('user:id,name')
+        return Caja::with('user:id,name')->where('estado', '<>', 'anulada')
             ->where(fn ($q) => $q->where('abierta_en', '>=', now()->subDays(self::DIAS)->startOfDay())->orWhere('estado', 'abierta'))
             ->orderByDesc('abierta_en')->limit(60)->get();
     }
