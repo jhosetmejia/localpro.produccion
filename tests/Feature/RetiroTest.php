@@ -55,9 +55,9 @@ class RetiroTest extends TestCase
         $this->actingAs($dueno)->get('/cajas/' . $c->id)->assertOk()->assertSee('se retiró el');
 
         // Sesión vieja en el celular del ex empleado
-        $this->actingAs($f)->get('/panel')->assertRedirect(route('login'));
+        $this->actingAs($f)->get(route('panel'))->assertRedirect(route('login'));
         $this->assertGuest();
-        $this->actingAs($f)->getJson('/panel')->assertStatus(401);
+        $this->actingAs($f)->getJson(route('panel'))->assertStatus(401);
         // No puede volver a entrar
         auth()->logout();
         $this->post('/login', ['email' => 'darly@x.co', 'password' => 'secreto123']);
