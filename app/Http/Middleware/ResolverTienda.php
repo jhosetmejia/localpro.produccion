@@ -18,6 +18,16 @@ class ResolverTienda
     {
         TiendaActual::set(null);
 
+        // Empleado retirado con la sesión todavía abierta en algún celular: se le cierra en ese momento
+        if (Auth::user()?->retirado_en) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Su usuario fue retirado del negocio.'], 401)
+                : redirect()->route('login')->withErrors('Su usuario fue retirado del negocio.');
+        }
+
         if ($user = Auth::user()) {
             $id = $user->tienda_id;
             if ($user->es_superadmin) {

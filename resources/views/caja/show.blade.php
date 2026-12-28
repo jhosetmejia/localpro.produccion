@@ -5,7 +5,7 @@
 @section('content')
 <div class="lp-dash">
     <div class="lp-hello">
-        <div><small>{{ $caja->user->name ?? '' }} · {{ $caja->abierta_en->format('d/m/Y h:i a') }}</small><h1>Caja #{{ $caja->id }} <span>{{ $caja->estado === 'abierta' ? 'abierta' : 'cerrada' }}</span></h1></div>
+        <div><small>{{ $caja->user->name ?? '' }} · {{ $caja->abierta_en->format('d/m/Y h:i a') }}{{ $caja->user?->retirado_en ? ' · se retiró el ' . $caja->user->retirado_en->format('d/m/Y') : '' }}</small><h1>Caja #{{ $caja->id }} <span>{{ $caja->estado === 'abierta' ? 'abierta' : 'cerrada' }}</span></h1></div>
         <div class="lp-quick">
             @if ($caja->estado === 'abierta' && (int) $caja->user_id === (int) auth()->id())
                 <a href="{{ route('pos.index') }}" class="btn btn-primary"><i class="fa-solid fa-cash-register me-1"></i>Ir al POS</a>
