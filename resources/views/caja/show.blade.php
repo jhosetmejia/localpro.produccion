@@ -5,7 +5,7 @@
 @section('content')
 <div class="lp-dash">
     <div class="lp-hello">
-        <div><small>{{ $caja->user->name ?? '' }} · {{ $caja->abierta_en->format('d/m/Y h:i a') }}{{ $caja->user?->retirado_en ? ' · se retiró el ' . $caja->user->retirado_en->format('d/m/Y') : '' }}</small><h1>Caja #{{ $caja->id }} <span>{{ $caja->estado === 'abierta' ? 'abierta' : 'cerrada' }}</span></h1></div>
+        <div><small>{{ $caja->user->name ?? '' }} · {{ $caja->abierta_en->format('d/m/Y h:i a') }}{{ $caja->user?->retirado_en ? ' · se retiró el ' . $caja->user->retirado_en->format('d/m/Y') : '' }}</small><h1>Caja #{{ $caja->id }} <span>{{ $caja->estado }}</span></h1></div>
         <div class="lp-quick">
             @if ($caja->estado === 'abierta' && (int) $caja->user_id === (int) auth()->id())
                 <a href="{{ route('pos.index') }}" class="btn btn-primary"><i class="fa-solid fa-cash-register me-1"></i>Ir al POS</a>
@@ -20,6 +20,24 @@
     @include('layouts.partials.lp-flash')
 
     @php $dif = $caja->diferencia === null ? null : (float) $caja->diferencia; $min = \App\Support\CajaSegura::minimo(); $noCuadro = $dif !== null && abs($dif) >= $min; @endphp
+
+    @if ($caja->nota_apertura)
+    <div class="lp-box mb-3"><b>Nota al abrir:</b> {{ $caja->nota_apertura }}</div>
+    @endif
+    @if ($caja->estado === 'anulada')
+    <div class="lp-box mb-3"><b><i class="fa-solid fa-ban me-1"></i>Caja anulada</b> el {{ $caja->cerrada_en?->format('d/m/Y h:i a') }}. No cuenta en ningún cuadre.<br><b>Motivo:</b> {{ $caja->nota_cierre }}</div>
+    @endif
+    @if ($anulable)
+    <details class="lp-box mb-3" {{ $errors->has('motivo_anular') ? 'open' : '' }}>
+        <summary style="cursor:pointer;list-style:none"><h3 class="mb-0"><span><i class="fa-solid fa-ban me-1"></i> ¿Se abrió por error? Anular caja</span></h3><small class="text-muted">Se puede porque no tiene ventas ni otros movimientos.</small></summary>
+        <form method="post" action="{{ route('cajas.anular', $caja) }}" class="mt-3" data-confirm="¿Anular la caja #{{ $caja->id }}?" data-confirm-texto="Queda en el historial como anulada, con el motivo. No se puede deshacer." data-confirm-ok="Sí, anular" data-peligro>
+            @csrf
+            <label class="form-label" for="motivoAnular">Motivo</label>
+            <input name="motivo_anular" id="motivoAnular" class="form-control mb-2" minlength="3" maxlength="200" value="{{ old('motivo_anular') }}" placeholder="Ej: se abrió por error" required>
+            <button class="btn btn-dark"><i class="fa-solid fa-ban me-1"></i>Anular caja</button>
+        </form>
+    </details>
+    @endif
 
     @if ($noCuadro)
     <div class="lp-box mb-3" style="border:2px solid {{ $dif < 0 ? '#f3b6cf' : '#f1d58a' }}">
@@ -47,7 +65,7 @@
     <div class="lp-kpis">
         <div class="lp-kpi hero"><div class="ic"><i class="fa-solid fa-sack-dollar"></i></div><div class="lbl">Entró</div><div class="val">@pesos($totales->sum('total'))</div><div class="sub">{{ $ventas->where('estado', 'pagada')->count() }} ventas{{ ($ab = $caja->totalAbonos()) != 0 ? ' + abonos ' . dinero($ab) : '' }}</div></div>
         <div class="lp-kpi"><div class="ic"><i class="fa-solid fa-money-bill-wave"></i></div><div class="lbl">Efectivo que debe haber</div><div class="val">@pesos($esperado)</div><div class="sub">Incluye la base de @pesos($caja->monto_inicial)</div></div>
-        <div class="lp-kpi"><div class="ic"><i class="fa-solid fa-scale-balanced"></i></div><div class="lbl">Diferencia</div><div class="val">{{ $dif === null ? '—' : ($noCuadro ? ($dif < 0 ? 'Faltó ' : 'Sobró ') . dinero(abs($dif)) : 'Cuadró') }}</div><div class="sub">{{ $caja->estado === 'abierta' ? 'Se calcula al cerrar' : 'Contó ' . dinero($caja->efectivo_contado) }}</div></div>
+        <div class="lp-kpi"><div class="ic"><i class="fa-solid fa-scale-balanced"></i></div><div class="lbl">Diferencia</div><div class="val">{{ $dif === null ? '—' : ($noCuadro ? ($dif < 0 ? 'Faltó ' : 'Sobró ') . dinero(abs($dif)) : 'Cuadró') }}</div><div class="sub">{{ $caja->estado === 'abierta' ? 'Se calcula al cerrar' : ($caja->estado === 'anulada' ? 'Caja anulada' : 'Contó ' . dinero($caja->efectivo_contado)) }}</div></div>
     </div>
     @endif
 

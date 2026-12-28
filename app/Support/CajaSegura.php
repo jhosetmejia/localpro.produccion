@@ -39,6 +39,7 @@ class CajaSegura
         'descuento_alto' => ['fa-tag', 'amarillo', 3, 'Descuento alto'],
         'descuento_autorizado' => ['fa-key', 'azul', 4, 'Descuento autorizado con clave'],
         'conteo_corregido' => ['fa-pen', 'azul', 4, 'Conteo corregido'],
+        'caja_anulada' => ['fa-ban', 'azul', 4, 'Caja anulada'],
         'cerrada_por_otro' => ['fa-lock', 'azul', 4, 'Caja cerrada por el encargado'],
     ];
 

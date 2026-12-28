@@ -31,6 +31,7 @@ Sitio en vivo: https://localproo.com
 - LocalPro es referencia: a veces pide replicar sus herramientas (p. ej. "Mis enlaces" tipo Linktree) en NES o PFN.
 
 - **Caja segura** (2026-12-26, Jhoset: evitar robos): `App\Support\CajaSegura`. El vendedor cierra a ciegas (nunca mandarle al navegador lo que debe haber mientras la caja esté abierta), dice cuánto deja en el cajón y, si no cuadra, explica una sola vez. Dueño/administrador (`CajaSegura::encargado`): ve todo, cierra cajas ajenas, corrige conteos y anula retiros. Reglas por negocio en Cierres de caja → Seguridad (`t{id}_caja_ciega|tope_desc|clave|foto_desde`). Lo que hay que revisar queda en `caja_eventos` (campanita; faltantes, sobrantes, bases distintas, retiros y cajas sin cerrar además por LP Chat, solo en producción). Todo movimiento de plata va en transacción con `Caja::exigirAbierta($id)`; si cambia algo de una caja cerrada, `recalcularCierre($antes)`.
+- **Anular caja** (2026-12-28): `cajaController::anular`, solo encargado y solo si `Caja::sinMovimientos()`; `cajas.estado = 'anulada'` (ojo: ya no es solo abierta/cerrada).
 - **Retiro de empleados** (2026-12-28, Jhoset): un usuario nunca se borra, se retira (`userController::destroy`): no se puede con la caja abierta, queda `users.retirado_en|retirado_de|retirado_por|retirado_motivo` y `ResolverTienda` le cierra la sesión en la siguiente petición.
 
 ## Stack y despliegue

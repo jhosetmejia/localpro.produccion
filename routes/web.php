@@ -633,6 +633,7 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::post('/cajas/seguridad', [cajaController::class, 'seguridad'])->name('cajas.seguridad');
     Route::get('/cajas/{caja}/cerrar', [cajaController::class, 'cerrarOtra'])->whereNumber('caja')->name('cajas.cerrarOtra');
     Route::post('/cajas/{caja}/cerrar', [cajaController::class, 'guardarCierreOtra'])->whereNumber('caja')->name('cajas.guardarCierreOtra');
+    Route::post('/cajas/{caja}/anular', [cajaController::class, 'anular'])->whereNumber('caja')->name('cajas.anular');
     Route::post('/cajas/{caja}/explicar', [cajaController::class, 'explicar'])->whereNumber('caja')->name('cajas.explicar');
     Route::post('/cajas/{caja}/recontar', [cajaController::class, 'recontar'])->whereNumber('caja')->name('cajas.recontar');
     Route::get('/cajas/{caja}', [cajaController::class, 'show'])->name('cajas.show');
