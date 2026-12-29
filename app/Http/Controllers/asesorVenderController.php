@@ -56,6 +56,9 @@ class asesorVenderController extends Controller
             'minimercado' => ['Tiendas de barrio', '🛒', 'Se acabaron los fiados', 'perdidos en el cuaderno', ['Venta rápida con lector de código', 'Fiados y clientes al día', 'Aviso de lo que se está acabando', 'Ganancia de cada producto'],
                 ['Caja', 'Ventas de hoy', $p(1150000), [['Arroz x 500 g', '26 und'], ['Aceite 1 L', '¡Quedan 4!', 1], ['Gaseosa 1,5 L', '18 und'], ['Huevos x 30', '9 und']]], ['tipo' => 'minimercado'],
                 '¿Tienes tienda o minimercado? 🛒 Con LocalPro vendes con lector de código, controlas fiados y sabes qué se te está acabando'],
+            'ferreteria' => ['Ferreterías', '🔨', 'Fía, cotiza y vende', 'sin usar cuaderno', ['Venta por metro, kilo o unidad', 'Fiados con abonos y recordatorio', 'Cotizaciones que pasan a la caja', 'Aviso de lo que se está acabando'],
+                ['Mi ferretería', 'Vendido hoy', $p(1840000), [['Cable No. 12', '18,5 metros'], ['Pintura blanca', '¡Quedan 3!', 1], ['Me deben', '4 clientes'], ['Cotización obra', 'Aceptada']]], ['tipo' => 'ferreteria'],
+                '¿Tienes ferretería? 🔨 Con LocalPro vendes por metro, kilo o unidad, controlas los fiados y haces cotizaciones desde el celular'],
             'belleza' => ['Peluquerías y barberías', '💇', 'Sabe cuánto te deja', 'cada corte y cada estilista', ['Servicios y productos en la misma caja', 'Comisión de cada estilista', 'Clientes con su historial', 'Cuánto deja cada servicio'],
                 ['Servicios de hoy', 'Ventas de hoy', $p(540000), [['Corte + barba · Andrés', 'Pagado'], ['Tinte · Camila', 'En curso', 1], ['Manicure · Sofía', 'Pagado'], ['Keratina · Valeria', '3:00 p. m.']]], ['tipo' => 'belleza'],
                 '¿Tienes peluquería o barbería? 💇 Con LocalPro cobras servicios y productos, ves la comisión de cada estilista y tus clientes'],
@@ -122,6 +125,7 @@ class asesorVenderController extends Controller
         $videos = [];
         foreach ($lista as $i => $e) {
             $base = 'videos/estados/' . $e['clave'];
+            if ($e['clave'] === 'ferreteria') $base = 'videos/ferreterias/ferreteria';
             if (is_file(public_path($base . '.mp4'))) {
                 $v = '?v=' . filemtime(public_path($base . '.mp4'));
                 $videos[] = ['i' => $i, 'clave' => $e['clave'], 'titulo' => $e['titulo'], 'emoji' => $e['emoji'], 'video' => asset($base . '.mp4') . $v, 'poster' => asset($base . '.jpg') . $v];

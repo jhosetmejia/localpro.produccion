@@ -22,7 +22,7 @@ class VisitaSitio extends Model
         'panel' => 'Inicio del panel', 'pos' => 'Punto de venta (POS)', 'cajas' => 'Caja', 'productos' => 'Productos', 'inventario' => 'Inventario',
         'clientes' => 'Clientes', 'ventas' => 'Ventas', 'compras' => 'Compras', 'reportes' => 'Reportes', 'facturacion' => 'Facturación',
         'negocio' => 'Mi negocio', 'plan' => 'Plan y pagos', 'redes' => 'Mis redes', 'cut' => 'LocalProCut', 'catalogo' => 'Tienda en línea (pública)',
-        'marketplace' => 'Marketplace', 'blog' => 'Blog', 'registro' => 'Registro', 'login' => 'Iniciar sesión', 'funciones' => 'Funciones',
+        'marketplace' => 'Marketplace', 'blog' => 'Blog', 'registro' => 'Registro', 'login' => 'Iniciar sesión', 'funciones' => 'Funciones', 'ferreterias' => 'Ferreterías', 'creditos' => 'Créditos (fiados)',
         'obituarios' => 'Obituarios', 'eventos' => 'Eventos', 'contabilidad' => 'Contabilidad', 'nomina' => 'Nómina', 'consultorio' => 'Consultorio',
         'odonto' => 'Odontología', 'citas' => 'Citas', 'alquiler' => 'Alquiler', 'separados' => 'Separados', 'cotizacion' => 'Cotizaciones',
         'pedidos' => 'Pedidos', 'carta' => 'Carta virtual', 'enlaces' => 'Mis enlaces', 'giro360' => 'App 360', 'admin' => 'Administración',
