@@ -50,6 +50,8 @@
     </div>
     <div class="claro"><b>Para que lo tenga claro:</b> es una actividad independiente y se paga solo por comisión. No hay salario fijo, contrato laboral ni prestaciones, y lo que gane depende de sus ventas. El plan mensual y la prueba gratis no pagan comisión, y para cobrar debe tener al menos una venta nueva en los últimos 30 días.</div>
 
+    <div class="cj" style="margin-top:14px"><b>🎁 Un negocio propio gratis por 1 año.</b><p>Al quedar activo como asesor puede tener un negocio suyo en LocalPro con el plan anual sin pagar.</p></div>
+
     <h2 class="serif">Qué necesita</h2>
     <div class="cj">Ser mayor de edad, un celular con internet y ganas de hablar con la gente. No pedimos experiencia ni hoja de vida, y <b>no se paga nada por entrar</b>.</div>
 

@@ -148,6 +148,31 @@
 
     @include('cut._boton-panel')
 
+    {{-- Beneficio (2026-12-29): un negocio propio gratis por un año --}}
+    @if ($gratisUsado)
+    <div class="lp-box mb-3" id="negocio-gratis"><b>🎁 Su negocio gratis: {{ $gratisUsado->nombre }}</b>
+        <div class="small text-muted">Beneficio de asesor{{ $gratisUsado->plan_vence ? ' · plan hasta el ' . $gratisUsado->plan_vence->format('d/m/Y') : '' }}</div></div>
+    @elseif ($gratisPuede)
+    <div class="lp-box mb-3" id="negocio-gratis" style="border:2px solid #2fd15a;background:#f7fdf8">
+        <h3><span>🎁 Su propio negocio, gratis por 1 año</span></h3>
+        <p class="small mb-2">Por ser asesor activo puede tener <b>un negocio suyo</b> con el plan anual sin pagar. Es uno solo y se activa una vez. No genera comisión.</p>
+        @if ($gratisOpciones->isNotEmpty())
+        <form method="post" action="{{ route('asesor.negocio.gratis') }}" class="d-flex gap-2 flex-wrap" data-confirm="¿Activar su año gratis en este negocio?" data-confirm-texto="Después no se puede pasar a otro." data-confirm-ok="Sí, activar">
+            @csrf
+            <select name="tienda_id" class="form-select" style="max-width:340px" aria-label="Elija su negocio" required>
+                <option value="">Elija su negocio…</option>
+                @foreach ($gratisOpciones as $t)<option value="{{ $t->id }}">{{ $t->nombre }}</option>@endforeach
+            </select>
+            <button class="btn btn-success"><i class="fa-solid fa-gift me-1"></i>Activar mi año gratis</button>
+        </form>
+        @else
+        <p class="small mb-2">Primero registre su negocio con <b>su enlace</b> y otro correo (el de asesor ya está en uso). Cuando aparezca en "Mis negocios", vuelva aquí y actívelo.</p>
+        <div class="lp-link"><code>{{ $yo->enlace }}</code></div>
+        <small class="text-muted">Ábralo en una ventana de incógnito para no cerrar su sesión de asesor.</small>
+        @endif
+    </div>
+    @endif
+
     <div class="lp-kpis">
         <div class="lp-kpi hero"><div class="ic"><i class="fa-solid fa-sack-dollar"></i></div><div class="lbl">Comisión por cobrar</div><div class="val">{{ $f($resumen['pendiente']) }}</div><div class="sub">Este mes ganó {{ $f($resumen['mes']) }} · ya le pagaron {{ $f($resumen['pagada']) }}</div></div>
         <div class="lp-kpi"><div class="ic"><i class="fa-solid fa-store"></i></div><div class="lbl">Mis negocios</div><div class="val">{{ $negocios->count() }}</div><div class="sub">{{ $yo->cargo === 'asesor' ? 'Negocios que usted inscribió' : $resumen['negociosRed'] . ' en toda su red' }}</div></div>
