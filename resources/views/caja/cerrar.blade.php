@@ -51,20 +51,6 @@
 
     <form method="post" action="{{ $ajena ? route('cajas.guardarCierreOtra', $caja) : route('cajas.guardarCierre') }}" class="lp-box" data-confirm="¿Cerrar la caja?" data-confirm-texto="{{ $ciego ? 'Revise bien el conteo: después de cerrar solo lo puede corregir el dueño.' : 'Después no se puede vender hasta abrir una caja nueva.' }}" data-confirm-ok="Sí, cerrar caja">
         @csrf
-        <h3>Cuente el efectivo</h3>
-        @php $mon = moneda(); $billetes = ['COP' => [100000, 50000, 20000, 10000, 5000, 2000, 1000], 'USD' => [100, 50, 20, 10, 5, 1]][$mon['moneda']] ?? []; @endphp
-        @if ($billetes)
-        <details class="mb-3 p-3" style="background:#f7faf8;border:1.5px solid #e3ebe6;border-radius:16px" id="porBilletes" {{ $ciego ? 'open' : '' }}>
-            <summary class="fw-bold" style="cursor:pointer"><i class="fa-solid fa-money-bills me-1"></i>Contar por billetes</summary>
-            <div class="row g-2 mt-1">
-                @foreach ($billetes as $b)
-                <div class="col-6 d-flex align-items-center gap-2"><span class="small fw-bold text-end" style="width:74px">@pesos($b)</span><span class="text-muted">×</span><input type="number" inputmode="numeric" min="0" step="1" data-billete="{{ $b }}" class="form-control" aria-label="Cuántos billetes de {{ dinero($b) }}" placeholder="0"></div>
-                @endforeach
-                <div class="col-12"><label class="form-label small mb-1" for="monedas">Monedas (total)</label><input data-dinero type="number" id="monedas" min="0" step="{{ paso_dinero() }}" class="form-control"></div>
-            </div>
-            <small class="text-muted d-block mt-2">El total pasa solo a "Efectivo contado".</small>
-        </details>
-        @endif
         <label class="form-label">Efectivo contado</label>
         <div class="input-group mb-2">
             <span class="input-group-text fw-bold" style="border-radius:12px 0 0 12px">{{ moneda()['simbolo'] }}</span>
@@ -100,16 +86,8 @@
 @push('js')
 <script>
 (function () {
-    var inp = document.getElementById('contado'), deja = document.getElementById('deja'), monedas = document.getElementById('monedas');
-    var billetes = document.querySelectorAll('[data-billete]');
+    var inp = document.getElementById('contado'), deja = document.getElementById('deja');
     function poner(el, v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }
-    function sumar() {
-        var t = parseFloat(monedas.value) || 0;
-        billetes.forEach(function (b) { t += (parseInt(b.value, 10) || 0) * parseFloat(b.dataset.billete); });
-        poner(inp, Math.round(t * 100) / 100);
-    }
-    billetes.forEach(function (b) { b.addEventListener('input', sumar); });
-    if (monedas) monedas.addEventListener('input', sumar);
     document.getElementById('dejaTodo').addEventListener('click', function () { poner(deja, inp.value || 0); });
     document.getElementById('dejaNada').addEventListener('click', function () { poner(deja, 0); });
 })();
