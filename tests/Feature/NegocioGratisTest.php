@@ -6,12 +6,12 @@ use Illuminate\Support\Facades\{DB, Hash, Mail};
 use Tests\TestCase;
 class NegocioGratisTest extends TestCase
 {
-    private int $n = 0;
+    private static int $n = 0;
     private function asesor($n, $estado, $curso, $mods = [], $tel = null) {
-        $x = (new User)->forceFill(['name' => "$n Prueba", 'email' => strtolower($n) . '@ng.co', 'telefono' => $tel ?? '30000000' . (10 + ++$this->n), 'password' => Hash::make('secreto123')]); $x->save();
+        $x = (new User)->forceFill(['name' => "$n Prueba", 'email' => strtolower($n) . '@ng.co', 'telefono' => $tel ?? '30000000' . (10 + ++self::$n), 'password' => Hash::make('secreto123')]); $x->save();
         return Asesor::create(['user_id' => $x->id, 'cargo' => 'asesor', 'pais' => 'CO', 'codigo' => 'LCP-0' . (8000 + $x->id), 'activo' => $estado === 'activo', 'estado' => $estado, 'curso_modulos' => $mods, 'curso_aprobado_at' => $curso ? now() : null]);
     }
-    private function tienda($n, $a, $x = []) { return tap((new Tienda)->forceFill(['nombre' => $n, 'slug' => 'ng-' . strtolower($n), 'codigo' => "NG$n", 'estado' => 'activa', 'pais' => 'CO', 'asesor_id' => $a?->id, 'plan_id' => Plan::prueba()?->id, 'plan_vence' => today()->addDays(10)] + $x))->save(); }
+    private function tienda($n, $a, $x = []) { return tap((new Tienda)->forceFill($x + ['nombre' => $n, 'slug' => 'ng-' . strtolower($n), 'codigo' => "NG$n", 'estado' => 'activa', 'pais' => 'CO', 'asesor_id' => $a?->id, 'plan_id' => Plan::prueba()?->id, 'plan_vence' => today()->addDays(10)]))->save(); }
 
     public function test_un_negocio_gratis_por_asesor(): void
     {
