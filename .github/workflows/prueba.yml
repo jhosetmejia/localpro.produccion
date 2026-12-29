@@ -1,0 +1,44 @@
+name: Prueba negocio gratis
+on:
+  push:
+    branches: [prueba/negocio-gratis-ci]
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.2', extensions: 'mbstring, gd, intl, zip, pdo_mysql, bcmath', coverage: none }
+      - run: composer remove --dev laravel/pint --no-update --no-interaction && composer install --no-interaction --prefer-dist --no-progress --no-scripts
+      - run: |
+          sudo systemctl start mysql
+          mysql -uroot -proot -e "CREATE DATABASE prueba CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          printf "APP_NAME=LocalProo\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=prueba\nDB_USERNAME=root\nDB_PASSWORD=root\nCACHE_DRIVER=array\nCACHE_STORE=array\nSESSION_DRIVER=file\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n" > .env
+          php artisan key:generate --force && composer dump-autoload -o --no-scripts && php artisan package:discover
+          cp vendor/spatie/laravel-permission/database/migrations/create_permission_tables.php.stub database/migrations/2023_06_16_224734_create_permission_tables.php
+          php artisan migrate --force 2>&1 | tail -15
+      - run: SESSION_DRIVER=array vendor/bin/phpunit tests/Feature --filter NegocioGratisTest --testdox
+      - name: Navegador
+        run: |
+          cat > /tmp/s.php <<'Q'
+          <?php
+          $x=(new App\Models\User)->forceFill(['name'=>'Ana Prueba','email'=>'vis@fx.co','password'=>Illuminate\Support\Facades\Hash::make('secreto123')]);$x->save();
+          $a=App\Models\Asesor::create(['user_id'=>$x->id,'cargo'=>'asesor','pais'=>'CO','codigo'=>'LCP-00777','activo'=>true,'estado'=>'activo','curso_aprobado_at'=>now()]);
+          (new App\Models\Tienda)->forceFill(['nombre'=>'Mi tienda de prueba','slug'=>'mi-tienda-x','codigo'=>'MTX','estado'=>'activa','pais'=>'CO','asesor_id'=>$a->id,'plan_vence'=>today()->addDays(10)])->save();
+          Q
+          php -r 'require "vendor/autoload.php";$a=require "bootstrap/app.php";$a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();require "/tmp/s.php";'
+          php artisan serve --port=8000 > /tmp/serve.log 2>&1 &
+          cd /tmp && npm i playwright 2>&1 | tail -1; npx playwright install --with-deps chromium webkit > pw.txt 2>&1
+          cat > n.js <<'J'
+          const {chromium,webkit,devices}=require('playwright');(async()=>{let mal=0;for(const [n,b,d] of [['Android',chromium,'Pixel 7'],['iPhone',webkit,'iPhone 14']]){const br=await b.launch();const c=await br.newContext({...devices[d]});const p=await c.newPage();p.on('pageerror',e=>{console.log(n,'ERROR JS',e.message)});
+          await p.goto('http://localhost:8000/login');await p.fill('[name=email]','vis@fx.co');await p.fill('[name=password]','secreto123');await p.press('[name=password]','Enter');await p.waitForURL(u=>!u.pathname.includes('login'));
+          await p.goto('http://localhost:8000/asesor');const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(o>1)mal++;console.log(n,'desborde',o);
+          await p.locator('#negocio-gratis').scrollIntoViewIfNeeded();await p.screenshot({path:`/tmp/cap/${n}-1.jpg`,type:'jpeg',quality:60});
+          if(n==='iPhone'){await p.evaluate(()=>{const s=document.querySelector('[name=tienda_id]');s.value=s.options[1].value;s.dispatchEvent(new Event('change',{bubbles:true}))});await p.locator('#negocio-gratis button.btn-success').click();await p.waitForTimeout(800);await p.screenshot({path:'/tmp/cap/confirmar.jpg',type:'jpeg',quality:60});await p.getByText('Sí, activar').last().click();await p.waitForTimeout(2500);const t=await p.textContent('#negocio-gratis');console.log('DESPUÉS:',t.replace(/\s+/g,' '));if(!t.includes('Su negocio gratis'))mal++}
+          await p.goto('http://localhost:8000/trabajo');await p.waitForTimeout(500);await p.screenshot({path:`/tmp/cap/${n}-trabajo.jpg`,type:'jpeg',quality:50,fullPage:true});await br.close()}process.exit(mal?1:0)})()
+          J
+          mkdir -p cap; sleep 2; NODE_PATH=/tmp/node_modules node n.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cap, path: /tmp/cap }
