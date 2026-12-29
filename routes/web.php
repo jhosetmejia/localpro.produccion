@@ -181,6 +181,9 @@ Route::controller(\App\Http\Controllers\citasPublicasController::class)->group(f
 Route::get('/donaciones', fn () => redirect('/blog/navidad-localproo-ayudas-para-los-ninos-de-pasto'))->name('donaciones');
 // Todas las funciones de LocalProo explicadas con calma (página pública para Google)
 Route::get('/funciones', fn () => view('funciones'))->name('funciones');
+// Página para ferreterías, con sus videos e imágenes para compartir (?asesor=LCP-00012 deja el registro a nombre del asesor)
+Route::view('/ferreterias', 'ferreterias')->name('ferreterias');
+Route::redirect('/ferreteria', '/ferreterias', 301);
 Route::get('/blog', fn () => view('blog.index', ['articulos' => config('blog')]))->name('blog.index');
 // Páginas del blog por tipo de cliente (contadores, funerarias, negocios): atraen búsquedas y llevan al registro con el tipo elegido
 Route::get('/blog/para/{rol}', function (string $rol) {
