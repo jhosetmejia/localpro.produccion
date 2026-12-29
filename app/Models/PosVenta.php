@@ -35,6 +35,12 @@ class PosVenta extends Model
         return $this->hasMany(Devolucion::class);
     }
 
+    // Lo que el cliente quedó debiendo de esta venta (fiado)
+    public function credito()
+    {
+        return $this->hasOne(Credito::class);
+    }
+
     // Correcciones por error al digitar (las hace el administrador)
     public function correcciones()
     {

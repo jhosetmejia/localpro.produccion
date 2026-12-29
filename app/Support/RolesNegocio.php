@@ -31,6 +31,7 @@ class RolesNegocio
         ],
         'Separados, alquiler y gastos' => [
             'usar-separados' => 'Separados y abonos: apartar productos con abonos',
+            'usar-creditos' => 'Créditos: dejar ventas fiadas a un cliente',
             'usar-alquileres' => 'Alquiler: registrar alquileres, abonos, entrega y devolución',
             'registrar-egresos' => 'Registrar egresos (gastos) propios',
         ],

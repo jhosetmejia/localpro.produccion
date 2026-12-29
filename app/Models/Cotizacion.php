@@ -15,7 +15,7 @@ class Cotizacion extends Model
     protected $table = 'cotizaciones';
 
     protected $fillable = ['numero', 'cliente_id', 'cliente_nombre', 'cliente_documento', 'cliente_telefono', 'cliente_email', 'cliente_direccion',
-        'asunto', 'evento_fecha', 'evento_hasta', 'evento_hora', 'evento_hora_fin', 'evento_lugar', 'alquiler_id', 'fecha', 'vence', 'subtotal', 'descuento', 'total', 'condiciones', 'logo_path', 'estado', 'user_id'];
+        'asunto', 'evento_fecha', 'evento_hasta', 'evento_hora', 'evento_hora_fin', 'evento_lugar', 'alquiler_id', 'pos_venta_id', 'fecha', 'vence', 'subtotal', 'descuento', 'total', 'condiciones', 'logo_path', 'estado', 'user_id'];
 
     protected $casts = ['fecha' => 'date', 'vence' => 'date', 'evento_fecha' => 'date', 'evento_hasta' => 'date', 'subtotal' => 'float', 'descuento' => 'float', 'total' => 'float'];
 
@@ -32,6 +32,7 @@ class Cotizacion extends Model
     public function user() { return $this->belongsTo(User::class); }
     public function cliente() { return $this->belongsTo(Cliente::class); }
     public function alquiler() { return $this->belongsTo(Alquiler::class); }
+    public function venta() { return $this->belongsTo(PosVenta::class, 'pos_venta_id'); }
 
     // "15/11/2026" o "15/11/2026 al 17/11/2026"
     public function getEventoTextoAttribute(): ?string

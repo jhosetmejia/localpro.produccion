@@ -11,6 +11,8 @@
     @include('layouts.partials.lp-flash')
     @if ($errors->has('devolucion'))<div class="alert alert-danger">{{ $errors->first('devolucion') }}</div>@endif
     @include('devolucion._lista')
+    @php $fiada = $venta->credito; @endphp
+    @if ($fiada && $fiada->saldo > 0)<div class="lp-box mb-3" style="background:#fff8e6;border-color:#f3d27a"><b><i class="fa-solid fa-hand-holding-dollar me-1"></i>Esta venta está fiada: debe {{ dinero($fiada->saldo) }}.</b> Lo que devuelva se descuenta primero de esa deuda; si sobra, queda como saldo a favor.</div>@endif
 
     <form method="post" action="{{ route('devoluciones.store', $venta) }}" data-confirm="¿Registrar la devolución?" data-confirm-texto="Las prendas devueltas vuelven al inventario." data-confirm-ok="Sí, registrar">
         @csrf

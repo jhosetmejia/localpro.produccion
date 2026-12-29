@@ -16,7 +16,7 @@ class MiaGuia
     {
         return implode("\n", [
             'MAPA DEL MENÚ DE LA IZQUIERDA DEL PANEL (nombres reales; cada negocio puede esconder lo que no usa en "Personalizar menú", así que puede que no vea alguno):',
-            '- Arriba: Panel. Luego, según el negocio: Tomar pedidos, Pedidos por cobrar, Pantalla de cocina (restaurantes), Vender (POS), Tiquetera, Separados y abonos, Alquiler, Plataforma 360, Cotizaciones, Mi caja, Ventas, Egresos, Reportes, Nómina, Cierres de caja. Consultorios: Hoy en consulta, Agenda de citas, Pacientes. Funerarias: Obituarios, Pantallas. Eventos: Eventos y entradas.',
+            '- Arriba: Panel. Luego, según el negocio: Tomar pedidos, Pedidos por cobrar, Pantalla de cocina (restaurantes), Vender (POS), Tiquetera, Separados y abonos, Créditos (fiados), Alquiler, Plataforma 360, Cotizaciones, Mi caja, Ventas, Egresos, Reportes, Nómina, Cierres de caja. Consultorios: Hoy en consulta, Agenda de citas, Pacientes. Funerarias: Obituarios, Pantallas. Eventos: Eventos y entradas.',
             '- Sección Inventario: Productos (o "Productos y servicios"), Existencias, Resumen y conteo, Entradas de mercancía, Categorías, Mis redes, Editar videos · App, LP Chat.',
             '- Sección Contactos: Aprende, Clientes, Vender más, Proveedores.',
             '- Sección Mi negocio: Datos del negocio, Facturación DIAN, Mis enlaces, Mi carta, Impresora, Personalizar menú, Mi plan, Comparta y gane, Usuarios.',
@@ -83,7 +83,18 @@ class MiaGuia
                 '- Un solo envío que paga dos cosas (ej. $150.000 por Nequi: $100.000 de una venta y $50.000 de abono): se registra la venta por $100.000 en Nequi y el abono por $50.000 también en Nequi. No poner una parte en Efectivo.',
                 '- El vendedor no puede anular abonos: que cierre con lo que hay y le avise al dueño.',
             ])],
-            [['separado', 'abono', 'apartar', 'credito', 'fiado', 'plazo'], implode("\n", [
+            [['credito', 'fiado', 'fiar', 'fio', 'deuda', 'debe', 'deben', 'cartera', 'moroso', 'por cobrar'], implode("\n", [
+                'CRÉDITOS (FIADOS) · '.$r('creditos.index'),
+                '- Es para cuando el cliente SE LLEVA la mercancía y paga después. Si la mercancía se queda guardada hasta que pague, eso es un separado.',
+                '- Fiar: Vender (POS) → agregue los productos → elija el cliente (o créelo con "Nuevo"; es obligatorio) → "Cobrar" → si da algo hoy, escríbalo en su forma de pago → "Fiar lo que falta (a crédito)" → elija cuándo paga → "Confirmar venta". El tiquete sale con lo que queda debiendo y espacio para la firma.',
+                '- Ver quién debe: menú "Créditos (fiados)". Filtros "Todos los que deben", "Vencidos" y "Al día"; buscador por cliente, celular o cédula; botón de WhatsApp para recordarle el pago.',
+                '- Recibir un abono: toque el cliente → "Recibir abono": cuánto abona y cómo pagó → "Abonar" ("Paga todo" pone el total). Necesita la caja abierta: la plata entra a esa caja. Se descuenta primero de la compra más vieja. Recibo impreso o por WhatsApp.',
+                '- Lo fiado NO cuenta como efectivo en la caja; solo entra lo que el cliente abona.',
+                '- Quién puede fiar: el dueño y el administrador. A un vendedor se lo permite el dueño en Usuarios → "Permisos del vendedor" → "Vender a crédito (fiar)". Recibir abonos puede cualquiera que use la caja.',
+                '- Abono por error: el dueño o administrador abre la cuenta del cliente y toca el botón rojo 🚫 "Anular abono". Venta fiada por error: se anula en Mi caja con la caja abierta, si no tiene abonos.',
+                '- Si no ve la opción en el menú: Mi negocio → Personalizar menú.',
+            ])],
+            [['separado', 'abono', 'apartar', 'plazo'], implode("\n", [
                 'SEPARADOS Y ABONOS · '.$r('separados.index'),
                 '- Menú "Separados y abonos" → "Nuevo separado": 1. qué separa, 2. cliente (nombre, WhatsApp, correo), 3. abono (descuento, plazo para pagar, cuánto abona hoy, cómo pagó, nota) → "Separar y registrar abono".',
                 '- En la lista: buscar, filtrar por estado, ver cuánto le falta; tocar el separado para abrirlo y registrar más abonos; botón de WhatsApp para escribirle al cliente.',
@@ -117,6 +128,7 @@ class MiaGuia
             [['cotizacion', 'cotizar', 'presupuesto'], implode("\n", [
                 'COTIZACIONES · '.$r('cotizaciones.index'),
                 '- Menú Cotizaciones → "Nueva cotización". En la lista: filtrar por fechas y estado, buscar, y tocar una para verla, mandarla por WhatsApp o en PDF.',
+                '- Cuando el cliente la acepta: abra la cotización → "Pasar a venta". Se abre la caja con los productos, los precios cotizados y el cliente ya puestos; solo falta "Cobrar" (también se puede fiar). Lo escrito a mano, sin producto creado, no pasa: la caja lo avisa en "Revise". No sale en cotizaciones con fecha de alquiler (esas usan "Pasar a alquiler").',
             ])],
             [['impresora', 'imprimir', 'tiquete sale', 'comanda', 'papel'], implode("\n", [
                 'IMPRESORA · '.$r('impresora.edit'),

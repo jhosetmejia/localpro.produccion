@@ -64,6 +64,11 @@
             @if ($c->estado !== 'pendiente')
             <form method="post" action="{{ route('cotizaciones.estado', $c) }}">@csrf<input type="hidden" name="estado" value="pendiente"><button class="btn btn-sm btn-light"><i class="fa-solid fa-rotate-left me-1"></i>Volver a pendiente</button></form>
             @endif
+            @if ($c->venta)
+            <a href="{{ route('pos.ticket', $c->venta) }}" target="_blank" class="btn btn-sm btn-dark"><i class="fa-solid fa-receipt me-1"></i>Ver la venta {{ $c->venta->numero }}</a>
+            @elseif ($c->estado !== 'rechazada' && !$c->evento_fecha && $tienda->enMenu('pos') && auth()->user()->can('usar-pos'))
+            <a href="{{ route('cotizaciones.vender', $c) }}" class="btn btn-sm btn-primary"><i class="fa-solid fa-cash-register me-1"></i>Pasar a venta</a>
+            @endif
             @if ($alq)
             <a href="{{ route('cotizaciones.alquiler', $c) }}" class="btn btn-sm btn-primary"><i class="fa-solid fa-calendar-days me-1"></i>{{ $c->alquiler_id ? 'Ver el alquiler' : 'Pasar a alquiler' }}</a>
             @endif

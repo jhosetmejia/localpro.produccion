@@ -46,7 +46,49 @@ class posController extends Controller
             ] : null,
             'negocio' => Negocio::datos(),
             'pedido' => $this->pedidoParaCobrar(),
+            'cotizacion' => $this->cotizacionParaVender(),
+            // Dejar a crédito lo que falta: solo quien tiene el permiso
+            'fiado' => creditoController::puedeFiar() ? MetodoPago::fiado()->id : null,
         ]);
+    }
+
+    // Cotización que se pasa a venta: productos con el precio cotizado, el descuento y el cliente ya puestos
+    private function cotizacionParaVender(): ?array
+    {
+        $id = (int) request()->query('cotizacion');
+        $c = $id ? \App\Models\Cotizacion::with(['items.producto.variantes', 'cliente.persona'])->find($id) : null;
+        if (!$c || $c->pos_venta_id || $c->estado === 'rechazada') return null;
+        $items = $avisos = $usado = [];
+        foreach ($c->items as $i) {
+            $p = $i->producto;
+            if (!$p || !$p->estado) { $avisos[] = $i->descripcion . ' (no es un producto de su inventario)'; continue; }
+            $vs = $p->variantes->where('estado', 1)->values();
+            if ($vs->count() !== 1) { $avisos[] = $i->descripcion . ($vs->count() ? ' (elija la talla o color en la caja)' : ' (sin existencias creadas)'); continue; }
+            $v = $vs->first()->setRelation('producto', $p);
+            if (isset($usado[$v->id])) { $avisos[] = $i->descripcion . ' (está repetido en la cotización: revise la cantidad)'; continue; }
+            $usado[$v->id] = true;
+            $cant = (float) $i->cantidad;
+            if (!$p->es_fraccion && floor($cant) != $cant) $avisos[] = $i->descripcion . ' (se vende por unidades enteras: se cotizaron ' . cantidad($cant) . ')';
+            if (!$p->es_fraccion) $cant = max(1, floor($cant));
+            if ($v->controla && (float) $v->stock < $cant) {
+                $avisos[] = $i->descripcion . ' (se cotizaron ' . cantidad($cant) . ' y hay ' . cantidad(max(0, (float) $v->stock)) . ')';
+                $cant = $p->es_fraccion ? round((float) $v->stock, 3) : floor((float) $v->stock);
+                if ($cant <= 0) continue;
+            }
+            $items[] = ['producto_id' => $p->id, 'variante_id' => $v->id, 'nombre' => $p->nombre, 'etiqueta' => $v->etiqueta, 'precio' => (float) $i->precio, 'stock' => round((float) $v->stock, 3),
+                'controla' => (bool) $p->controla_inventario, 'cantidad' => $cant, 'fraccion' => $p->es_fraccion, 'unidad_txt' => $p->unidad_corta,
+                'unidad_pl' => \App\Models\Producto::UNIDADES[$p->unidad ?: 'und'][2] ?? 'unidades'];
+        }
+        return ['id' => $c->id, 'numero' => $c->numero, 'items' => $items, 'avisos' => $avisos, 'descuento' => (float) $c->descuento,
+            'precios' => (object) $this->preciosCotizados($c),
+            'cliente' => $c->cliente?->persona ? self::datosCliente($c->cliente) : null, 'cliente_nombre' => $c->cliente_nombre, 'cliente_telefono' => $c->cliente_telefono,
+            'volver' => route('cotizaciones.show', $c)];
+    }
+
+    // [producto_id => precio cotizado] (si el producto está repetido, manda la primera línea)
+    private function preciosCotizados(\App\Models\Cotizacion $c): array
+    {
+        return $c->items->whereNotNull('producto_id')->unique('producto_id')->mapWithKeys(fn ($i) => [(int) $i->producto_id => (float) $i->precio])->all();
     }
 
     // Pedido de restaurante que caja va a cobrar: el POS lo abre con sus productos cargados
@@ -168,6 +210,8 @@ class posController extends Controller
             'factura_electronica' => 'nullable|boolean',
             'pedido_id' => 'nullable|integer',
             'clave_descuento' => 'nullable|string|max:20',
+            'cotizacion_id' => 'nullable|integer',
+            'credito_dias' => 'nullable|integer|min:0|max:365',
         ], [
             'items.required' => 'Agregue al menos una prenda.',
             'pagos.required' => 'Indique cómo pagó el cliente.',
@@ -205,10 +249,18 @@ class posController extends Controller
             }
 
             // Precio oficial de cada talla/color (no se confía en el que envía el navegador)
-            $items = collect($datos['items'])->map(fn ($i) => array_merge($i, ['precio' => $variantes[$i['variante_id']]->precio_final]));
+            // Si viene de una cotización, manda el precio cotizado (se lee de la cotización, no del navegador)
+            $cotizacion = !empty($datos['cotizacion_id']) ? \App\Models\Cotizacion::with('items')->whereKey($datos['cotizacion_id'])->lockForUpdate()->first() : null;
+            if (!empty($datos['cotizacion_id']) && (!$cotizacion || $cotizacion->pos_venta_id || $cotizacion->estado === 'rechazada')) {
+                throw ValidationException::withMessages(['items' => 'Esta cotización ya se vendió o no está disponible. Ábrala de nuevo desde Cotizaciones.']);
+            }
+            $cotizados = $cotizacion ? $this->preciosCotizados($cotizacion) : [];
+            $items = collect($datos['items'])->map(fn ($i) => array_merge($i, ['precio' => $cotizados[(int) $variantes[$i['variante_id']]->producto_id] ?? $variantes[$i['variante_id']]->precio_final]));
             $subtotal = $items->sum(fn ($i) => round($i['cantidad'] * $i['precio'], 2));
             $descuento = min((float) ($datos['descuento'] ?? 0), $subtotal);
-            $autorizado = $this->revisarDescuento($descuento, $subtotal, (string) ($datos['clave_descuento'] ?? ''));
+            // Lo cotizado por debajo del precio de lista cuenta como descuento: el tope del cajero no se salta con una cotización
+            $rebaja = round($items->sum(fn ($i) => max(0, $variantes[$i['variante_id']]->precio_final - $i['precio']) * $i['cantidad']), 2);
+            $autorizado = $this->revisarDescuento($descuento + $rebaja, $subtotal + $rebaja, (string) ($datos['clave_descuento'] ?? ''));
             $total = round($subtotal - $descuento, 2);
             // IVA / impoconsumo incluidos en el precio: se separa base e impuesto de cada línea (con el descuento repartido)
             $imp = \App\Support\Dian\Impuestos::calcular($items->map(fn ($i) => [
@@ -248,6 +300,13 @@ class posController extends Controller
             }
             // Solo el efectivo puede dar cambio
             $cambio = round($pagado - $total, 2);
+            // Lo que queda fiado
+            $fiado = round($pagos->filter(fn ($p) => $metodos[$p['metodo_id']]->es_fiado)->sum('monto'), 2);
+            if ($fiado > 0) {
+                if (!creditoController::puedeFiar()) throw ValidationException::withMessages(['pagos' => 'Usted no puede dejar ventas fiadas. Pídale al dueño que le dé ese permiso en Usuarios.']);
+                if (empty($datos['cliente_id'])) throw ValidationException::withMessages(['cliente_id' => 'Para fiar elija el cliente de la lista o créelo con el botón "Nuevo".']);
+                if ($cambio > 0.009) throw ValidationException::withMessages(['pagos' => 'Lo que paga más lo que queda debiendo supera el total. Baje el valor fiado.']);
+            }
             $efectivoRecibido = $pagos->filter(fn ($p) => $metodos[$p['metodo_id']]->es_efectivo)->sum('monto');
             if ($cambio > 0 && $cambio - $efectivoRecibido > 0.001) {
                 throw ValidationException::withMessages(['pagos' => 'Los pagos que no son en efectivo no pueden superar el total.']);
@@ -255,7 +314,7 @@ class posController extends Controller
 
             // Pagos con saldo a favor (nota crédito de un cambio): se valida y se descuenta el saldo
             foreach ($pagos as $p) {
-                if (!$metodos[$p['metodo_id']]->es_credito) {
+                if (!$metodos[$p['metodo_id']]->es_credito || $metodos[$p['metodo_id']]->es_fiado) {
                     continue;
                 }
                 $nc = \App\Models\Devolucion::where('codigo', strtoupper(trim((string) ($p['referencia'] ?? ''))))
@@ -371,13 +430,25 @@ class posController extends Controller
                 }
             }
 
+            // Lo fiado queda como deuda del cliente (la plata entra a la caja cuando abone en Créditos)
+            if ($fiado > 0) {
+                $cli = \App\Models\Cliente::with('persona')->find($clienteId);
+                if (!$cli) throw ValidationException::withMessages(['cliente_id' => 'Ese cliente ya no está disponible. Búsquelo de nuevo.']);
+                $dias = (int) ($datos['credito_dias'] ?? 30);
+                \App\Models\Credito::create([
+                    'numero' => \App\Models\Credito::siguienteNumero(), 'cliente_id' => $cli->id, 'cliente_nombre' => mb_substr((string) $cli->persona?->razon_social, 0, 120),
+                    'user_id' => Auth::id(), 'pos_venta_id' => $venta->id, 'total' => $fiado, 'estado' => 'activo', 'vence_en' => $dias > 0 ? today()->addDays($dias) : null,
+                ]);
+            }
+            $cotizacion?->update(['estado' => 'aceptada', 'pos_venta_id' => $venta->id]);
+
             // Factura / POS electrónico: queda registrado y se envía al proveedor apenas se guarde la venta
             \App\Support\Dian\Facturador::enviarDespues(\App\Support\Dian\Facturador::registrarVenta($venta));
 
             // Descuento alto de un cajero: queda registrado para el dueño
-            $pct = $subtotal > 0 ? round($descuento / $subtotal * 100, 1) : 0;
+            $pct = $subtotal + $rebaja > 0 ? round(($descuento + $rebaja) / ($subtotal + $rebaja) * 100, 1) : 0;
             if ($autorizado || ($pct >= CajaSegura::DESCUENTO_ALTO && !CajaSegura::encargado())) {
-                CajaSegura::evento($autorizado ? 'descuento_autorizado' : 'descuento_alto', $caja, $descuento, 'Venta ' . $venta->numero . ': ' . str_replace('.', ',', (string) $pct) . '% de ' . dinero($subtotal));
+                CajaSegura::evento($autorizado ? 'descuento_autorizado' : 'descuento_alto', $caja, $descuento + $rebaja, 'Venta ' . $venta->numero . ': ' . str_replace('.', ',', (string) $pct) . '% de ' . dinero($subtotal + $rebaja));
             }
 
             // Pedido de restaurante cobrado: queda pagado y (si paga primero) pasa a las estaciones
@@ -597,6 +668,11 @@ class posController extends Controller
             }
             abort_if(Caja::whereKey($venta->caja_id)->lockForUpdate()->value('estado') !== 'abierta', 422, 'Solo se pueden anular ventas de una caja abierta.');
             abort_if(\App\Models\Devolucion::vigentes()->where('pos_venta_id', $venta->id)->exists(), 422, 'Esta venta tiene devoluciones; no se puede anular.');
+            // Fiada: si ya abonaron no se anula; si no, la deuda desaparece con la venta
+            $credito = \App\Models\Credito::where('pos_venta_id', $venta->id)->where('estado', '<>', 'anulado')->lockForUpdate()->first();
+            abort_if($credito && $credito->abonado > 0, 422, 'Esta venta fiada ya tiene abonos; no se puede anular.');
+            $credito?->update(['estado' => 'anulado']);
+            \App\Models\Cotizacion::where('pos_venta_id', $venta->id)->update(['pos_venta_id' => null, 'estado' => 'pendiente']);
             foreach ($venta->items as $item) {
                 if ($item->variante && $item->variante->controla) {
                     $item->variante->moverStock((float) $item->cantidad, 'anulacion', $venta->numero);

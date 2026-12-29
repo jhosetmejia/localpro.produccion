@@ -88,6 +88,11 @@ class devolucionController extends Controller
             $factor = $venta->subtotal > 0 ? (($venta->subtotal - $venta->descuento) / $venta->subtotal) : 1;
             $total = round(collect($lineas)->sum(fn ($l) => $l[1] * $l[0]->precio) * $factor, 2);
 
+            // Venta fiada con saldo: lo devuelto primero baja la deuda; no se entrega plata que el cliente no ha pagado
+            $credito = \App\Models\Credito::where('pos_venta_id', $venta->id)->where('estado', 'activo')->lockForUpdate()->first();
+            $aDeuda = $credito ? min($total, $credito->saldo) : 0.0;
+            if ($aDeuda > 0) $datos['tipo'] = 'cambio';
+
             $metodo = null;
             if ($datos['tipo'] === 'reembolso') {
                 $metodo = MetodoPago::activos()->whereKey($datos['metodo_pago_id'])->first();
@@ -107,9 +112,13 @@ class devolucionController extends Controller
                 'tipo' => $datos['tipo'],
                 'metodo_pago_id' => $metodo?->id,
                 'total' => $total,
-                'saldo_disponible' => $datos['tipo'] === 'cambio' ? $total : 0,
+                'saldo_disponible' => $datos['tipo'] === 'cambio' ? round($total - $aDeuda, 2) : 0,
                 'motivo' => $datos['motivo'] ?? null,
             ]);
+
+            if ($aDeuda > 0) {
+                \App\Models\Credito::abonar(collect([$credito]), $aDeuda, ['devolucion_id' => $dev->id, 'nota' => 'Devolución de mercancía ' . $dev->codigo]);
+            }
 
             foreach ($lineas as [$item, $cant]) {
                 $dev->items()->create([
@@ -134,6 +143,11 @@ class devolucionController extends Controller
             return $dev;
         });
 
+        $bajo = (float) \App\Models\CreditoAbono::where('devolucion_id', $dev->id)->sum('monto');
+        if ($bajo > 0) {
+            return redirect()->route('devoluciones.show', $dev)->with('success', 'Devolución registrada. Se descontaron ' . dinero($bajo) . ' de lo que debe el cliente.'
+                . ($dev->saldo_disponible > 0 ? ' Le quedan ' . dinero($dev->saldo_disponible) . ' de saldo a favor con el código ' . $dev->codigo . '.' : ''));
+        }
         return redirect()->route('devoluciones.show', $dev)->with('success', $dev->tipo === 'cambio'
             ? 'Cambio registrado. El cliente tiene ' . dinero($dev->total) . ' de saldo a favor con el código ' . $dev->codigo . '.'
             : 'Devolución registrada. Entregue ' . dinero($dev->total) . ' al cliente.');
@@ -153,6 +167,7 @@ class devolucionController extends Controller
     {
         if ($dev->anulada_en) return 'Esta devolución ya está anulada.';
         if ($dev->venta?->estado !== 'pagada') return 'La venta de esta devolución está anulada.';
+        if (\App\Models\CreditoAbono::where('devolucion_id', $dev->id)->exists()) return 'Esta devolución bajó lo que debía el cliente en una venta fiada: no se puede anular.';
         if ($dev->tipo === 'cambio' && (float) $dev->saldo_disponible + 0.004 < (float) $dev->total) return 'El cliente ya usó el saldo a favor ' . $dev->codigo . ': no se puede anular.';
         if (DocumentoElectronico::where('devolucion_id', $dev->id)->where('estado', '<>', 'rechazado')->exists()) return 'Esta devolución salió como nota crédito ante la DIAN: no se puede anular.';
         if ($dev->tipo === 'reembolso' && ($dev->metodo->moneda ?? null) === 'VES') return 'La devolución se hizo en bolívares: no se puede anular aquí.';

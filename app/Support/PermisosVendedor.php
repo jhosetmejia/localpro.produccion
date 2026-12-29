@@ -40,6 +40,7 @@ class PermisosVendedor
         'Ventas y caja' => [
             'anular-venta-pos' => 'Anular ventas',
             'devolver-venta' => 'Hacer devoluciones',
+            'usar-creditos' => 'Vender a crédito (fiar)',
             'ver-cajas' => 'Ver cajas',
             'ver-cajas-todas' => 'Ver cierres de caja de todos',
             'ver-reportes' => 'Ver reportes (incluye ganancias)',

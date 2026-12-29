@@ -78,7 +78,7 @@ class Caja extends Model
             ->whereIn('v.caja_id', $ids)->where('v.estado', 'pagada')
             ->when($S::hasColumn('metodos_pago', 'interno'), fn ($q) => $q->where('m.interno', false))
             ->groupBy('v.caja_id')->select('v.caja_id', DB::raw('SUM(p.monto) as total'))->get();
-        foreach (['separado_abonos', 'alquiler_abonos', 'tratamiento_abonos'] as $tabla) {
+        foreach (['separado_abonos', 'alquiler_abonos', 'tratamiento_abonos', 'credito_abonos'] as $tabla) {
             if (!$S::hasTable($tabla)) continue;
             $filas = $filas->concat(DB::table($tabla)->whereIn('caja_id', $ids)->where('anulado', false)
                 ->groupBy('caja_id')->select('caja_id', DB::raw('SUM(monto) as total'))->get());
@@ -110,7 +110,7 @@ class Caja extends Model
     public function abonosPorMetodo()
     {
         $filas = collect();
-        foreach (['separado_abonos', 'alquiler_abonos', 'tratamiento_abonos'] as $tabla) {
+        foreach (['separado_abonos', 'alquiler_abonos', 'tratamiento_abonos', 'credito_abonos'] as $tabla) {
             if (!\Illuminate\Support\Facades\Schema::hasTable($tabla)) continue;
             $filas = $filas->concat(DB::table($tabla . ' as a')
                 ->join('metodos_pago as m', 'm.id', '=', 'a.metodo_pago_id')
@@ -260,6 +260,24 @@ class Caja extends Model
                 $filas->push((object) [
                     'hora' => $r->created_at, 'tipo' => 'Abono de tratamiento', 'numero' => $r->numero,
                     'detalle' => 'Tratamiento ' . $r->ref . ' · ' . trim($r->nombres . ' ' . $r->apellidos) . ($r->nota ? ' · ' . $r->nota : ''),
+                    'nombre' => $r->metodo, 'es_efectivo' => $r->es_efectivo, 'monto' => (float) $r->monto,
+                ]);
+            }
+        }
+
+        // Abonos de clientes a lo que deben (créditos o fiados)
+        if ($S::hasTable('credito_abonos')) {
+            $abonos = DB::table('credito_abonos as a')
+                ->leftJoin('clientes as c', 'c.id', '=', 'a.cliente_id')
+                ->leftJoin('personas as pe', 'pe.id', '=', 'c.persona_id')
+                ->join('metodos_pago as m', 'm.id', '=', 'a.metodo_pago_id')
+                ->where('a.caja_id', $this->id)->where('a.anulado', false)
+                ->select('a.monto', 'a.created_at', 'a.numero', 'a.nota', 'pe.razon_social', 'm.nombre as metodo', 'm.es_efectivo')
+                ->get();
+            foreach ($abonos as $r) {
+                $filas->push((object) [
+                    'hora' => $r->created_at, 'tipo' => 'Abono de crédito', 'numero' => $r->numero,
+                    'detalle' => 'Deuda de ' . ($r->razon_social ?: 'cliente') . ($r->nota ? ' · ' . $r->nota : ''),
                     'nombre' => $r->metodo, 'es_efectivo' => $r->es_efectivo, 'monto' => (float) $r->monto,
                 ]);
             }

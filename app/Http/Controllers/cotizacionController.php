@@ -220,9 +220,19 @@ class cotizacionController extends Controller
         return redirect()->route('alquileres.create', ['cotizacion' => $cotizacion->id]);
     }
 
+    // Pasar la cotización a venta: abre la caja con los productos y los precios cotizados ya puestos
+    public function vender(Cotizacion $cotizacion)
+    {
+        abort_unless(Auth::user()->can('usar-pos'), 403);
+        if ($cotizacion->pos_venta_id) return redirect()->route('cotizaciones.show', $cotizacion)->with('info', 'Esta cotización ya pasó a la venta ' . $cotizacion->venta?->numero . '.');
+        if ($cotizacion->estado === 'rechazada') return back()->withErrors('El cliente no aceptó esta cotización. Vuélvala a pendiente para venderla.');
+        if (!$cotizacion->items()->whereNotNull('producto_id')->exists()) return back()->withErrors('Esta cotización solo tiene líneas escritas a mano. Cree esos productos para poder venderlos en la caja.');
+        return redirect()->route('pos.index', ['cotizacion' => $cotizacion->id]);
+    }
+
     private function datosVer(Cotizacion $c, bool $publica): array
     {
-        $c->load('items', 'user');
+        $c->load('items', 'user', 'venta:id,numero');
         $tienda = Tienda::find($c->tienda_id);
         return ['c' => $c, 'tienda' => $tienda, 'publica' => $publica,
             'disp' => !$publica && $c->evento_fecha ? Disponibilidad::productos($c->items->pluck('producto_id')->all(), $c->evento_fecha, $c->evento_hasta, $c->id) : [],

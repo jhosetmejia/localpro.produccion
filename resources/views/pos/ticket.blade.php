@@ -57,6 +57,12 @@
         @endforeach
         @if ($venta->cambio > 0)<tr class="b"><td>Cambio</td><td class="r">{{ dinero($venta->cambio, false) }}{{ (float) $venta->tasa_bs > 0 ? ' / ' . \App\Support\Moneda::formato($venta->cambio * $venta->tasa_bs, 'VES') : '' }}</td></tr>@endif
     </table>
+    @if ($venta->pagos->contains(fn ($p) => $p->metodo?->es_fiado) && ($cr = $venta->credito))
+    <hr>
+    <div class="b">VENTA A CRÉDITO {{ $cr->numero }}{{ $cr->estado === 'anulado' ? ' (ANULADO)' : '' }}</div>
+    <div>Queda debiendo {{ dinero($cr->total) }}{{ $cr->vence_en ? '. Debe pagar antes del ' . $cr->vence_en->format('d/m/Y') : '' }}.</div>
+    <div style="margin-top:9mm;border-top:1px solid #000;padding-top:1mm">Firma del cliente</div>
+    @endif
     <hr>
     @include('pos._fiscal')
     <hr>

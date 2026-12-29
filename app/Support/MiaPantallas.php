@@ -24,6 +24,7 @@ class MiaPantallas
         'Vender (POS)' => ['pos.index', ['pos'], ['pos', 'vender en caja']],
         'Tiquetera' => ['tiqueteras.index', ['tiquetera'], ['tiquetera', 'almuerzos']],
         'Separados' => ['separados.index', ['separado'], ['separado', 'abono']],
+        'Créditos (fiados)' => ['creditos.index', ['credito'], ['credito', 'fiado', 'fiar', 'deuda']],
         'Alquiler' => ['alquileres.index', ['alquiler'], ['alquiler', 'alquilar']],
         'Plataforma 360' => ['giro360.mis', ['giro360', 'alquiler'], ['360']],
         'Cotizaciones' => ['cotizaciones.index', ['cotizacion'], ['cotiza']],

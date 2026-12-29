@@ -233,7 +233,8 @@ class Facturador
                 'pais' => 'CO', 'telefono' => $t->telefono, 'email' => $t->email_facturacion ?: $t->email,
             ],
             'adquiriente' => $v->adquiriente ?: Catalogos::CONSUMIDOR_FINAL,
-            'forma_pago' => ['codigo' => '1', 'nombre' => 'Contado'],
+            // Venta fiada: forma de pago 2 (crédito) con la fecha en que debe pagar
+            'forma_pago' => ($fiado = $esNc ? null : $v->credito) ? ['codigo' => '2', 'nombre' => 'Crédito', 'vence' => $fiado->vence_en?->format('Y-m-d')] : ['codigo' => '1', 'nombre' => 'Contado'],
             'medios_pago' => array_values($medios),
             'items' => $items,
             'totales' => ['bruto' => $total, 'base' => $base, 'iva' => $iva, 'inc' => $inc, 'impuestos' => round($iva + $inc, 2), 'descuento' => 0, 'total' => $total],

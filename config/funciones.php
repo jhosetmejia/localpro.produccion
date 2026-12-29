@@ -31,8 +31,14 @@ return [
                     'La mercancía queda apartada a nombre del cliente',
                     'Recibo de cada abono por WhatsApp',
                 ], null],
+                ['fa-hand-holding-dollar', 'Créditos y fiados', 'El cliente se lleva la mercancía y paga después. Sabe quién le debe, cuánto y desde cuándo, sin cuaderno.', [
+                    'Fíe todo o solo lo que falta, con fecha de pago',
+                    'Abonos con recibo por WhatsApp, que entran a la caja',
+                    'Recordatorio de pago con un toque y enlace para que el cliente vea su cuenta',
+                ], null],
                 ['fa-file-signature', 'Cotizaciones en PDF', 'Arme cotizaciones con sus productos o con líneas libres, con el logo de su negocio, y envíelas por WhatsApp con un enlace.', [
                     'Precio del producto o cambiado a mano',
+                    'Cuando el cliente acepta, pasa a venta con un toque y con el precio cotizado',
                     'Para alquileres: muestra la disponibilidad en las fechas pedidas',
                 ], null],
                 ['fa-ruler-combined', 'Venta por metro, kilo o litro', 'Telas, vidrio, cables, carnes o granos: venda 1,5 m o 0,250 kg y el inventario queda exacto.', [], null],
