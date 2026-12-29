@@ -39,6 +39,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('negocios:activar')->everyFiveMinutes()->timezone('America/Bogota')->between('08:00', '18:00')->withoutOverlapping();
         $schedule->command('asesores:curso-corto')->everyFiveMinutes()->timezone('America/Bogota')->between('08:00', '18:00')->withoutOverlapping();
         $schedule->command('asesores:negocio-semana')->everyFiveMinutes()->timezone('America/Bogota')->between('08:00', '19:30')->withoutOverlapping();
+        $schedule->command('asesores:ferreterias')->everyFiveMinutes()->timezone('America/Bogota')->between('08:00', '19:30')->withoutOverlapping();
         $schedule->command('lpchat:mensajes-clientes')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('redes:publicar-programadas')->everyMinute()->withoutOverlapping(15)->runInBackground();
         // Plan B de mensajes: revisa chats nuevos aunque los avisos en tiempo real de Meta no lleguen

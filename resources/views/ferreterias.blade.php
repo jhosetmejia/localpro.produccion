@@ -153,7 +153,7 @@
 <footer class="footer">
     <div class="wrap">
         <span>© {{ date('Y') }} LocalProo · Todos los derechos reservados</span>
-        <span style="display:flex;gap:14px;flex-wrap:wrap"><a href="{{ route('funciones') }}">Funciones</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('legal.privacidad') }}">Privacidad</a><a href="{{ route('legal.terminos') }}">Condiciones</a></span>
+        <span style="display:flex;gap:14px;flex-wrap:wrap"><a href="{{ route('funciones') }}">Funciones</a><a href="{{ route('blog.show', 'programa-para-ferreterias') }}">Guía para ferreterías</a><a href="{{ route('blog.index') }}">Blog</a><a href="{{ route('legal.privacidad') }}">Privacidad</a><a href="{{ route('legal.terminos') }}">Condiciones</a></span>
     </div>
 </footer>
 <div class="fe-toast" id="feToast" role="status" aria-live="polite"></div>

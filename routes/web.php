@@ -261,6 +261,7 @@ Route::middleware(['auth', 'asesor'])->prefix('asesor')->name('asesor.')->group(
     Route::get('/comisiones', [asesorPanelController::class, 'comisiones'])->name('comisiones');
     Route::get('/vender', [\App\Http\Controllers\asesorVenderController::class, 'index'])->name('vender');
     Route::get('/estados', [\App\Http\Controllers\asesorVenderController::class, 'imagenes'])->name('estados');
+    Route::get('/ferreterias', [\App\Http\Controllers\asesorVenderController::class, 'ferreterias'])->name('ferreterias');
     // Certificados: curso básico + constancia de experiencia en PDF (pide mínimo 2 cursos de Aprende)
     Route::get('/certificados', [\App\Http\Controllers\asesorCertificadosController::class, 'index'])->name('certificados');
     Route::get('/certificados/constancia', [\App\Http\Controllers\asesorCertificadosController::class, 'constancia'])->name('certificados.constancia');

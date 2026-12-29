@@ -25,6 +25,10 @@ class loginController extends Controller
         $user = Auth::getProvider()->retrieveByCredentials($request->only('email','password')); 
         Auth::login($user);
 
+        // Enlace de recursos que se le comparte al asesor: después de entrar abre esa página, no el panel
+        $destino = parse_url((string) session()->pull('url.intended'), PHP_URL_PATH);
+        if ($user->asesor && in_array($destino, ['/asesor/ferreterias', '/asesor/estados'], true)) return redirect($destino);
+
         return redirect()->route('panel')->with('success', '¡Hola, ' . strtok($user->name, ' ') . '! Bienvenido de nuevo 👋');
 
     }

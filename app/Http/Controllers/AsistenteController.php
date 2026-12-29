@@ -203,7 +203,7 @@ TXT;
         } catch (\Throwable $e) {
             report($e);
         }
-        $l[] = '- Herramientas: su panel '.route('asesor.index').' · vender '.route('asesor.vender').' · comisiones '.route('asesor.comisiones').' · contactos para escribir (20 al día) '.route('asesor.contactos').' · simulador de ganancias '.route('asesor.simulador').' · ejemplos para mostrar '.route('asesor.ejemplos').' · capacitación '.route('asesor.capacitacion').' · curso '.route('curso.index');
+        $l[] = '- Herramientas: su panel '.route('asesor.index').' · vender '.route('asesor.vender').' · videos, imágenes y mensajes para vender a ferreterías '.route('asesor.ferreterias').' · comisiones '.route('asesor.comisiones').' · contactos para escribir (20 al día) '.route('asesor.contactos').' · simulador de ganancias '.route('asesor.simulador').' · ejemplos para mostrar '.route('asesor.ejemplos').' · capacitación '.route('asesor.capacitacion').' · curso '.route('curso.index');
         $l[] = '- Cómo ayudarlo: motívalo con energía y cercanía (celebra sus avances, nada de presión fea). Dale guiones cortos listos para copiar y mandar por WhatsApp según el tipo de negocio (tienda, restaurante, consultorio, funeraria, eventos, contador). Ayúdalo a responder objeciones ("es caro", "ya uso cuaderno o Excel", "no tengo tiempo", "lo pienso"): la prueba gratis de 1 mes sin compromiso, que todo queda en la nube y en el celular, que le ahorra tiempo y le muestra cuánto gana. Sugiérele a quién ofrecer hoy y que use sus 20 contactos del día. Para saber cuánto puede ganar, mándalo al simulador; NO inventes porcentajes de comisión.';
 
         return implode("\n", $l);

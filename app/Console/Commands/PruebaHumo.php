@@ -41,6 +41,7 @@ class PruebaHumo extends Command
         $publicas = ['login', 'registro', 'ferreterias', 'trabajo', 'marketplace', 'giro360', 'giro360.audio', 'legal.terminos', 'password.request'];
         foreach ($publicas as $r) $this->abrir($r);
         $this->abrir('unete.form', [\App\Models\Asesor::CODIGO_LOCALPRO]);
+        $this->abrir('blog.show', ['programa-para-ferreterias']);
         if ($tienda) {
             $this->abrir('catalogo.show', [$tienda->slug]);
             if ($tienda->usa_carta) { $this->abrir('catalogo.carta', [$tienda->slug]); $this->abrir('catalogo.carta.imprimir', [$tienda->slug]); }
@@ -66,7 +67,7 @@ class PruebaHumo extends Command
         if ($admin) { $this->abrir('curso.index', [], $admin); $this->abrir('curso.leccion', [1], $admin); }
         $asesor = User::where('es_superadmin', false)->whereHas('asesor', fn ($q) => $q->where('activo', true)->whereNotNull('curso_aprobado_at'))->orderBy('id')->first();
         if ($asesor) {
-            foreach (['curso.index', 'curso.resultado', 'asesor.index'] as $r) $this->abrir($r, [], $asesor);
+            foreach (['curso.index', 'curso.resultado', 'asesor.index', 'asesor.estados', 'asesor.ferreterias'] as $r) $this->abrir($r, [], $asesor);
             $this->abrir('curso.leccion', [5], $asesor);
         }
 

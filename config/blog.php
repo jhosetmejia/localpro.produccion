@@ -6,6 +6,26 @@
 // palabra clave primero), 'descripcion' (máx. ~155), 'keywords' (lo que la gente busca en Google) y 'faq' (preguntas y respuestas).
 // El botón de registro lleva el tipo de negocio del rol y ?desde=blog:slug para saber qué artículo trajo al cliente.
 return [
+    'programa-para-ferreterias' => [
+        'titulo' => 'Programa para ferreterías: qué debe tener para vender, fiar y cotizar sin enredos',
+        'resumen' => 'Venta por metro, kilo o unidad, inventario, fiados con abonos y cotizaciones que pasan a venta: qué revisar antes de escoger el programa de su ferretería.',
+        'fecha' => '29 de diciembre de 2026',
+        'publicado' => '2026-12-29',
+        'minutos' => 4,
+        'icono' => 'fa-screwdriver-wrench',
+        'rol' => 'negocios',
+        'imagen' => 'img/ferreterias/og.jpg',
+        'seo_titulo' => 'Programa para ferreterías: inventario, fiados y ventas',
+        'descripcion' => 'Qué debe tener un programa para ferreterías en Colombia: venta por metro y kilo, inventario, fiados y cotizaciones. Pruébelo 1 mes gratis.',
+        'keywords' => ['programa para ferreterías', 'software para ferreterías Colombia', 'sistema para ferretería', 'inventario para ferretería', 'control de fiados', 'cotizaciones para ferretería', 'POS para ferretería'],
+        'faq' => [
+            ['¿Sirve para vender cable por metro o puntilla por kilo?', 'Sí. Cada producto tiene su unidad de medida y se venden cantidades con decimales, como 3,5 metros o 0,250 kilos. El inventario descuenta esa cantidad.'],
+            ['¿Puedo llevar los fiados?', 'Sí. La venta se deja fiada desde la caja, total o parcial. Después se reciben abonos con recibo y se recuerda el pago por WhatsApp.'],
+            ['¿Necesito computador?', 'No. Funciona desde el celular y también en computador o tableta.'],
+            ['¿Puedo subir mis productos desde Excel?', 'Sí. Puede importar la lista de productos desde un archivo de Excel.'],
+            ['¿Tiene factura electrónica?', 'Está preparado para facturar electrónicamente ante la DIAN. Los documentos electrónicos se pagan aparte del plan.'],
+        ],
+    ],
     'trabajar-desde-casa-como-asesor-comercial' => [
         'titulo' => 'Trabajar desde casa como asesor comercial: cómo funciona y cómo se gana',
         'resumen' => 'Qué hace un asesor comercial independiente de LocalPro, cómo se paga la comisión y cómo reconocer una oferta seria de trabajo desde casa.',

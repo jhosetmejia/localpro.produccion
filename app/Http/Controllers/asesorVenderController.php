@@ -128,7 +128,7 @@ class asesorVenderController extends Controller
             if ($e['clave'] === 'ferreteria') $base = 'videos/ferreterias/ferreteria';
             if (is_file(public_path($base . '.mp4'))) {
                 $v = '?v=' . filemtime(public_path($base . '.mp4'));
-                $videos[] = ['i' => $i, 'clave' => $e['clave'], 'titulo' => $e['titulo'], 'emoji' => $e['emoji'], 'video' => asset($base . '.mp4') . $v, 'poster' => asset($base . '.jpg') . $v];
+                $videos[] = ['i' => $i, 'clave' => $e['clave'], 'titulo' => $e['titulo'], 'emoji' => $e['emoji'], 'dur' => $e['clave'] === 'ferreteria' ? '0:29' : '0:16', 'video' => asset($base . '.mp4') . $v, 'poster' => asset($base . '.jpg') . $v];
             }
         }
         return view('asesor.estados', [
@@ -137,6 +137,31 @@ class asesorVenderController extends Controller
             'videos' => $videos,
             'sugerida' => $lista[now()->dayOfYear % count($lista)]['clave'],
             'whatsapp' => preg_replace('/\D+/', '', (string) $yo->user?->telefono),
+        ]);
+    }
+
+    // Todo para venderle a una ferretería, con el enlace del asesor en cada texto
+    public function ferreterias(Request $request)
+    {
+        $yo = $request->attributes->get('asesor');
+        $enlace = route('ferreterias', ['asesor' => $yo->codigo]);
+
+        return view('asesor.ferreterias', [
+            'm' => config('material.ferreterias'),
+            'enlace' => $enlace,
+            'mensajes' => [
+                ['Primer mensaje', "¡Hola! ¿Todavía anota los fiados de la ferretería en un cuaderno? 📒\n\nCon LocalPro, desde el celular, sabe quién le debe, vende por metro o por kilo y manda cotizaciones por WhatsApp.\n\nAquí lo puede ver en video 👉 {$enlace}\n\nEl primer mes es gratis. ¿Se lo muestro en 5 minutos?"],
+                ['Si no respondió', "¡Hola de nuevo! Le dejo el video de cómo se manejan los fiados de una ferretería desde el celular 👉 {$enlace}\n\nSi le sirve, yo le ayudo a crear la cuenta y a subir sus primeros productos."],
+                ['Para grupos y estados', "🔨 ¿Tiene ferretería? Venda por metro, por kilo o por unidad, lleve los fiados y haga cotizaciones desde el celular.\n🎁 1 mes gratis 👉 {$enlace}"],
+            ],
+            'dudas' => [
+                ['¿Y si tengo muchos productos?', 'Se suben desde un archivo de Excel. Para probar basta con los que más vende.'],
+                ['¿Puedo vender 2 metros y medio de cable?', 'Sí. Escribe 2,5 y se cobra y se descuenta esa cantidad.'],
+                ['¿Necesito comprar computador o lector?', 'No. Funciona desde el celular y la cámara lee el código de barras. Si ya tiene lector, también sirve.'],
+                ['¿Mi empleado ve lo que gano?', 'Usted decide qué ve cada uno. El vendedor entra con su propio usuario.'],
+                ['¿Tiene factura electrónica?', 'Está preparado para la DIAN. Los documentos electrónicos se pagan aparte del plan.'],
+                ['¿Maneja precio por mayor, o el mismo producto por caja y por unidad?', 'Todavía no. Dígaselo de frente para que no se lleve una sorpresa.'],
+            ],
         ]);
     }
 

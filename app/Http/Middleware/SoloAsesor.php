@@ -14,7 +14,7 @@ class SoloAsesor
         $asesor = Auth::user()?->asesor;
         // El súper administrador (sin usuario de asesor) puede ver las imágenes y videos para estados,
         // con los enlaces de LocalPro (código LOCALPRO)
-        if (!$asesor && Auth::user()?->es_superadmin && $request->routeIs('asesor.estados')) {
+        if (!$asesor && Auth::user()?->es_superadmin && $request->routeIs('asesor.estados', 'asesor.ferreterias')) {
             $virtual = new \App\Models\Asesor(['pais' => 'CO', 'codigo' => \App\Models\Asesor::CODIGO_LOCALPRO, 'activo' => true]);
             $virtual->setRelation('user', Auth::user());
             $request->attributes->set('asesor', $virtual);

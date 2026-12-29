@@ -6,7 +6,7 @@
     $rol = $rolKey ? ($roles[$rolKey] ?? null) : null;
     $tituloSeo = $esArticulo ? ($a['seo_titulo'] ?? $a['titulo'] . ' · Blog LocalProo') : ($r['seo_titulo'] ?? (str_contains($__env->yieldContent('titulo'), 'LocalProo') ? trim($__env->yieldContent('titulo')) : trim($__env->yieldContent('titulo')) . ' · Blog LocalProo'));
     $desc = $esArticulo ? ($a['descripcion'] ?? $a['resumen']) : ($r['descripcion'] ?? trim($__env->yieldContent('descripcion')));
-    $imagen = asset($rol['imagen'] ?? 'img/og/blog.png');
+    $imagen = asset(($esArticulo ? ($a['imagen'] ?? null) : null) ?? $rol['imagen'] ?? 'img/og/blog.png');
     $kw = $esArticulo ? ($a['keywords'] ?? []) : [];
     $desde = 'blog:' . ($esArticulo ? $slug : ($rolKey ? 'para-' . $rolKey : 'inicio'));
     $urlCta = fn ($tipo) => route('registro', array_filter(['tipo' => $tipo, 'desde' => $desde]));

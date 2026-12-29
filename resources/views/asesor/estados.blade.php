@@ -54,6 +54,7 @@
             <span><b>💡</b> Una distinta cada día</span>
         </div>
     </div>
+    <a href="{{ route('asesor.ferreterias') }}" class="btn btn-dark btn-lg mt-3" style="border-radius:999px;font-weight:800">🔨 Todo para vender a ferreterías</a>
     <div class="mt-3">@include('cut._boton-panel')</div>
 
     @if (!$whatsapp)
@@ -71,7 +72,7 @@
             <div class="es-vid">
                 <video src="{{ $v['video'] }}" poster="{{ $v['poster'] }}" preload="none" playsinline loop></video>
                 <button type="button" class="play" data-play aria-label="Ver video"><span><i class="fa-solid fa-play"></i></span></button>
-                <span class="dur">0:16</span>
+                <span class="dur">{{ $v['dur'] }}</span>
             </div>
             <h3>{{ $v['emoji'] }} {{ $v['titulo'] }}</h3>
             <div class="es-btns">
