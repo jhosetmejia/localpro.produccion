@@ -661,7 +661,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
             var bsm = enBs(m), falta = Math.max(total() - montos().filter(function (p) { return String(p.metodo_id) !== id; }).reduce(function (a, p) { return a + p.monto; }, 0), 0);
             var exacto = bsm ? aBs(falta || total()) : (falta || total());
             var billetes = bsm ? [] : (M.decimales ? [10, 20, 50, 100] : [20000, 50000, 100000]);
-            var quick = m.es_efectivo ? '<div class="quick">' + [exacto].concat(billetes).filter(function (v, i, a) { return v > 0 && a.indexOf(v) === i; }).map(function (v, i) { return '<button data-q="' + v + '" data-id="' + id + '">' + (i === 0 ? 'Exacto ' : '') + (bsm ? fmtBs(v) : fmt(v)) + '</button>'; }).join('') + '</div>' : '';
+            var quick = m.es_efectivo && !(FIADO && FIADO in pagos) ? '<div class="quick">' + [exacto].concat(billetes).filter(function (v, i, a) { return v > 0 && a.indexOf(v) === i; }).map(function (v, i) { return '<button data-q="' + v + '" data-id="' + id + '">' + (i === 0 ? 'Exacto ' : '') + (bsm ? fmtBs(v) : fmt(v)) + '</button>'; }).join('') + '</div>' : '';
             var ph = ids.length === 1 ? (bsm ? aBs(total()) : redondear(total())) : '0';
             return '<div class="prow"><b>' + esc(m.nombre) + (bsm ? '<span class="bsx">En bolívares · tasa ' + fmtBs(BS.tasa) + '</span>' : (bsOn() ? '<span class="bsx">En dólares</span>' : '')) + '</b><input data-dinero data-id="' + id + '" type="number" min="0" step="' + (M.decimales || bsm ? '0.01' : '1') + '" inputmode="decimal" placeholder="' + ph + '" value="' + pagos[id] + '"></div>' + quick;
         }).join('');
