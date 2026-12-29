@@ -59,6 +59,20 @@ class MetodoPago extends Model
         return static::firstOrCreate(['nombre' => 'Pagado con abonos'], ['es_efectivo' => false, 'es_credito' => true, 'activo' => false, 'interno' => true, 'orden' => 100]);
     }
 
+    public const FIADO = 'A crédito (fiado)';
+
+    // Método interno para lo que el cliente queda debiendo: no suma dinero a la caja (entra cuando abona en Créditos)
+    public static function fiado(): self
+    {
+        // Medio de pago DIAN "1": instrumento no definido (todavía no se ha pagado)
+        return static::firstOrCreate(['nombre' => self::FIADO], ['medio_dian' => '1', 'es_efectivo' => false, 'es_credito' => true, 'activo' => true, 'interno' => true, 'orden' => 101]);
+    }
+
+    public function getEsFiadoAttribute(): bool
+    {
+        return (bool) $this->interno && $this->nombre === self::FIADO;
+    }
+
     // El cliente paga en bolívares (Venezuela): se recibe en Bs y se pasa a dólares con la tasa del día
     public function getEnBolivaresAttribute(): bool
     {

@@ -62,6 +62,7 @@ class correccionVentaController extends Controller
         if ($doc && $doc->estado !== 'rechazado') return 'Esta venta salió como documento electrónico ante la DIAN: corríjala con una devolución (genera la nota crédito).';
         if (Devolucion::vigentes()->where('pos_venta_id', $venta->id)->exists()) return 'Esta venta ya tiene devoluciones: no se puede corregir.';
         if (Separado::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta viene de un separado: no se puede corregir aquí.';
+        if (\App\Models\Credito::where('pos_venta_id', $venta->id)->where('estado', '<>', 'anulado')->exists()) return 'Esta venta quedó fiada: no se puede corregir aquí. Haga la devolución de lo que sobró (se descuenta de lo que debe) o anúlela si la caja sigue abierta.';
         if (class_exists(Alquiler::class) && Alquiler::where('pos_venta_id', $venta->id)->exists()) return 'Esta venta viene de un alquiler: no se puede corregir aquí.';
         return null;
     }

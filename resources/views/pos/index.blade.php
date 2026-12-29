@@ -244,6 +244,8 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
         <aside class="cart" id="cart">
             <div class="ch"><h2><i class="fa-solid fa-bag-shopping me-1" style="color:#16b34a"></i> Venta actual</h2><div><button id="clear">Vaciar</button></div></div>
             @if ($pedido)<div style="margin:.4rem .8rem 0;background:#fef3c7;color:#92400e;border-radius:12px;padding:.5rem .7rem;font-weight:800;font-size:.85rem"><i class="fa-solid fa-receipt me-1"></i>Cobrando pedido {{ $pedido['titulo'] }} · <a href="{{ $pedido['volver'] }}" style="color:inherit">volver</a></div>@endif
+            @if ($cotizacion)<div style="margin:.4rem .8rem 0;background:#e8f8ec;color:#11702f;border-radius:12px;padding:.5rem .7rem;font-weight:800;font-size:.85rem"><i class="fa-solid fa-file-signature me-1"></i>Cotización {{ $cotizacion['numero'] }} · <a href="{{ $cotizacion['volver'] }}" style="color:inherit">volver</a>
+                @if ($cotizacion['avisos'])<div style="color:#8a6400;font-weight:700;margin-top:.3rem">Revise: {{ implode(' · ', $cotizacion['avisos']) }}</div>@endif</div>@endif
             <div class="items" id="items"></div>
             <div class="cf">
                 <div class="line"><span>Subtotal</span><b id="sub">$0</b></div>
@@ -327,6 +329,13 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
         <div class="methods" id="methods"></div>
         <div id="prows"></div>
         <button type="button" class="credit" id="usarSaldo"><i class="fa-solid fa-ticket"></i> Usar saldo a favor (nota crédito)</button>
+        @if ($fiado)
+        <button type="button" class="credit" id="fiarBtn"><i class="fa-solid fa-hand-holding-dollar"></i> Fiar lo que falta (a crédito)</button>
+        <div class="fcli" id="fiarW" style="display:none;margin-top:10px"><label>¿Cuándo paga lo que queda debiendo?
+            <select id="fiarDias" data-nativo style="border:1.5px solid var(--line);border-radius:12px;padding:.7rem .8rem;font-weight:700;font-size:1rem;background:#fff;color:var(--ink)">
+                <option value="8">En 8 días</option><option value="15">En 15 días</option><option value="30" selected>En 30 días</option><option value="60">En 60 días</option><option value="90">En 90 días</option><option value="0">Sin fecha</option>
+            </select></label></div>
+        @endif
         <div class="sum">
             <div class="cli-l"><span>Cliente</span><span id="pCli"></span></div>
             <div><span>Total a cobrar</span><span id="pTot">$0</span></div>
@@ -397,6 +406,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
 
     var PEDIDO = @json($pedido ?? null);
+    var COT = {!! json_encode($cotizacion, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}, FIADO = {{ $fiado ? (int) $fiado : 'null' }};
     var productos = [], cart = [], actual = null, sel = { talla: null, color: null }, pagos = {}, ultima = null, enviando = false, clienteId = null, credito = null;
 
     // ---------- Catálogo ----------
@@ -517,6 +527,8 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
         });
     }
     function agregar(p, v) {
+        // Con una cotización abierta, sus productos se agregan al precio cotizado
+        if (COT && COT.precios[p.id] !== undefined) v = Object.assign({}, v, { precio: COT.precios[p.id] });
         var it = cart.find(function (x) { return x.variante_id === v.id; });
         var enCarrito = it ? it.cantidad : 0;
         if (p.fraccion) {
@@ -631,6 +643,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
         pagos = {}; credito = null;
         var ef = METODOS.find(function (m) { return m.es_efectivo; }) || METODOS[0];
         if (ef) pagos[ef.id] = '';
+        if (FIADO) $('fiarDias').value = '30';
         pintarMetodos();
         $('pClave').value = ''; $('pClaveW').style.display = 'none';
         abrir('ovPay');
@@ -644,6 +657,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
         $('prows').innerHTML = ids.map(function (id) {
             var m = METODOS.find(function (x) { return String(x.id) === id; });
             if (!m && credito && String(credito.metodo_id) === id) m = { id: credito.metodo_id, nombre: 'Saldo a favor ' + credito.codigo + ' (máx. ' + fmt(credito.saldo) + ')', es_efectivo: false };
+            if (!m && +id === FIADO) m = { id: FIADO, nombre: 'Queda debiendo', es_efectivo: false };
             var bsm = enBs(m), falta = Math.max(total() - montos().filter(function (p) { return String(p.metodo_id) !== id; }).reduce(function (a, p) { return a + p.monto; }, 0), 0);
             var exacto = bsm ? aBs(falta || total()) : (falta || total());
             var billetes = bsm ? [] : (M.decimales ? [10, 20, 50, 100] : [20000, 50000, 100000]);
@@ -651,6 +665,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
             var ph = ids.length === 1 ? (bsm ? aBs(total()) : redondear(total())) : '0';
             return '<div class="prow"><b>' + esc(m.nombre) + (bsm ? '<span class="bsx">En bolívares · tasa ' + fmtBs(BS.tasa) + '</span>' : (bsOn() ? '<span class="bsx">En dólares</span>' : '')) + '</b><input data-dinero data-id="' + id + '" type="number" min="0" step="' + (M.decimales || bsm ? '0.01' : '1') + '" inputmode="decimal" placeholder="' + ph + '" value="' + pagos[id] + '"></div>' + quick;
         }).join('');
+        if (FIADO) { $('fiarW').style.display = FIADO in pagos ? '' : 'none'; $('fiarBtn').innerHTML = FIADO in pagos ? 'Quitar lo fiado' : '<i class="fa-solid fa-hand-holding-dollar"></i> Fiar lo que falta (a crédito)'; }
         resumen();
     }
     function montos() {
@@ -689,7 +704,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
     $('methods').addEventListener('click', function (e) {
         var b = e.target.closest('.mt'); if (!b) return;
         var id = b.dataset.m;
-        if (id in pagos) { if (Object.keys(pagos).length > 1) delete pagos[id]; }
+        if (id in pagos) { if (Object.keys(pagos).length > 1) { delete pagos[id]; ajustarFiado(id); } }
         else {
             // El método nuevo propone lo que falta por pagar
             var explicito = montos().reduce(function (a, p) { return a + p.monto; }, 0);
@@ -698,8 +713,26 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
         }
         pintarMetodos();
     });
-    $('prows').addEventListener('input', function (e) { if (e.target.dataset.id) { pagos[e.target.dataset.id] = e.target.value; resumen(); } });
-    $('prows').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (!b) return; pagos[b.dataset.id] = b.dataset.q; pintarMetodos(); });
+    // Con algo fiado: lo que queda debiendo es siempre lo que falta después de los otros pagos
+    function ajustarFiado(id) {
+        if (!FIADO || !(FIADO in pagos) || +id === FIADO) return;
+        var otros = montos().filter(function (p) { return p.metodo_id !== FIADO; }).reduce(function (a, p) { return a + p.monto; }, 0);
+        pagos[FIADO] = String(redondear(Math.max(total() - otros, 0)));
+        var i = document.querySelector('#prows input[data-id="' + FIADO + '"]');
+        if (i) { i.value = pagos[FIADO]; i.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
+    $('prows').addEventListener('input', function (e) { if (e.target.dataset.id) { pagos[e.target.dataset.id] = e.target.value; ajustarFiado(e.target.dataset.id); resumen(); } });
+    $('prows').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (!b) return; pagos[b.dataset.id] = b.dataset.q; ajustarFiado(b.dataset.id); pintarMetodos(); });
+    if (FIADO) $('fiarBtn').addEventListener('click', function () {
+        if (FIADO in pagos) { delete pagos[FIADO]; if (!Object.keys(pagos).length && METODOS[0]) pagos[METODOS[0].id] = ''; pintarMetodos(); return; }
+        if (!clienteId) { cerrar('ovPay'); toast('Para fiar elija el cliente: búsquelo o toque "Nuevo"', true); $('cn').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('cn').focus(); return; }
+        // Lo escrito en los otros pagos es lo que da hoy; si no ha escrito nada, queda debiendo todo
+        Object.keys(pagos).forEach(function (k) { if (pagos[k] === '') pagos[k] = '0'; });
+        var dado = montos().reduce(function (a, p) { return a + p.monto; }, 0);
+        if (dado >= total()) { Object.keys(pagos).forEach(function (k) { pagos[k] = '0'; }); dado = 0; }
+        pagos[FIADO] = String(redondear(total() - dado));
+        pintarMetodos();
+    });
     $('payBtn').addEventListener('click', function () { abrirCobro(); });
     $('scAgregar').addEventListener('click', function () { cerrar('ovSinCli'); abrirNuevoCliente(); });
     $('scSeguir').addEventListener('click', function () { abrirCobro(true); });
@@ -820,6 +853,8 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
                 cliente_telefono: $('ct').value.trim() || null,
                 factura_electronica: !!($('pFe') && $('pFe').checked),
                 pedido_id: PEDIDO ? PEDIDO.id : null,
+                cotizacion_id: COT ? COT.id : null,
+                credito_dias: FIADO && FIADO in pagos ? +$('fiarDias').value : null,
                 clave_descuento: $('pClave').value || null
             })
         }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
@@ -864,6 +899,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
     });
     function nuevaVenta() {
         if (PEDIDO && ultima) { location.href = PEDIDO.volver; return; }
+        if (COT && ultima) { location.href = COT.volver; return; }
         cart = []; ultima = null;
         $('desc').value = ''; quitarCliente();
         pintarCarrito(); cerrar('ovOk'); $('cart').classList.remove('open');
@@ -902,6 +938,17 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
     if (PEDIDO) {
         PEDIDO.items.forEach(function (i) { cart.push({ variante_id: i.variante_id, nombre: i.nombre, etiqueta: i.etiqueta, precio: i.precio, stock: i.stock, controla: i.controla, cantidad: i.cantidad }); });
         if (PEDIDO.cliente) $('cn').value = PEDIDO.cliente;
+    }
+    // Cotización que pasa a venta: productos al precio cotizado, descuento y cliente
+    if (COT) {
+        COT.items.forEach(function (i) {
+            var v = { id: i.variante_id, etiqueta: i.etiqueta, precio: i.precio, stock: i.stock };
+            cart.push({ variante_id: i.variante_id, nombre: i.nombre, etiqueta: i.etiqueta, precio: i.precio, stock: i.stock, controla: i.controla, cantidad: i.cantidad, fraccion: i.fraccion,
+                unidad_txt: i.unidad_txt, unidad_pl: i.unidad_pl, v: v, p: { nombre: i.nombre, unidad_txt: i.unidad_txt, unidad_pl: i.unidad_pl, controla: i.controla, fraccion: i.fraccion, variantes: [v] } });
+        });
+        if (COT.descuento > 0) { $('desc').value = COT.descuento; $('desc').dispatchEvent(new Event('change', { bubbles: true })); }
+        if (COT.cliente) elegirCliente(COT.cliente, true);
+        else { $('cn').value = COT.cliente_nombre || ''; $('ct').value = COT.cliente_telefono || ''; }
     }
     pintarCarrito();
     buscar('');

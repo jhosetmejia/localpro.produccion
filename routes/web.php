@@ -204,6 +204,8 @@ Route::get('/comprobante-plan/{pago}', [pagarController::class, 'comprobante'])-
 // Estado de un separado para el cliente (enlace firmado que se envía por WhatsApp)
 Route::get('/cotizacion/{cotizacion}', [\App\Http\Controllers\cotizacionController::class, 'publica'])->whereNumber('cotizacion')->middleware(['signed:relative', 'throttle:60,1'])->name('cotizaciones.publica');
 Route::get('/mi-separado/{separado}', [separadoController::class, 'publico'])->whereNumber('separado')->middleware('signed:relative')->name('separados.publico');
+// Estado de cuenta de un cliente con créditos (enlace firmado que se envía por WhatsApp)
+Route::get('/mi-cuenta/{cliente}', [\App\Http\Controllers\creditoController::class, 'publico'])->whereNumber('cliente')->middleware(['signed:relative', 'throttle:60,1'])->name('creditos.publico');
 Route::get('/pagar/{tienda}', [pagarController::class, 'show'])->whereNumber('tienda')->middleware('signed:relative')->name('pagar.show');
 Route::post('/pagar/{tienda}/{plan}', [pagarController::class, 'ir'])->whereNumber(['tienda', 'plan'])->middleware(['signed:relative', 'throttle:10,1'])->name('pagar.ir');
 Route::get('/factura/{venta}', [posController::class, 'facturaPublica'])->name('factura.publica');
@@ -518,6 +520,15 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::post('/alquileres/{alquiler}/estado', [alquilerController::class, 'estado'])->whereNumber('alquiler')->name('alquileres.estado');
     Route::delete('/alquileres/{alquiler}', [alquilerController::class, 'destroy'])->whereNumber('alquiler')->name('alquileres.destroy');
 
+    // Créditos (fiados): quién debe, abonos y recibos. Se fía desde el POS al cobrar
+    Route::controller(\App\Http\Controllers\creditoController::class)->prefix('creditos')->name('creditos.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/cliente/{cliente}', 'cuenta')->whereNumber('cliente')->name('cuenta');
+        Route::post('/cliente/{cliente}/abonar', 'abonar')->whereNumber('cliente')->middleware('throttle:30,1')->name('abonar');
+        Route::get('/abonos/{abono}/recibo', 'recibo')->whereNumber('abono')->name('recibo');
+        Route::post('/abonos/{abono}/anular', 'anularAbono')->whereNumber('abono')->name('abonos.anular');
+    });
+
     // Cotizaciones: productos creados o líneas libres, PDF con el logo, enlace por WhatsApp y disponibilidad por fechas
     Route::controller(\App\Http\Controllers\cotizacionController::class)->prefix('cotizaciones')->name('cotizaciones.')->group(function () {
         Route::get('/', 'index')->name('index');
@@ -532,6 +543,7 @@ Route::middleware(['auth', 'tienda'])->group(function () {
         Route::put('/{cotizacion}', 'update')->whereNumber('cotizacion')->name('update');
         Route::post('/{cotizacion}/estado', 'estado')->whereNumber('cotizacion')->name('estado');
         Route::get('/{cotizacion}/alquiler', 'alquiler')->whereNumber('cotizacion')->name('alquiler');
+        Route::get('/{cotizacion}/vender', 'vender')->whereNumber('cotizacion')->name('vender');
         Route::delete('/{cotizacion}', 'destroy')->whereNumber('cotizacion')->name('destroy');
     });
 

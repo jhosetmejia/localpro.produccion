@@ -37,6 +37,8 @@
     <hr>
     <table>
         <tr class="b xl"><td>TOTAL</td><td class="r">{{ dinero($dev->total) }}</td></tr>
+        @php $bajoDeuda = (float) \App\Models\CreditoAbono::where('devolucion_id', $dev->id)->sum('monto'); @endphp
+        @if ($bajoDeuda > 0)<tr class="b"><td>Se descontó de su deuda</td><td class="r">{{ dinero($bajoDeuda) }}</td></tr>@endif
         @if ($dev->tipo === 'cambio')
         <tr class="b"><td>Saldo disponible</td><td class="r">{{ dinero($dev->saldo_disponible) }}</td></tr>
         @else
@@ -45,7 +47,7 @@
     </table>
     @if ($dev->motivo)<hr><div>Motivo: {{ $dev->motivo }}</div>@endif
     <hr>
-    @if ($dev->tipo === 'cambio' && !$dev->anulada_en)<div class="c">Presente el código <b>{{ $dev->codigo }}</b> para usar su saldo en otra compra.</div>@endif
+    @if ($dev->tipo === 'cambio' && !$dev->anulada_en && $dev->saldo_disponible > 0)<div class="c">Presente el código <b>{{ $dev->codigo }}</b> para usar su saldo en otra compra.</div>@endif
     <div class="c" style="margin-top:2mm;font-size:10px">Sistema LocalProo · localproo.com</div>
 </div>
 </body>

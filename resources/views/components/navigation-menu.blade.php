@@ -312,6 +312,12 @@
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-box-archive"></i></div>
                     Separados y abonos @if ($sepAct)<span class="badge rounded-pill ms-auto" style="background:#a6f34a;color:#0b0d0c">{{ $sepAct }}</span>@endif
                 </a>@endif
+                @if ($ver('creditos') && \Illuminate\Support\Facades\Schema::hasTable('creditos'))
+                @php $credVenc = \App\Models\Credito::where('estado', 'activo')->whereDate('vence_en', '<', today())->distinct()->count('cliente_id'); @endphp
+                <a class="nav-link {{ $on('creditos.*') }}" href="{{ route('creditos.index') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                    Créditos (fiados) @if ($credVenc)<span class="badge rounded-pill ms-auto" style="background:#ffcc33;color:#0b0d0c" title="Clientes con pagos vencidos">{{ $credVenc }}</span>@endif
+                </a>@endif
                 @if ($tiendaMenu?->mod_alquiler)
                 @php $alqHoy = \App\Models\Alquiler::where('estado', 'programado')->whereDate('fecha', today())->count(); @endphp
                 @if ($ver('alquiler'))<a class="nav-link {{ $on('alquileres.*') }}" href="{{ route('alquileres.index') }}">
