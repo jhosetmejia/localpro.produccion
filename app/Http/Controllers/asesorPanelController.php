@@ -81,7 +81,20 @@ class asesorPanelController extends Controller
             'enCurso' => Asesor::with('user:id,name,telefono')->where('reclutado_por', $yo->id)->where('estado', 'capacitacion')->latest()->get(),
             'sumados' => Asesor::with('user:id,name,telefono')->where('reclutado_por', $yo->id)->where('estado', 'activo')->latest()->take(30)->get(),
             'progreso' => \App\Support\RedComercial::progreso($yo),
+            'gratisUsado' => \App\Support\NegocioGratis::usado($yo),
+            'gratisPuede' => \App\Support\NegocioGratis::puede($yo),
+            'gratisOpciones' => \App\Support\NegocioGratis::puede($yo) ? \App\Support\NegocioGratis::opciones($yo) : collect(),
         ]);
+    }
+
+    // Beneficio del asesor activo: un negocio propio gratis por un año
+    public function negocioGratis(Request $request)
+    {
+        $datos = $request->validate(['tienda_id' => 'required|integer'], ['tienda_id.required' => 'Elija el negocio.', 'tienda_id.integer' => 'Elija el negocio.']);
+        $error = \App\Support\NegocioGratis::activar($request->attributes->get('asesor'), (int) $datos['tienda_id']);
+        return $error
+            ? redirect()->route('asesor.index')->withErrors($error)
+            : redirect()->route('asesor.index')->with('success', '🎁 ¡Listo! Su negocio quedó con un año gratis de LocalPro.');
     }
 
     public function red(Request $request)

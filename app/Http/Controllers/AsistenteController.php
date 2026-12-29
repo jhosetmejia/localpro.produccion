@@ -122,6 +122,7 @@ TXT;
         return implode("\n", [
             'ES UN ASPIRANTE A ASESOR DE LOCALPROO: ya se inscribió, pero no ha terminado el curso básico. '.($faltan ? 'Le faltan '.$faltan.' de '.$total.' lecciones cortas y la prueba.' : 'Ya vio todas las lecciones: SOLO le falta presentar la prueba (unos 10 minutos).'),
             '- Tu trabajo: averiguar qué lo frenó, resolverle las dudas y animarlo a terminar hoy. Entra con su correo y clave en '.route('login').' (si olvidó la clave: '.route('password.request').') y sigue en '.route('curso.index').'. Al aprobar queda activo de una vez.',
+            '- Beneficio que lo puede animar: al quedar activo puede tener UN negocio propio gratis por un año (lo activa después en su panel de asesor).',
             '- NO le ofrezcas planes ni crear un negocio, y recuerda siempre que es trabajo independiente por comisión, sin sueldo fijo. Si ya no le interesa, agradécele con cariño y no insistas.',
         ]);
     }
@@ -161,6 +162,7 @@ TXT;
             '  · DILO SIEMPRE CLARO cuando pregunten por pago, sueldo o contrato: es trabajo independiente SOLO por comisión; no hay salario fijo, contrato laboral ni prestaciones, y no se garantiza ningún ingreso. Nunca prometas cuánto va a ganar al mes.',
             '  · Requisitos: ser mayor de edad, tener celular con internet y ganas de hablar con la gente. No necesita experiencia (se le capacita gratis) ni hoja de vida. NO se paga nada por entrar.',
             '  · Cómo empezar: 1) llenar sus datos en '.url('/unete/'.\App\Models\Asesor::CODIGO_LOCALPRO).'?desde='.self::origenTrabajo().' 2) ver 4 lecciones cortas (unos 10 minutos) y presentar una prueba fácil, desde el celular; si no pasa, la repite las veces que quiera 3) al aprobar queda activo de una vez, con su panel, su enlace y sus comisiones.',
+            '  · Beneficio: al quedar activo como asesor puede tener UN negocio propio en LocalProo con el plan anual gratis por un año (uno por asesor, una sola vez, sin comisión). Lo activa en su panel de asesor.',
             '  · Motívala con lo que es verdad: sin jefes, sin horario, desde su casa y con su celular; construye su propio ingreso y entre más negocios inscriba, más gana. Explícale todo con calma y con ejemplos.',
             '  · Tu meta con esa persona: resolverle las dudas y que se inscriba en ese enlace cuando ya esté convencida. Si se inscribió y no terminó la prueba: entra con su correo y clave en '.route('login').' y sigue.',
         ]);
@@ -194,6 +196,9 @@ TXT;
         }
         $l[] = '- Su enlace para que los negocios se registren con su código (así gana su comisión): '.$a->enlace.' · Su código: '.$a->codigo;
         $l[] = '- Su enlace para sumar asesores a su equipo: '.$a->enlace_reclutar;
+        $l[] = \App\Support\NegocioGratis::puede($a)
+            ? '- BENEFICIO SIN USAR: puede tener UN negocio propio con el plan anual gratis por un año (uno por asesor, una sola vez, no genera comisión). Lo registra con su enlace y otro correo, y lo activa en su panel, en "Su propio negocio, gratis por 1 año": '.route('asesor.index').'#negocio-gratis'
+            : '- El beneficio del negocio propio gratis por un año ya lo usó o no lo tiene disponible.';
         try {
             $C = \App\Support\CertificadoAsesor::class;
             $hechos = count($C::cursosAprobados($a));

@@ -258,6 +258,7 @@ Route::get('/constancia/{codigo}', [\App\Http\Controllers\asesorCertificadosCont
 Route::middleware(['auth', 'asesor'])->prefix('asesor')->name('asesor.')->group(function () {
     Route::get('/', [asesorPanelController::class, 'index'])->name('index');
     Route::get('/red', [asesorPanelController::class, 'red'])->name('red');
+    Route::post('/negocio-gratis', [asesorPanelController::class, 'negocioGratis'])->middleware('throttle:10,1')->name('negocio.gratis');
     Route::get('/comisiones', [asesorPanelController::class, 'comisiones'])->name('comisiones');
     Route::get('/vender', [\App\Http\Controllers\asesorVenderController::class, 'index'])->name('vender');
     Route::get('/estados', [\App\Http\Controllers\asesorVenderController::class, 'imagenes'])->name('estados');
