@@ -19,3 +19,25 @@ jobs:
           cp vendor/spatie/laravel-permission/database/migrations/create_permission_tables.php.stub database/migrations/2023_06_16_224734_create_permission_tables.php
           php artisan migrate --force 2>&1 | tail -15
       - run: SESSION_DRIVER=array vendor/bin/phpunit tests/Feature --filter 'CreditosTest|FerreteriasTest' --testdox
+      - name: Navegador
+        run: |
+          cat > /tmp/s.php <<'P'
+          <?php
+          $x=(new App\Models\User)->forceFill(['name'=>'Ana Prueba','email'=>'vis@fx.co','password'=>Hash::make('secreto123')]);$x->save();
+          App\Models\Asesor::create(['user_id'=>$x->id,'cargo'=>'asesor','pais'=>'CO','codigo'=>'LCP-777','activo'=>true,'estado'=>'activo','curso_aprobado_at'=>now()]);
+          P
+          php -r 'require "vendor/autoload.php";$a=require "bootstrap/app.php";$a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();class_alias(Illuminate\Support\Facades\Hash::class,"Hash");require "/tmp/s.php";'
+          php artisan serve --port=8000 > /tmp/serve.log 2>&1 &
+          cd /tmp && npm i playwright 2>&1 | tail -1; npx playwright install --with-deps chromium webkit > pw.txt 2>&1
+          cat > n.js <<'J'
+          const {chromium,webkit,devices}=require('playwright');(async()=>{let mal=0;for(const [n,b,d] of [['Android',chromium,'Pixel 7'],['iPhone',webkit,'iPhone 14']]){const br=await b.launch();const c=await br.newContext({...devices[d]});const p=await c.newPage();p.on('pageerror',e=>{mal++;console.log(n,'ERROR JS',e.message)});
+          await p.goto('http://localhost:8000/asesor/ferreterias');await p.fill('[name=email]','vis@fx.co');await p.fill('[name=password]','secreto123');await p.press('[name=password]','Enter');await p.waitForURL('**/asesor/ferreterias');
+          const rev=async q=>{const o=await p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.querySelectorAll('video').length]);if(o[0]>1)mal++;console.log(n,q,'desborde',o[0],'videos',o[1])};
+          await rev('material');await p.locator('[data-copiar]').first().click({force:true});await p.waitForTimeout(400);console.log(n,'aviso:',await p.textContent('#feToast'));
+          await p.screenshot({path:`/tmp/cap/${n}-asesor.jpg`,type:'jpeg',quality:60,fullPage:true});
+          await p.goto('http://localhost:8000/blog/programa-para-ferreterias');await rev('blog');await p.screenshot({path:`/tmp/cap/${n}-blog.jpg`,type:'jpeg',quality:60,fullPage:true});await br.close()}process.exit(mal?1:0)})()
+          J
+          mkdir -p cap; sleep 2; NODE_PATH=/tmp/node_modules node n.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cap, path: /tmp/cap }

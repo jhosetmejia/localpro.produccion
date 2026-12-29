@@ -18,7 +18,7 @@ class FerreteriasTest extends TestCase
         $this->get('/asesor/ferreterias')->assertRedirect(route('login'));
         $this->post('/login', ['email' => 'ana@fx.co', 'password' => 'secreto123'])->assertRedirect('/asesor/ferreterias');
         $r = $this->get('/asesor/ferreterias')->assertOk()->assertSee('ferreterias?asesor=' . $a->asesor->codigo)->assertDontSee('{enlace}');
-        $this->assertSame(7, substr_count($r->getContent(), 'data-compartir'));
+        $this->assertSame(8, substr_count($r->getContent(), 'data-compartir'));
         $this->get('/asesor/estados')->assertOk()->assertSee('0:29')->assertSee('0:16')->assertSee('Todo para vender a ferreterías');
         $this->get('/asesor')->assertOk()->assertSee('Venda a ferreterías');
         \Auth::logout(); $this->flushSession();

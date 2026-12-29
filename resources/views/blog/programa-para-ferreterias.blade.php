@@ -20,7 +20,7 @@
 <p>Si el programa solo maneja unidades enteras, el inventario del cable, la manguera, la cadena o la puntilla nunca va a cuadrar. En LocalPro cada producto tiene su unidad de medida: usted escribe 3,5 metros o 0,250 kilos, el precio se calcula y se descuenta esa cantidad exacta.</p>
 
 <h2>Inventario de muchas referencias</h2>
-<p>Pasar cientos de productos a mano es lo que más frena. Puede subirlos desde un archivo de Excel y buscarlos por nombre o por código de barras, con la cámara del celular o con un lector. A cada producto le pone un mínimo y el sistema le avisa cuando se está acabando.</p>
+<p>Pasar cientos de productos a mano es lo que más frena. Puede subirlos desde un archivo de Excel y buscarlos por nombre o por código de barras, con la cámara del celular o con un lector. El sistema le avisa qué se está acabando.</p>
 
 <h2>Fiados y créditos de los clientes</h2>
 <p>El cuaderno no suma, no avisa y se pierde. Desde la caja puede dejar fiada toda la venta o una parte, con la fecha en que le van a pagar. Después:</p>
