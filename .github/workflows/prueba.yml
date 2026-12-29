@@ -1,0 +1,21 @@
+name: Prueba creditos
+on:
+  push:
+    branches: [prueba/creditos-ci]
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.2', extensions: 'mbstring, gd, intl, zip, pdo_mysql, bcmath', coverage: none }
+      - run: composer remove --dev laravel/pint --no-update --no-interaction && composer install --no-interaction --prefer-dist --no-progress --no-scripts
+      - run: |
+          sudo systemctl start mysql
+          mysql -uroot -proot -e "CREATE DATABASE prueba CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          printf "APP_NAME=LocalProo\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=prueba\nDB_USERNAME=root\nDB_PASSWORD=root\nCACHE_DRIVER=array\nCACHE_STORE=array\nSESSION_DRIVER=file\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n" > .env
+          php artisan key:generate --force && composer dump-autoload -o --no-scripts && php artisan package:discover
+          cp vendor/spatie/laravel-permission/database/migrations/create_permission_tables.php.stub database/migrations/2023_06_16_224734_create_permission_tables.php
+          php artisan migrate --force 2>&1 | tail -15
+      - run: SESSION_DRIVER=array vendor/bin/phpunit tests/Feature --filter 'CreditosTest|FerreteriasTest' --testdox
