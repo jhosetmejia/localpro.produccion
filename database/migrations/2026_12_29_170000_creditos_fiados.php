@@ -65,7 +65,9 @@ return new class extends Migration
 
         // Donde no se usa la caja de venta (eventos, contadores, solo alquiler…) o el tipo no fía, la opción empieza escondida
         $ocultar = array_keys(array_filter(\App\Models\Tienda::MENU_OCULTO_POR_TIPO, fn ($m) => in_array('creditos', $m, true)));
-        foreach (DB::table('tiendas')->get(['id', 'tipo_negocio', 'menu_oculto']) as $t) {
+        foreach (DB::table('tiendas')->get(['id', 'tipo_negocio', 'menu_oculto', 'onboarding_completo']) as $t) {
+            // Registro a medias: el menú de su tipo se pone completo al terminar la bienvenida (solo si sigue vacío)
+            if ($t->menu_oculto === null && !$t->onboarding_completo) continue;
             $menu = json_decode((string) $t->menu_oculto, true) ?: [];
             if (in_array('creditos', $menu, true) || (!in_array('pos', $menu, true) && !in_array($t->tipo_negocio, $ocultar, true))) continue;
             $menu[] = 'creditos';
