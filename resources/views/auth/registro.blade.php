@@ -37,7 +37,7 @@
             <p class="sub">Paso 1 de 4 · Su cuenta queda lista para <b>negocios de alquiler</b>: fechas, abonos, entrega y devolución. Prueba gratis, sin tarjeta.</p>
             @else
             <h1 class="serif">Crear cuenta de empresa</h1>
-            <p class="sub">Paso 1 de 4 · Sus datos como dueño del negocio. En 3 minutos estará vendiendo.</p>
+            <p class="sub"><b>1 mes gratis, sin tarjeta.</b> Paso 1 de 4 · Sus datos como dueño del negocio.</p>
             @endif
 
             @if ($errors->any())
@@ -98,13 +98,9 @@
                         <button type="button" class="toggle-pass" aria-label="Mostrar contraseña" onclick="var p=document.getElementById('password');p.type=p.type==='password'?'text':'password'"><i class="fa-regular fa-eye"></i></button>
                     </div>
                 </div>
-                <div class="field">
-                    <label for="password_confirmation">Confirmar contraseña</label>
-                    <div class="input">
-                        <i class="fa-solid fa-lock"></i>
-                        <input id="password_confirmation" name="password_confirmation" type="password" placeholder="Repita la contraseña" autocomplete="new-password" required />
-                    </div>
-                </div>
+                {{-- 2026-12-24: el código (opcional) va recogido para que el formulario sea corto; abre solo si ya trae código --}}
+                <details class="opcionales" @if (old('codigo_asesor', $codigoAsesor ?? '') || $errors->has('codigo_asesor')) open @endif style="margin:.2rem 0 .9rem">
+                    <summary style="cursor:pointer;font-weight:800;padding:.7rem 0">¿Tiene código de asesor o de un amigo? (opcional)</summary>
                 <div class="field">
                     <label for="codigo_asesor">Código de asesor o de un negocio amigo <span style="font-weight:500;opacity:.7">(opcional)</span></label>
                     <div class="input">
@@ -112,6 +108,7 @@
                         <input id="codigo_asesor" name="codigo_asesor" type="text" maxlength="20" placeholder="Código de su asesor (LCP-00012) o del negocio que lo invitó (LCT-00012)" value="{{ old('codigo_asesor', $codigoAsesor ?? '') }}" style="text-transform:uppercase" autocomplete="off" />
                     </div>
                 </div>
+                </details>
                 <div class="field">
                     <label for="conocio">¿Cómo nos conoció? <span style="font-weight:500;opacity:.7">(opcional)</span></label>
                     <div class="input">
