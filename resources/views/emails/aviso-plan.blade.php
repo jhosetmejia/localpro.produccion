@@ -20,11 +20,11 @@
 
         @if ($tipo === 'por_vencer')
             <h1 style="margin:0 0 12px;font-size:22px">Su prueba gratis termina el {{ $fecha($t->plan_vence) }}</h1>
-            <p style="line-height:1.55;margin:0 0 14px">Esperamos que LocalProo le esté ayudando a ordenar su negocio. Para seguir vendiendo sin interrupciones, active su plan antes de esa fecha.</p>
+            <p style="line-height:1.55;margin:0 0 14px">Esperamos que LocalProo le esté ayudando a ordenar su negocio. Para seguir con todas las funciones, active su plan Pro antes de esa fecha.</p>
             @if (\App\Console\Commands\DepurarPruebas::activo())
             <p style="line-height:1.55;margin:0 0 14px">Si la prueba termina sin pago, el sistema se bloquea y tendrá <b>{{ \App\Console\Commands\DepurarPruebas::diasGracia() }} días</b> para pagar; después se elimina la información del negocio (productos, imágenes, ventas, clientes).</p>
             @else
-            <p style="line-height:1.55;margin:0 0 14px">Si la prueba termina sin pago, el panel se bloquea hasta que active su plan. Su información queda guardada y su tienda en línea sigue visible para sus clientes.</p>
+            <p style="line-height:1.55;margin:0 0 14px">Si no lo activa, su negocio pasa al plan Gratis: sigue vendiendo con {{ \App\Support\Pro::MAX_PRODUCTOS }} productos y un solo usuario. Lo demás queda guardado.</p>
             @endif
         @elseif ($tipo === 'vencida')
             <h1 style="margin:0 0 12px;font-size:22px">Su prueba gratis terminó</h1>
@@ -34,7 +34,7 @@
                 <b>Importante:</b> si no activa un plan, el <b>{{ $fecha($fechaBorrado) }}</b> se eliminarán de forma definitiva los productos, imágenes, videos, inventario, ventas, clientes y demás registros de su negocio. No se podrán recuperar.
             </div>
             @else
-            <p style="line-height:1.55;margin:0 0 14px">El panel de su negocio (caja, inventario, ventas) está bloqueado hasta que active un plan. Su información sigue guardada y su tienda en línea sigue visible para sus clientes: active su plan y siga trabajando de inmediato, tal como lo dejó.</p>
+            <p style="line-height:1.55;margin:0 0 14px">Su negocio pasó al plan Gratis: puede seguir vendiendo con {{ \App\Support\Pro::MAX_PRODUCTOS }} productos y un solo usuario. Las demás funciones y su información quedan guardadas: active Pro y vuelven tal como las dejó.</p>
             @endif
         @elseif ($tipo === 'aviso_final')
             <h1 style="margin:0 0 12px;font-size:22px">Último aviso: su información se elimina el {{ $fecha($fechaBorrado) }}</h1>

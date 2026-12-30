@@ -6,6 +6,6 @@
             <b class="d-block" style="font-size:1.15rem">{{ $titulo }}</b>
             <div style="color:#c9d3cc;font-weight:600">{{ $texto }}</div>
         </div>
-        <a href="{{ route('plan.index') }}" class="btn" style="background:#a6f34a;color:#0b0d0c;font-weight:800;border-radius:999px"><i class="fa-solid fa-gem me-1"></i>Pásate a Pro</a>
+        <a href="{{ route('precios') }}" class="btn" style="background:#a6f34a;color:#0b0d0c;font-weight:800;border-radius:999px"><i class="fa-solid fa-gem me-1"></i>Pásate a Pro</a>
     </div>
 </div>

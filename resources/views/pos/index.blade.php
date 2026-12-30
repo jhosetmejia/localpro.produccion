@@ -345,7 +345,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
             <div class="bsl" id="pChgBsRow" style="display:none"><span id="pChgBsLbl">o en bolívares</span><span id="pChgBs"></span></div>
         </div>
         @php $tFe = \App\Support\TiendaActual::tienda(); @endphp
-        @if ($tFe?->fe_activa)
+        @if ($tFe?->fe_activa && \App\Support\Pro::tiene($tFe))
         <label class="fe-sw"><input type="checkbox" id="pFe"> <span><b>El cliente pide factura electrónica</b><small>Necesita cliente con cédula o NIT y correo. Le llega a su correo desde la DIAN.</small></span></label>
         @elseif ($tFe?->pos_electronico)
         <div class="fe-sw on"><i class="fa-solid fa-receipt"></i> <span><b>POS electrónico</b><small>Esta venta se reporta a la DIAN automáticamente.</small></span></div>

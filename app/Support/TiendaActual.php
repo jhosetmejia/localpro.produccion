@@ -43,7 +43,7 @@ class TiendaActual
         }
         if ($que === 'usuarios') {
             return $u['gratis']
-                ? "El plan Gratis permite el dueño y " . ($u['max'] - 1) . " vendedores. Pásate a Pro en \"Mi plan\" para agregar más personas."
+                ? "El plan Gratis permite " . ($u['max'] === 1 ? "un solo usuario: el dueño" : "el dueño y " . ($u['max'] - 1) . " vendedores") . ". Pásate a Pro en \"Mi plan\" para agregar más personas."
                 : "Su plan {$u['plan']} permite hasta {$u['max']} usuarios. Mejore su plan en \"Mi plan\" para agregar más.";
         }
         return $u['gratis']
@@ -54,6 +54,11 @@ class TiendaActual
     /** ['actual','max','plan','gratis','extra'] o null si el plan no tiene límite */
     public static function uso(string $que): ?array
     {
+        // Plan Gratis: límites fijos, sin importar qué plan tuvo antes
+        if (self::tienda() && !Pro::tiene(self::tienda())) {
+            $actual = $que === 'usuarios' ? \App\Models\User::where('tienda_id', self::id())->count() : \App\Models\Producto::where('estado', 1)->count();
+            return ['actual' => $actual, 'max' => $que === 'usuarios' ? Pro::MAX_USUARIOS : Pro::MAX_PRODUCTOS, 'plan' => 'Gratis', 'gratis' => true, 'extra' => 0];
+        }
         $plan = self::tienda()?->plan;
         $max = $que === 'usuarios' ? $plan?->max_usuarios : $plan?->max_productos;
         if (!$max) {

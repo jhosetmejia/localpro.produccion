@@ -33,15 +33,13 @@ class RequiereTienda
             return redirect()->route('login')->withErrors('La tienda ' . $tienda->nombre . ' está suspendida. Comuníquese con LocalPro.');
         }
 
-        // Prueba o plan vencido (2026-11-30, Jhoset): ve su panel y todas las funciones, pero bloqueadas (sin poder dar clic
-        // ni guardar nada) con la franja roja de pagar. Solo puede navegar para ver, pagar ("Mi plan") y salir.
-        if ($tienda->plan_vencido && !$user->es_superadmin && !$request->routeIs('plan.*', 'logout', 'beneficios.*')) {
-            if ($request->expectsJson() || !$request->isMethod('GET')) {
-                return $request->expectsJson()
-                    ? response()->json(['message' => 'Su plan venció el ' . $tienda->plan_vence->format('d/m/Y') . '. Pague su plan para seguir usando LocalProo.'], 402)
-                    : redirect()->route('plan.vencido');
-            }
+        // Plan Gratis (2026-12-30, Jhoset): al terminar la prueba o el plan sigue vendiendo con lo básico. Lo Pro se ve, pero
+        // bloqueado: no se puede usar ni guardar nada (App\Support\Pro decide qué es gratis).
+        if ($motivo = \App\Support\Pro::bloqueo($tienda, $user, $request)) {
+            if ($request->expectsJson()) return response()->json(['message' => $motivo], 402);
+            if (!$request->isMethod('GET')) return redirect()->route($user->can('editar-negocio') ? 'plan.index' : 'panel')->withErrors($motivo);
             view()->share('lpPlanBloqueado', true);
+            view()->share('lpPlanMotivo', $motivo);
         }
 
         // Mientras no termine los pasos de configuración, el dueño sigue en el asistente

@@ -80,6 +80,7 @@
         <a href="{{ url('/') }}" class="brand"><span class="brand-mark">L</span>LocalPro</a>
         <nav class="nav-links">
             <a class="link" href="{{ route('funciones') }}">Funciones</a>
+            <a class="link" href="{{ route('precios') }}">Planes</a>
             <a class="link" href="{{ route('marketplace') }}">Marketplace</a>
             <a class="link link-blog" href="{{ route('blog.index') }}">Blog</a>
             <div class="nav-cta">

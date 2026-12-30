@@ -350,6 +350,7 @@ class posController extends Controller
             // Documento que sale: tiquete, POS electrónico o factura electrónica (si el cliente la pide)
             $tienda = \App\Models\Tienda::whereKey(\App\Support\TiendaActual::id())->lockForUpdate()->first();
             Caja::exigirAbierta($caja->id);
+            if (!empty($datos['factura_electronica']) && !\App\Support\Pro::tiene($tienda)) throw ValidationException::withMessages(['factura_electronica' => 'La factura electrónica es del plan Pro.']);
             $tipoDoc = \App\Support\Dian\Facturador::tipoDocumento($tienda, !empty($datos['factura_electronica']));
             $adquiriente = \App\Support\Dian\Facturador::adquiriente($clienteId ? \App\Models\Cliente::with('persona.documento')->find($clienteId) : null);
             if (!empty($datos['factura_electronica']) && $tipoDoc !== 'fe') {

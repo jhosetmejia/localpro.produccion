@@ -137,7 +137,7 @@ return [
     'faq' => [
         ['¿LocalProo sirve para cualquier tipo de negocio?', 'Sí. Funciona para tiendas de ropa, calzado, minimercados, ferreterías, restaurantes, cafeterías, negocios de servicios, alquileres, consultorios, institutos, funerarias, eventos, conjuntos residenciales y contadores. Al crear la cuenta elige su tipo de negocio y se activan las herramientas que le sirven.'],
         ['¿Necesito instalar algún programa?', 'No. LocalProo funciona en la nube desde el navegador del celular o del computador, y se puede instalar como app en el celular sin pasar por las tiendas de aplicaciones.'],
-        ['¿Puedo probarlo gratis?', 'Sí. Al crear la cuenta tiene una prueba gratis con todas las funciones. Si le sirve, sigue con el plan anual.'],
+        ['¿Puedo probarlo gratis?', 'Sí. Al crear la cuenta tiene 1 mes con todas las funciones. Después sigue gratis con lo básico (caja, 100 productos y un usuario) o pasa al plan Pro, con todo el sistema.'],
         ['¿Necesito lector de código de barras?', 'No es obligatorio. La cámara del celular lee los códigos de barras de sus productos, y si tiene un lector también funciona.'],
         ['¿Puedo subir mis productos desde Excel?', 'Sí. Puede importar productos, clientes y proveedores desde Excel, CSV o una hoja de Google. También puede enviarnos el archivo y nuestro equipo se lo carga.'],
         ['¿Mi tienda en línea aparece en Google?', 'Sí. Cada negocio tiene su página con sus productos y cada producto tiene su propia página, preparada para que Google la encuentre.'],

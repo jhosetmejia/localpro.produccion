@@ -11,6 +11,10 @@
     @include('layouts.partials.lp-flash')
     @include('layouts.partials.cuenta-regresiva')
 
+    @if (($avisoPr = \App\Support\Pro::avisoPrecio()) && $tienda->moneda_cobro === 'COP')
+    <div class="lp-box mb-3" style="background:#f2fbf3;border-color:#c9efd2"><b>{{ $avisoPr }}</b> <a href="{{ route('precios') }}" style="color:#11702f;font-weight:800">Ver qué trae Gratis y qué trae Pro</a></div>
+    @endif
+
     @if ($tienda->plan_vencido)
     <div class="lp-box mb-3" style="background:#ffe9f3;border-color:#ffc3de">
         <h3 style="color:#9b1c5a"><span><i class="fa-solid fa-circle-exclamation me-1"></i> Su plan venció el {{ $tienda->plan_vence->format('d/m/Y') }}</span></h3>
@@ -23,7 +27,7 @@
         @elseif ($gratisPV)
         <p class="mb-0" style="color:#9b1c5a">Su prueba gratis terminó. Active un plan a más tardar el <b>{{ $borraPV->copy()->subDay()->locale('es')->isoFormat('D [de] MMMM') }}</b>: después de esa fecha se eliminan sus productos, imágenes, ventas y clientes (así lo dicen las <a href="{{ route('legal.terminos') }}" target="_blank" style="color:inherit;font-weight:800">condiciones de uso</a>).</p>
         @else
-        <p class="mb-0" style="color:#9b1c5a">Renuévelo para seguir vendiendo. Sus datos están guardados y seguros.</p>
+        <p class="mb-0" style="color:#9b1c5a">Ahora está en el plan Gratis: sigue vendiendo con {{ \App\Support\Pro::MAX_PRODUCTOS }} productos y un usuario. Lo demás está guardado y vuelve al activar Pro.</p>
         @endif
     </div>
     @endif
@@ -53,7 +57,7 @@
         <div class="lp-kpi hero">
             <div class="ic"><i class="fa-solid fa-gem"></i></div>
             <div class="lbl">Plan actual</div>
-            <div class="val">{{ $tienda->plan->nombre ?? 'Gratis' }}</div>
+            <div class="val">{{ \App\Support\Pro::tiene($tienda) ? ($tienda->plan && !$tienda->plan->es_gratis ? 'Pro · ' . $tienda->plan->nombre : 'Pro · prueba') : 'Gratis' }}</div>
             <div class="sub">{{ $tienda->plan_vence ? ($tienda->plan_vencido ? 'Vencido' : 'Vence el ' . $tienda->plan_vence->locale('es')->isoFormat('D [de] MMMM [de] YYYY')) : 'Sin vencimiento' }}</div>
         </div>
         <div class="lp-kpi">
@@ -102,8 +106,13 @@
             @unless ($p->es_gratis) @include('plan._promo') @endunless
             <div style="font-size:1.8rem;font-weight:800;letter-spacing:-.03em;margin:.4rem 0">{{ $p->es_gratis ? 'Gratis' : $p->precioTexto($tienda) }}<small style="font-size:.85rem;color:var(--lp-muted)">{{ $p->es_gratis ? '' : ' ' . $tienda->moneda_cobro . ($p->dias ? ' / ' . ($p->dias >= 365 ? 'año' : ($p->dias >= 28 ? 'mes' : $p->dias . ' días')) : '') }}</small></div>
             @if (!$p->es_gratis && $tienda->usa_bolivares)<small class="d-block fw-bold mb-1" style="color:#5b665e">Equivale a {{ \App\Support\Moneda::formato(round($p->precioEn($tienda->moneda_cobro) * $tienda->tasa_bs_vigente, 2), 'VES') }} a la tasa de hoy</small>@endif
+            @if ($p->es_gratis)
+            <p class="text-muted small mb-2">El primer mes con todo; después, lo básico para vender.</p>
+            <p class="small fw-bold mb-3" style="color:#11702f">Hasta {{ \App\Support\Pro::MAX_PRODUCTOS }} productos · un usuario (el dueño)</p>
+            @else
             <p class="text-muted small mb-2">{{ $p->descripcion }}</p>
             <p class="small fw-bold mb-3" style="color:#11702f"><i class="fa-solid fa-box me-1"></i>{{ $p->max_productos ? 'Hasta ' . number_format($p->max_productos, 0, ',', '.') . ' productos' . ($p->es_gratis ? '' : ' (ampliable)') : 'Productos ilimitados' }} · <i class="fa-solid fa-users ms-1 me-1"></i>{{ (float) $p->precio <= 0 && !$p->dias ? '1 mes · ' : '' }}{{ $p->max_usuarios ? ($p->max_usuarios > 1 ? 'Dueño + ' . ($p->max_usuarios - 1) . ' vendedores' : 'Solo el dueño') : 'Vendedores ilimitados' }}</p>
+            @endif
             @unless ($p->es_gratis)
                 @include('plan._promo_fin')
                 @can('editar-negocio')
