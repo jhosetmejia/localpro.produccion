@@ -418,6 +418,7 @@ class Academia
                 'resumen' => 'Venta no es ganancia: gastos, ganancia real, IVA y facturación electrónica sin enredos.',
                 'lecciones' => [
                     ['titulo' => 'Vender no es ganar', 'min' => 3, 'accion' => ['reportes.index', 'Ver mis reportes'], 'contenido' => [
+                        'En <b>Reportes</b> toque <b>Año</b>: ve una barra por cada mes con el total que vendió, y sabe de una cuáles son sus meses buenos y cuáles los flojos.',
                         '<b>Ventas</b> es todo lo que entra. <b>Ganancia</b> es lo que queda después de pagar la mercancía y los gastos.',
                         'Fórmula sencilla: <b>Ganancia = Ventas − Costo de la mercancía − Gastos</b> (arriendo, servicios, nómina, domicilios…).',
                         'LocalPro calcula la ganancia de cada venta con el costo de los productos. Por eso es clave tenerlo al día.',

@@ -132,6 +132,7 @@ class MiaGuia
             [['reporte', 'ganancia', 'cuanto vendi', 'informe', 'exportar', 'lo mas vendido', 'estadistica'], implode("\n", [
                 'REPORTES · '.$r('reportes.index'),
                 '- Menú Reportes ("¿Cómo va su negocio?"): elegir Desde y Hasta → "Ver". Muestra ventas por día, lo más vendido (unidades, vendido, ganancia), por vendedor y por método de pago.',
+                '- Ver todo el año: botón "Año". Sale "Ventas por mes": una barra por cada mes con el total vendido (ya sin devoluciones) y cuántas ventas hubo. Con las flechas al lado del año se ven los años anteriores.',
                 '- "Exportar a Excel": Ventas del periodo, Productos vendidos o Inventario actual.',
             ])],
             [['cotizacion', 'cotizar', 'presupuesto'], implode("\n", [

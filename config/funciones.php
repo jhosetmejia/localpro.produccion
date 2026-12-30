@@ -108,7 +108,7 @@ return [
             'icono' => 'fa-chart-line',
             'intro' => 'Lleve las cuentas claras y controle quién hace qué.',
             'items' => [
-                ['fa-chart-line', 'Reportes y ganancias', 'Sepa cuánto vendió, cuánto ganó, su hora pico y sus productos estrella. Exporte todo a Excel.', [], null],
+                ['fa-chart-line', 'Reportes y ganancias', 'Sepa cuánto vendió, cuánto ganó, su hora pico y sus productos estrella, y compare las ventas de cada mes del año. Exporte todo a Excel.', [], null],
                 ['fa-money-bill-transfer', 'Control de egresos', 'Registre los gastos del negocio (arriendo, servicios, pagos) y sepa en qué se va la plata.', [], 'control-de-gastos-egresos-negocio'],
                 ['fa-user-shield', 'Roles y permisos', 'Cada persona ve solo lo que necesita: caja, inventario, reportes o configuración. Usted decide qué puede hacer cada empleado.', [], 'roles-y-permisos-para-el-equipo-de-su-negocio'],
                 ['fa-users-gear', 'Nómina interna o electrónica', 'Liquide la quincena o el mes de sus empleados y saque los desprendibles. Solo interna o con nómina electrónica DIAN.', [], 'nomina-interna-o-electronica-dian'],

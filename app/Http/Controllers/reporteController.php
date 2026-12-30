@@ -18,8 +18,10 @@ class reporteController extends Controller
     public function index(Request $request)
     {
         [$desde, $hasta] = $this->rango($request);
+        $periodo = $request->get('periodo', 'mes');
         return view('reporte.index', $this->datos($desde, $hasta) + [
-            'desde' => $desde, 'hasta' => $hasta, 'periodo' => $request->get('periodo', 'mes'),
+            'desde' => $desde, 'hasta' => $hasta, 'periodo' => $periodo,
+            'meses' => $periodo === 'ano' ? $this->meses($desde->year) : [],
         ]);
     }
 
@@ -75,17 +77,17 @@ class reporteController extends Controller
     {
         $t = TiendaActual::id();
         $ventas = DB::table('pos_ventas')->where('tienda_id', $t)->where('estado', 'pagada')->whereBetween('created_at', [$desde, $hasta]);
-        $ids = (clone $ventas)->pluck('id');
+        $ids = (clone $ventas)->select('id'); // subconsulta: en un año puede haber más ventas de las que caben en una lista
 
         $bruto = (float) (clone $ventas)->sum('total');
         $descuentos = (float) (clone $ventas)->sum('descuento');
-        $num = $ids->count();
+        $num = (clone $ventas)->count();
         $costo = (float) DB::table('pos_venta_items')->whereIn('pos_venta_id', $ids)->selectRaw('COALESCE(SUM(costo*cantidad),0) c')->value('c');
 
         $devs = DB::table('devoluciones')->whereNull('anulada_en')->where('tienda_id', $t)->whereBetween('created_at', [$desde, $hasta]);
         $devuelto = (float) (clone $devs)->sum('total');
         $costoDevuelto = (float) DB::table('devolucion_items as di')->join('pos_venta_items as i', 'i.id', '=', 'di.pos_venta_item_id')
-            ->whereIn('di.devolucion_id', (clone $devs)->pluck('id'))->selectRaw('COALESCE(SUM(i.costo*di.cantidad),0) c')->value('c');
+            ->whereIn('di.devolucion_id', (clone $devs)->select('id'))->selectRaw('COALESCE(SUM(i.costo*di.cantidad),0) c')->value('c');
 
         $neto = $bruto - $devuelto;
         $ganancia = $neto - ($costo - $costoDevuelto);
@@ -117,6 +119,29 @@ class reporteController extends Controller
         ];
     }
 
+    // Los 12 meses del año: ventas menos devoluciones, para que sumen lo mismo que "Ventas netas"
+    private function meses(int $anio): array
+    {
+        $porMes = fn (string $tabla) => DB::table($tabla)->where('tienda_id', TiendaActual::id())
+            ->whereBetween('created_at', [Carbon::create($anio)->startOfYear(), Carbon::create($anio)->endOfYear()])
+            ->selectRaw('MONTH(created_at) m, SUM(total) t, COUNT(*) n')->groupBy('m');
+        $ventas = $porMes('pos_ventas')->where('estado', 'pagada')->get()->keyBy('m');
+        $devueltas = $porMes('devoluciones')->whereNull('anulada_en')->get()->keyBy('m');
+
+        $meses = [];
+        foreach (['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'] as $i => $nombre) {
+            $m = $i + 1;
+            $meses[] = [
+                'label' => $nombre,
+                'total' => (float) ($ventas[$m]->t ?? 0) - (float) ($devueltas[$m]->t ?? 0),
+                'n' => (int) ($ventas[$m]->n ?? 0),
+                'actual' => Carbon::today()->year === $anio && Carbon::today()->month === $m,
+                'futuro' => Carbon::create($anio, $m)->gt(Carbon::today()),
+            ];
+        }
+        return $meses;
+    }
+
     private function productos(Carbon $desde, Carbon $hasta, int $limite)
     {
         return DB::table('pos_venta_items as i')->join('pos_ventas as v', 'v.id', '=', 'i.pos_venta_id')
@@ -129,11 +154,13 @@ class reporteController extends Controller
     private function rango(Request $request): array
     {
         $hoy = Carbon::today();
+        $anio = min($hoy->year, max(2000, (int) $request->get('anio', $hoy->year)));
         [$desde, $hasta] = match ($request->get('periodo', 'mes')) {
             'hoy' => [$hoy->copy(), $hoy->copy()],
             'ayer' => [$hoy->copy()->subDay(), $hoy->copy()->subDay()],
             'semana' => [$hoy->copy()->startOfWeek(), $hoy->copy()],
             'mes_pasado' => [$hoy->copy()->subMonthNoOverflow()->startOfMonth(), $hoy->copy()->subMonthNoOverflow()->endOfMonth()],
+            'ano' => [Carbon::create($anio)->startOfYear(), $anio === $hoy->year ? $hoy->copy() : Carbon::create($anio)->endOfYear()],
             'rango' => [
                 Carbon::parse($request->get('desde', $hoy->format('Y-m-d'))),
                 Carbon::parse($request->get('hasta', $hoy->format('Y-m-d'))),

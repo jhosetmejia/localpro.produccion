@@ -6,6 +6,23 @@
 // palabra clave primero), 'descripcion' (máx. ~155), 'keywords' (lo que la gente busca en Google) y 'faq' (preguntas y respuestas).
 // El botón de registro lleva el tipo de negocio del rol y ?desde=blog:slug para saber qué artículo trajo al cliente.
 return [
+    'reporte-de-ventas-por-mes-y-por-ano' => [
+        'titulo' => 'Reporte de ventas por mes: vea todo el año de su negocio en una sola pantalla',
+        'resumen' => '¿Cuál fue su mejor mes? En Reportes toque "Año" y vea una barra por cada mes, con el total que vendió en cada uno.',
+        'fecha' => '30 de diciembre de 2026',
+        'publicado' => '2026-12-30',
+        'minutos' => 2,
+        'icono' => 'fa-chart-column',
+        'rol' => 'negocios',
+        'seo_titulo' => 'Reporte de ventas mensual y anual de su negocio',
+        'descripcion' => 'Vea cuánto vendió su negocio en cada mes del año, compare con años anteriores y descargue el reporte de ventas a Excel, sin hacer cuentas.',
+        'keywords' => ['reporte de ventas mensual', 'reporte de ventas anual', 'cuánto vendí este año', 'gráfica de ventas por mes', 'informe de ventas de un negocio', 'programa para ver ventas del mes'],
+        'faq' => [
+            ['¿Puedo ver años anteriores?', 'Sí. Con las flechas al lado del año pasa a los anteriores. Se ven las ventas que registró en LocalProo.'],
+            ['¿El total ya descuenta las devoluciones?', 'Sí. Cada mes muestra lo vendido menos las devoluciones hechas en ese mes, igual que "Ventas netas".'],
+            ['¿Lo puedo pasar a Excel?', 'Sí. Con "Año" elegido, toque "Exportar a Excel" → "Ventas del periodo" y baja las ventas de todo ese año.'],
+        ],
+    ],
     'anunciar-pagos-nequi-bancolombia-en-voz-alta' => [
         'titulo' => 'La caja que le dice "Pago recibido": pagos de Nequi y Bancolombia en voz alta',
         'resumen' => 'Deje de revisar pantallazos. Cuando entra un pago por llave o transferencia, LocalProo lo dice en voz alta en su caja.',
