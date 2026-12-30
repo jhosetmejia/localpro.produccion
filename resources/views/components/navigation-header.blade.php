@@ -20,6 +20,7 @@
     </form>
     @endif
     <ul class="navbar-nav {{ auth()->user()->es_superadmin ? '' : 'ms-auto' }} me-3 me-lg-4 align-items-center">
+        <x-compartir-pagina />
         <x-campana-notificaciones />
         <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle lp-user" id="navbarDropdown" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
