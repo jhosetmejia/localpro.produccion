@@ -6,6 +6,25 @@
 // palabra clave primero), 'descripcion' (máx. ~155), 'keywords' (lo que la gente busca en Google) y 'faq' (preguntas y respuestas).
 // El botón de registro lleva el tipo de negocio del rol y ?desde=blog:slug para saber qué artículo trajo al cliente.
 return [
+    'anunciar-pagos-nequi-bancolombia-en-voz-alta' => [
+        'titulo' => 'La caja que le dice "Pago recibido": pagos de Nequi y Bancolombia en voz alta',
+        'resumen' => 'Deje de revisar pantallazos. Cuando entra un pago por llave o transferencia, LocalProo lo dice en voz alta en su caja.',
+        'fecha' => '30 de diciembre de 2026',
+        'publicado' => '2026-12-30',
+        'minutos' => 4,
+        'icono' => 'fa-volume-high',
+        'rol' => 'negocios',
+        'seo_titulo' => 'Anunciar pagos de Nequi y Bancolombia en voz alta',
+        'descripcion' => 'Su celular o computador dice "Pago recibido" cuando entra un pago a su Nequi o Bancolombia, también por llave Bre-B. Sin comprar parlante.',
+        'keywords' => ['anunciar pagos en voz alta', 'parlante que anuncia pagos Nequi', 'pago recibido voz Bancolombia', 'comprobante falso Nequi', 'confirmar pago Bre-B negocio', 'app que avisa pagos'],
+        'faq' => [
+            ['¿Tengo que comprar un parlante?', 'No. Suena en el celular, la tableta o el computador donde tiene abierta la caja. Si el local es ruidoso, puede conectarle un parlante.'],
+            ['¿Con qué bancos funciona?', 'Con los avisos por correo de Nequi y Bancolombia. Su cliente puede pagar desde otro banco, si la plata llega a una de esas dos cuentas.'],
+            ['¿Me piden la clave del banco?', 'No. Solo se conecta el correo donde el banco le avisa, con una contraseña de aplicación que puede borrar cuando quiera.'],
+            ['¿Puedo conectar cuentas de varias personas?', 'Sí, hasta 10 correos. Cada uno puede llevar su nombre, por ejemplo "Nequi de María".'],
+            ['¿Está en el plan Gratis?', 'No. Es una función del plan Pro, y se puede usar durante el primer mes con todo.'],
+        ],
+    ],
     'ampliar-productos-del-sistema-de-inventario' => [
         'titulo' => 'Más productos en su sistema de inventario: amplíe el límite con un solo pago',
         'resumen' => '¿Su catálogo creció y llegó al límite del plan? En LocalProo paga en línea, una sola vez, y los productos nuevos quedan disponibles solos.',
