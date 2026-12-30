@@ -136,7 +136,7 @@ class separadoController extends Controller
             }
             if ($abono > 0) self::registrarAbono($sep, $abono, $metodo->id, $caja->id, 'Abono inicial');
             return $sep;
-        });
+        }, 3);
 
         return redirect()->route('separados.show', $sep)->with('success', 'Separado ' . $sep->numero . ' creado. La prenda queda guardada para ' . $sep->cliente_nombre . '.')->with('abono_nuevo', $sep->abonos()->latest('id')->value('id'));
     }
@@ -162,12 +162,14 @@ class separadoController extends Controller
         if (!$metodo) return back()->withErrors('Elija un método de pago válido.');
 
         $abono = DB::transaction(function () use ($separado, $d, $metodo, $caja) {
+            Tienda::whereKey(TiendaActual::id())->lockForUpdate()->first(); // de a uno por negocio: numeración y dos cajas a la vez
             $s = Separado::whereKey($separado->id)->lockForUpdate()->first();
+            if ($s->estado !== 'activo') throw ValidationException::withMessages(['separado' => 'Este separado ya se entregó o se canceló en otra caja.']);
             Caja::exigirAbierta($caja->id);
             $monto = round((float) $d['monto'], 2);
             if ($monto > $s->saldo + 0.001) throw ValidationException::withMessages(['monto' => 'Solo le falta ' . dinero($s->saldo) . '. No puede abonar más.']);
             return self::registrarAbono($s, $monto, $metodo->id, $caja->id, $d['nota'] ?? null);
-        });
+        }, 3);
         $separado->refresh();
         $msg = $separado->pagado ? '¡Separado pagado completo! Ya puede entregarle la prenda.' : 'Abono ' . $abono->numero . ' registrado. Le falta ' . dinero($separado->saldo) . '.';
         return redirect()->route('separados.show', $separado)->with('success', $msg)->with('abono_nuevo', $abono->id);
@@ -222,7 +224,7 @@ class separadoController extends Controller
                 ]);
             }
             return $caja?->fresh();
-        });
+        }, 3);
         $msg = 'Abono ' . $abono->numero . ' anulado: ya no cuenta en la caja.';
         if ($caja && $caja->estado === 'cerrada' && $caja->diferencia !== null) {
             $d = (float) $caja->diferencia;
@@ -249,7 +251,10 @@ class separadoController extends Controller
         if (!$caja) return redirect()->route('cajas.abrir')->with('info', 'Abra su caja para registrar la entrega.');
 
         $venta = DB::transaction(function () use ($separado, $caja) {
+            Tienda::whereKey(TiendaActual::id())->lockForUpdate()->first(); // de a uno por negocio: numeración y dos cajas a la vez
             $s = Separado::with('items.variante.producto')->whereKey($separado->id)->lockForUpdate()->first();
+            if ($s->estado !== 'activo') throw ValidationException::withMessages(['separado' => 'Este separado ya se entregó o se canceló en otra caja.']);
+            if (!$s->pagado) throw ValidationException::withMessages(['separado' => 'Aún le falta ' . dinero($s->saldo) . '. Solo se entrega cuando esté pagado completo.']);
             Caja::exigirAbierta($caja->id);
             $venta = PosVenta::create([
                 'numero' => TiendaActual::tienda()->siguienteNumeroPos(),
@@ -268,7 +273,7 @@ class separadoController extends Controller
             $venta->pagos()->create(['metodo_pago_id' => MetodoPago::pagadoConAbonos()->id, 'monto' => $s->total, 'referencia' => $s->numero]);
             $s->update(['estado' => 'entregado', 'entregado_en' => now(), 'pos_venta_id' => $venta->id]);
             return $venta;
-        });
+        }, 3);
         return redirect()->route('separados.show', $separado)->with('success', '¡Entregado! Quedó registrado como la venta ' . $venta->numero . '.');
     }
 
@@ -281,7 +286,10 @@ class separadoController extends Controller
         if ($devolver && !$caja) return redirect()->route('cajas.abrir')->with('info', 'Abra su caja para devolver el dinero.');
 
         DB::transaction(function () use ($separado, $d, $devolver, $caja) {
+            Tienda::whereKey(TiendaActual::id())->lockForUpdate()->first(); // de a uno por negocio: numeración y dos cajas a la vez
             $s = Separado::with('items.variante')->whereKey($separado->id)->lockForUpdate()->first();
+            if ($s->estado !== 'activo') throw ValidationException::withMessages(['separado' => 'Este separado ya se entregó o se canceló en otra caja.']);
+            $devolver = $devolver && $s->abonado > 0;
             if ($devolver) Caja::exigirAbierta($caja->id);
             // La prenda vuelve al inventario disponible
             foreach ($s->items as $i) {
@@ -299,7 +307,7 @@ class separadoController extends Controller
                 'estado' => 'cancelado', 'cancelado_en' => now(),
                 'motivo_cancelacion' => trim(($d['motivo'] ?? '') . ($s->abonado > 0 ? ($devolver ? ' · Se devolvieron ' . dinero($s->abonado) : ' · Los abonos (' . dinero($s->abonado) . ') no se devolvieron') : '')),
             ]);
-        });
+        }, 3);
         return redirect()->route('separados.show', $separado)->with('success', 'Separado cancelado. La prenda volvió al inventario.');
     }
 

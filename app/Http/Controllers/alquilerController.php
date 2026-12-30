@@ -280,6 +280,7 @@ class alquilerController extends Controller
     private function registrarPago(Alquiler $alquiler, Caja $caja, MetodoPago $metodo, float $monto, ?string $nota, ?string $referencia): array
     {
         return DB::transaction(function () use ($alquiler, $caja, $metodo, $monto, $nota, $referencia) {
+            Tienda::whereKey(TiendaActual::id())->lockForUpdate()->first(); // numeración de abonos con dos cajas a la vez
             $a = Alquiler::whereKey($alquiler->id)->lockForUpdate()->first();
             Caja::exigirAbierta($caja->id);
             if ($a->pos_venta_id) return [$a, null, PosVenta::find($a->pos_venta_id)];
@@ -304,7 +305,7 @@ class alquilerController extends Controller
             // Con este abono quedó pagado: se factura (el dinero ya entró con los abonos)
             $venta = $a->pagado ? $this->facturar($a, $caja, MetodoPago::pagadoConAbonos(), $a->numero) : null;
             return [$a, $abono, $venta];
-        });
+        }, 3);
     }
 
     private function respuestaPago(Alquiler $a, ?AlquilerAbono $abono, ?PosVenta $venta, string $antes = '')

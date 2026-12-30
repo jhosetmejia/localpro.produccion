@@ -111,7 +111,7 @@ class cajaController extends Controller
                         . (!empty($datos['nota_apertura']) ? '. Dijo: ' . $datos['nota_apertura'] : ''));
                 }
             }
-        });
+        }, 3);
 
         return redirect()->route('pos.index')->with('success', 'Caja abierta. ¡Buenas ventas!');
     }
@@ -242,7 +242,7 @@ class cajaController extends Controller
                 CajaSegura::evento('cerrada_por_otro', $caja, null, 'La cerró ' . Auth::user()->name);
             }
             return true;
-        });
+        }, 3);
 
         $caja->refresh();
         if (!$cerro) return redirect()->route('cajas.show', $caja)->with('success', 'Esta caja ya estaba cerrada.');

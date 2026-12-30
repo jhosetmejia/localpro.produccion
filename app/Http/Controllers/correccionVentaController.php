@@ -226,7 +226,7 @@ class correccionVentaController extends Controller
             ]);
 
             return ['sep' => $sep, 'abono' => $ultimo?->id, 'caja' => $caja?->fresh()];
-        });
+        }, 3);
 
         $s = $res['sep'];
         $msg = '✅ La venta ' . $venta->numero . ' ahora es el separado ' . $s->numero . ' con fecha ' . $s->created_at->format('d/m/Y') . '. Abonó ' . dinero($s->abonado) . ' y le falta ' . dinero($s->saldo) . '.';
@@ -303,7 +303,8 @@ class correccionVentaController extends Controller
             $pagosDet = [];
 
             if ($items->isEmpty()) {
-                // Se quitaron todos los productos: la venta queda anulada (la caja deja de contarla)
+                // Se quitaron todos los productos: la venta queda anulada (la caja deja de contarla) y el saldo a favor usado vuelve al cliente
+                foreach ($venta->pagos as $p) Devolucion::moverSaldo($p, (float) $p->monto);
                 $venta->update(['estado' => 'anulada', 'anulada_en' => now(), 'anulada_por' => Auth::id(), 'corregida_en' => now()]);
                 $totalDespues = 0.0;
             } else {
@@ -325,6 +326,7 @@ class correccionVentaController extends Controller
                 // Se cobró más de lo registrado (precio mal digitado): la diferencia se suma a ese pago
                 if ($sobra < -0.004 && ($p = $orden->first())) {
                     $nuevo = round((float) $p->monto - $sobra, 2);
+                    Devolucion::moverSaldo($p, $sobra);
                     $pagosDet[] = ['metodo' => $p->metodo->nombre ?? 'Pago', 'antes' => (float) $p->monto, 'despues' => $nuevo];
                     $extra = ($p->moneda ?? null) === 'VES' && (float) $p->monto > 0 ? ['monto_moneda' => round((float) $p->monto_moneda * $nuevo / (float) $p->monto, 2)] : [];
                     $p->update(['monto' => $nuevo] + $extra);
@@ -334,6 +336,7 @@ class correccionVentaController extends Controller
                     if ($sobra <= 0.004) break;
                     $resta = round(min($sobra, (float) $p->monto), 2);
                     $nuevo = round((float) $p->monto - $resta, 2);
+                    Devolucion::moverSaldo($p, $resta);
                     $pagosDet[] = ['metodo' => $p->metodo->nombre ?? 'Pago', 'antes' => (float) $p->monto, 'despues' => $nuevo];
                     if ($nuevo <= 0.004) $p->delete();
                     else {
@@ -348,6 +351,7 @@ class correccionVentaController extends Controller
             $metodosDet = [];
             if ($cambiosMetodo && !$items->isEmpty()) {
                 foreach (\App\Models\PosVentaPago::with('metodo')->whereIn('id', array_keys($cambiosMetodo))->get() as $p) {
+                    Devolucion::moverSaldo($p, (float) $p->monto); // ya no se paga con el saldo a favor
                     $metodosDet[] = ['antes' => $p->metodo->nombre ?? 'Pago', 'despues' => $validos[$cambiosMetodo[$p->id]]->nombre, 'monto' => (float) $p->monto];
                     $p->update(['metodo_pago_id' => $cambiosMetodo[$p->id]]);
                 }
@@ -375,7 +379,7 @@ class correccionVentaController extends Controller
             ]);
 
             return ['menos' => $totalAntes - $totalDespues, 'total' => $totalDespues, 'caja' => $caja?->fresh(), 'anulada' => $items->isEmpty()];
-        });
+        }, 3);
 
         if ($soloPago) {
             return redirect()->route('pos.ventas')->with('success', '✅ Venta ' . $venta->numero . ': se cambió la forma de pago y su caja ya quedó al día. El dueño recibe el aviso.');
