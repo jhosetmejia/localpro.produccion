@@ -60,6 +60,7 @@ class devolucionController extends Controller
         ], ['metodo_pago_id.required_if' => 'Elija cómo le devuelve el dinero al cliente.']);
 
         $dev = DB::transaction(function () use ($venta, $caja, $datos) {
+            \App\Models\Tienda::whereKey(TiendaActual::id())->lockForUpdate()->first();
             $venta = PosVenta::whereKey($venta->id)->lockForUpdate()->firstOrFail();
             if ($venta->estado !== 'pagada') {
                 throw ValidationException::withMessages(['cantidades' => 'Esta venta está anulada.']);
@@ -141,7 +142,7 @@ class devolucionController extends Controller
             ));
 
             return $dev;
-        });
+        }, 3);
 
         $bajo = (float) \App\Models\CreditoAbono::where('devolucion_id', $dev->id)->sum('monto');
         if ($bajo > 0) {
@@ -207,7 +208,7 @@ class devolucionController extends Controller
                 ]);
             }
             return $caja?->fresh();
-        });
+        }, 3);
         $msg = '✅ Devolución ' . $devolucion->codigo . ' anulada: la venta queda como estaba y el producto sale otra vez del inventario.'
             . ($devolucion->tipo === 'cambio' ? ' El saldo a favor quedó en cero.' : '');
         if ($caja && $caja->estado === 'cerrada' && $caja->diferencia !== null) {

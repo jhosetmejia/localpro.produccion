@@ -100,7 +100,7 @@ class creditoController extends Controller
             if ($debe <= 0) throw ValidationException::withMessages(['monto' => 'Este cliente no debe nada.']);
             if ($monto > $debe + 0.001) throw ValidationException::withMessages(['monto' => 'Solo debe ' . dinero($debe) . '. No puede abonar más.']);
             return Credito::abonar($creditos, $monto, ['caja_id' => $caja->id, 'metodo_pago_id' => $metodo->id, 'nota' => $d['nota'] ?? null]);
-        });
+        }, 3);
         return redirect()->route('creditos.cuenta', $cliente)->with('abono_nuevo', $abono->id)
             ->with('success', $abono->saldo_despues > 0 ? 'Abono ' . $abono->numero . ' registrado. Queda debiendo ' . dinero($abono->saldo_despues) . '.' : '¡Quedó a paz y salvo! Abono ' . $abono->numero . ' registrado.');
     }
@@ -121,7 +121,7 @@ class creditoController extends Controller
             }
             $a->update(['anulado' => true, 'nota' => mb_substr(trim(($a->nota ? $a->nota . ' · ' : '') . 'ANULADO por ' . (Auth::user()->name ?? '') . ' el ' . now()->format('d/m/Y h:i a')), 0, 255)]);
             $caja?->recalcularCierre($antes);
-        });
+        }, 3);
         return back()->with('success', 'Abono ' . $abono->numero . ' anulado: ya no cuenta en la caja y la deuda volvió a quedar como estaba.');
     }
 

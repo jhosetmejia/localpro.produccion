@@ -51,6 +51,7 @@
     <div class="b">EFECTIVO</div>
     <table>
         <tr><td>Base inicial</td><td class="r">{{ dinero($caja->monto_inicial, false) }}</td></tr>
+        @if (($egCaja = $caja->totalEgresos()) > 0)<tr><td>Gastos pagados con la caja</td><td class="r">-{{ dinero($egCaja, false) }}</td></tr>@endif
         @if (($rtCaja = $caja->totalRetiros()) > 0)<tr><td>Retiros de efectivo</td><td class="r">-{{ dinero($rtCaja, false) }}</td></tr>@endif
         <tr><td>Esperado en caja</td><td class="r">{{ dinero($caja->efectivo_esperado ?? $caja->efectivoEsperado(), false) }}</td></tr>
         <tr><td>Contado</td><td class="r">{{ $caja->efectivo_contado !== null ? dinero($caja->efectivo_contado, false) : '—' }}</td></tr>

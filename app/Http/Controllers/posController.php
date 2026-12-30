@@ -225,6 +225,8 @@ class posController extends Controller
         }
 
         $venta = DB::transaction(function () use ($datos, $caja) {
+            // De a una venta por negocio (numeración, y que dos cajas a la vez no se traben entre sí)
+            \App\Models\Tienda::whereKey(\App\Support\TiendaActual::id())->lockForUpdate()->first();
             // Bloquea las tallas/colores vendidos para que dos cajas no vendan la misma unidad
             $ids = collect($datos['items'])->pluck('variante_id')->unique();
             $variantes = ProductoVariante::with('producto:id,codigo,nombre,precio_venta,precio_costo,controla_inventario,unidad,impuesto')
@@ -459,7 +461,7 @@ class posController extends Controller
             }
 
             return $venta;
-        });
+        }, 3);
 
         return response()->json([
             'tipo_doc' => $venta->tipo_doc,
@@ -663,11 +665,13 @@ class posController extends Controller
     public function anular(PosVenta $venta)
     {
         DB::transaction(function () use ($venta) {
+            \App\Models\Tienda::whereKey(\App\Support\TiendaActual::id())->lockForUpdate()->first();
             $venta = PosVenta::whereKey($venta->id)->lockForUpdate()->first();
             if ($venta->estado !== 'pagada') {
                 return;
             }
             abort_if(Caja::whereKey($venta->caja_id)->lockForUpdate()->value('estado') !== 'abierta', 422, 'Solo se pueden anular ventas de una caja abierta.');
+            abort_if(\App\Models\Separado::where('pos_venta_id', $venta->id)->exists(), 422, 'Esta venta es un separado que ya se entregó: los abonos ya entraron a la caja. Si el cliente devuelve la prenda, haga una devolución.');
             abort_if(\App\Models\Devolucion::vigentes()->where('pos_venta_id', $venta->id)->exists(), 422, 'Esta venta tiene devoluciones; no se puede anular.');
             // Fiada: si ya abonaron no se anula; si no, la deuda desaparece con la venta
             $credito = \App\Models\Credito::where('pos_venta_id', $venta->id)->where('estado', '<>', 'anulado')->lockForUpdate()->first();
@@ -680,11 +684,13 @@ class posController extends Controller
                 }
             }
             $venta->update(['estado' => 'anulada', 'anulada_en' => now(), 'anulada_por' => Auth::id()]);
+            // Lo que pagó con saldo a favor vuelve a su nota crédito
+            foreach ($venta->pagos()->with('metodo')->get() as $p) \App\Models\Devolucion::moverSaldo($p, (float) $p->monto);
             // Si ya salió como documento electrónico, la anulación se hace con nota crédito ante la DIAN
             $nc = \App\Support\Dian\Facturador::notaCredito($venta, 'Anulación de la venta ' . $venta->numero, '2');
             \App\Support\Dian\Facturador::enviarDespues($nc);
             if ($nc) session()->flash('nc', $nc->numero);
-        });
+        }, 3);
         return back()->with('success', 'Venta anulada y prendas devueltas al inventario.' . (session('nc') ? ' Se generó la nota crédito electrónica ' . session('nc') . ' para la DIAN.' : ''));
     }
 

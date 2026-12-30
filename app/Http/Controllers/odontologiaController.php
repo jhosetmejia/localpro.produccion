@@ -342,6 +342,7 @@ class odontologiaController extends Controller
         if (!$metodo) throw ValidationException::withMessages(['metodo_id' => 'Elija cómo pagó el abono.']);
 
         $abono = DB::transaction(function () use ($plan, $d, $metodo, $caja) {
+            \App\Models\Tienda::whereKey(\App\Support\TiendaActual::id())->lockForUpdate()->first(); // numeración de abonos con dos cajas a la vez
             $p = TratamientoPlan::whereKey($plan->id)->lockForUpdate()->first();
             Caja::exigirAbierta($caja->id);
             $p->load('items');

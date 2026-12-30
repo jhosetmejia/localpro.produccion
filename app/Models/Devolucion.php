@@ -16,6 +16,21 @@ class Devolucion extends Model
 
     protected $casts = ['anulada_en' => 'datetime'];
 
+    /**
+     * Mueve el saldo a favor con el que se pagó una venta: positivo = vuelve al cliente (se anuló o corrigió la venta),
+     * negativo = se gasta más. Si el pago no es con saldo a favor no hace nada. Va dentro de una transacción.
+     */
+    public static function moverSaldo(PosVentaPago $pago, float $monto): void
+    {
+        if (!$pago->metodo || $pago->metodo->nombre !== 'Saldo a favor' || abs($monto) < 0.005) return;
+        $nc = static::where('codigo', strtoupper(trim((string) $pago->referencia)))->where('tipo', 'cambio')->whereNull('anulada_en')->lockForUpdate()->first();
+        if (!$nc && $monto > 0) return;
+        if (!$nc || (float) $nc->saldo_disponible + $monto < -0.004) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['cantidades' => 'El saldo a favor del cliente no alcanza para esa diferencia. Cobre la diferencia en una venta nueva.']);
+        }
+        $nc->update(['saldo_disponible' => min((float) $nc->total, round((float) $nc->saldo_disponible + $monto, 2))]);
+    }
+
     // Las que cuentan (sin las anuladas por error)
     public function scopeVigentes($q)
     {

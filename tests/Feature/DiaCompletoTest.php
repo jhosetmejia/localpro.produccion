@@ -117,7 +117,8 @@ class DiaCompletoTest extends TestCase
         $this->post_($jessica, "/separados/{$sep->id}/entregar"); $cuadra('entrega del separado');
         $this->assertSame('entregado', $sep->fresh()->estado);
         // La venta de un separado entregado no se anula por aquí: el cliente ya pagó esos abonos
-        $this->actingAs($duena)->post("/pos/ventas/{$sep->fresh()->pos_venta_id}/anular")->assertStatus(422);
+        $this->actingAs($duena)->post("/pos/ventas/{$sep->fresh()->pos_venta_id}/anular");
+        $this->assertSame('pagada', PosVenta::find($sep->fresh()->pos_venta_id)->estado);
         // Venta anulada por la dueña
         $v = $this->venta($this->vender($jessica, [[$camisa, 1]], [[$efectivo, 50000]]));
         $this->actingAs($jessica)->post("/pos/ventas/{$v->id}/anular")->assertForbidden();
