@@ -27,6 +27,22 @@
                 <tr class="{{ $v->estado === 'anulada' ? 'opacity-50' : '' }}">
                     <td class="fw-bold">{{ $v->numero }}
                         @if ($v->documento)<small class="d-block fw-bold" style="color:{{ $v->documento->estado_info[1] }}">{{ $v->tipo_doc === 'fe' ? 'FE' : 'POS-e' }} · {{ $v->documento->estado_info[0] }}</small>@endif
+                        <button type="button" class="vp-ver" data-vp="{{ $v->id }}" aria-label="Ver los productos de la venta {{ $v->numero }}"><i class="fa-regular fa-eye"></i> {{ $v->items->count() === 1 ? '1 producto' : $v->items->count() . ' productos' }}</button>
+                        <template id="vp-{{ $v->id }}" data-numero="{{ $v->numero }}">
+                            <p class="text-muted small mb-2">{{ $v->created_at->format('d/m/Y h:i a') }} · {{ $v->cliente_nombre ?? 'Mostrador' }}</p>
+                            @foreach ($v->items as $i)
+                            @php $fotoVp = $i->variante?->producto?->foto_url; @endphp
+                            <div class="vp-item">
+                                @if ($fotoVp)<img src="{{ $fotoVp }}" alt="" loading="lazy">@else<span class="vp-sin"><i class="fa-solid fa-box"></i></span>@endif
+                                <div class="vp-txt"><b>{{ $i->descripcion }}</b>
+                                    @if ($i->talla || $i->color)<small>{{ implode(' · ', array_filter([$i->talla, $i->color])) }}</small>@endif
+                                    <small>{{ cantidad($i->cantidad) }} x {{ dinero($i->precio) }}</small></div>
+                                <b class="text-nowrap">{{ dinero($i->subtotal) }}</b>
+                            </div>
+                            @endforeach
+                            @if ($v->descuento > 0)<div class="vp-tot"><span>Descuento</span><span>-{{ dinero($v->descuento) }}</span></div>@endif
+                            <div class="vp-tot fw-bold fs-5"><span>Total</span><span>{{ dinero($v->total) }}</span></div>
+                        </template>
                     </td>
                     <td class="text-nowrap">{{ $v->created_at->format('d/m/Y h:i a') }}</td>
                     <td>{{ $v->user->name ?? '—' }}</td>
@@ -60,4 +76,40 @@
         {{ $ventas->links('pagination::bootstrap-5') }}
     </div>
 </div>
+
+{{-- Productos de la venta: una sola ventana para toda la lista --}}
+<div class="modal fade" id="vpModal" tabindex="-1" aria-labelledby="vpTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius:22px">
+            <div class="modal-header border-0 pb-0"><h5 class="modal-title fw-bold" id="vpTitulo">Venta</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body" id="vpCuerpo"></div>
+        </div>
+    </div>
+</div>
 @endsection
+
+@push('css')
+<style>
+.vp-ver{display:block;border:0;background:none;padding:4px 0;font-size:.78rem;font-weight:500;color:#6b7570;white-space:nowrap}
+.vp-ver:hover,.vp-ver:focus-visible{color:#0b0d0c;text-decoration:underline}
+.vp-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e8ece9}
+.vp-item img,.vp-sin{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}
+.vp-sin{display:grid;place-items:center;background:#eef3ef;color:#6b7570}
+.vp-txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.vp-txt small{display:block;color:#6b7570}
+.vp-tot{display:flex;justify-content:space-between;padding-top:10px}
+</style>
+@endpush
+
+@push('js')
+<script>
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('.vp-ver');
+    if (!b) return;
+    var t = document.getElementById('vp-' + b.dataset.vp);
+    document.getElementById('vpTitulo').textContent = 'Venta ' + t.dataset.numero;
+    document.getElementById('vpCuerpo').replaceChildren(t.content.cloneNode(true));
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('vpModal')).show();
+});
+</script>
+@endpush

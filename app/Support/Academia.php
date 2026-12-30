@@ -233,6 +233,7 @@ class Academia
                         '¿Restaurante, cafetería o granja? Use <b>Pedidos</b>: el mesero toma el pedido en el celular, caja lo cobra, la cocina (o la cafetería, las entradas…) lo ve en su pantalla y al mesero le suena cuando está listo. El manual completo está en <b>Pedidos → Cómo funciona</b>.',
                     ], 'tip' => 'Revise la transferencia en su celular ANTES de entregar el producto.'],
                     ['titulo' => 'Devoluciones y cambios', 'min' => 2, 'accion' => ['pos.ventas', 'Ver ventas'], 'contenido' => [
+                        'Para ver <b>qué se vendió</b>, en Ventas toque <b>👁 productos</b> debajo del número de la venta: salen la foto, la talla o color, la cantidad y el precio.',
                         'Busque la venta original y haga la <b>devolución</b> desde ahí: el producto vuelve al inventario y la plata sale de la caja.',
                         'Si registró una devolución <b>por error</b>, el dueño o el administrador entra a <b>Corregir venta</b> de esa venta y toca <b>Anular devolución</b>.',
                         'Nunca borre una venta para "corregir": haga la devolución. Así queda registro de todo.',
