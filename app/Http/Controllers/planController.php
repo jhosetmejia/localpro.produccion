@@ -83,7 +83,7 @@ class planController extends Controller
         return view('plan.pagos', [
             'tienda' => $tienda,
             'pagos' => $pagos,
-            'ultimo' => (clone $aprobados)->latest('periodo_hasta')->first(),
+            'ultimo' => (clone $aprobados)->dePlan()->latest('periodo_hasta')->first(),
             // En la moneda en que paga el negocio (pesos, o dólares en Venezuela)
             'totalPagado' => (clone $aprobados)->get()->sum(fn ($p) => ($p->moneda ?: 'COP') === $tienda->moneda_cobro ? (float) $p->monto : ($tienda->moneda_cobro === 'COP' ? $p->monto_cop : (float) $p->monto)),
             'numPagos' => (clone $aprobados)->count(),
@@ -148,6 +148,22 @@ class planController extends Controller
         return redirect()->away($url);
     }
 
+    // Ampliar productos: va directo a pagar el paquete (pago único). Al aprobarse, el límite sube solo
+    public function ampliar()
+    {
+        $tienda = TiendaActual::tienda();
+        $uso = TiendaActual::uso('productos');
+        if (!$uso || $uso['gratis'] || $tienda->plan_vencido) {
+            return redirect()->route('plan.index')->withErrors('Para ampliar sus productos primero active un plan.');
+        }
+        if (!self::wompiActivo() || \App\Support\AmpliarProductos::precioPara($tienda) <= 0) {
+            return redirect()->route('plan.index')->withErrors('El pago en línea no está disponible en este momento. Intente más tarde.');
+        }
+        $pago = \App\Support\AmpliarProductos::crearPago($tienda, Auth::id(), 'Pagado por ' . Auth::user()->name . ' desde Mi plan');
+
+        return redirect()->away(Wompi::urlCheckout($pago, route('plan.retorno', ['ref' => $pago->referencia]), Auth::user()->email, Auth::user()->name, $tienda->telefono));
+    }
+
     // Wompi devuelve al cliente aquí con ?id=<transacción>: se confirma de una vez (el aviso de Wompi y la conciliación son respaldo)
     public function retorno(Request $request)
     {
@@ -160,6 +176,11 @@ class planController extends Controller
             }
         }
         $r = redirect()->route('plan.index');
+        if ($pago?->es_ampliacion && $pago->estado !== 'rechazado') {
+            return $r->with('success', $pago->estado === 'aprobado'
+                ? '¡Pago aprobado! Ya tiene ' . $pago->concepto . '. Es un pago único: no se le vuelve a cobrar.'
+                : 'Su pago está en proceso. Los ' . $pago->concepto . ' se suman solos apenas Wompi lo confirme (normalmente en pocos minutos).');
+        }
         return match ($pago?->estado) {
             'aprobado' => $r->with('success', '¡Pago aprobado! Su plan ' . ($pago->plan->nombre ?? '') . ' quedó activo hasta el ' . optional($pago->periodo_hasta)->format('d/m/Y') . '. El comprobante de pago (para su contador) está abajo, en el historial de pagos.' . ($pago->donacion ? ' 🎁 ¡Gracias por su donación para los niños de Pasto! Lo invitaremos a la entrega en diciembre.' : '')),
             'rechazado' => $r->withErrors('El pago no fue aprobado. Puede intentarlo de nuevo con otro medio de pago.'),

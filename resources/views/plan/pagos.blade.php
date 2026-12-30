@@ -78,7 +78,7 @@
                         @foreach ($pagos as $pg)
                             <tr>
                                 <td class="small">{{ $pg->created_at->format('d/m/Y') }}<br><span class="text-muted">{{ $pg->referencia }}</span></td>
-                                <td><b>{{ $pg->plan->nombre ?? 'Plan' }}</b>@if ($pg->estado === 'aprobado')<br><small class="text-muted">{{ $pg->duracion_texto }}</small>@endif</td>
+                                <td><b>{{ $pg->concepto }}</b>@if ($pg->estado === 'aprobado')<br><small class="text-muted">{{ $pg->duracion_texto }}</small>@endif</td>
                                 <td class="small">{{ $pg->periodo_desde ? $pg->periodo_desde->format('d/m/Y') . ' → ' . optional($pg->periodo_hasta)->format('d/m/Y') : '—' }}</td>
                                 <td class="text-end fw-bold">{{ $pg->monto_texto }}</td>
                                 <td><span class="badge {{ $pg->estado === 'aprobado' ? 'bg-success' : ($pg->estado === 'pendiente' ? 'bg-warning text-dark' : 'bg-danger') }}">{{ $pg->estado === 'aprobado' ? 'Pagado' : ucfirst($pg->estado) }}</span></td>

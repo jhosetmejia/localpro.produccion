@@ -7,9 +7,8 @@
 </div>
 @endif
 @php
-    // Planes pagos (productos): no se muestra el conteo; avisa cuando está por llenarse o se llenó y lo manda a LocalPro a ampliar
+    // Planes pagos (productos): no se muestra el conteo; avisa cuando está por llenarse o se llenó y paga ahí mismo el paquete extra
     $soloAlLimite = $uso && $que === 'productos' && !$uso['gratis'];
-    $urlAmpliar = $soloAlLimite ? \App\Support\AmpliarProductos::urlWhatsapp(\App\Support\TiendaActual::tienda(), $uso['max']) : null;
 @endphp
 @php
     // Recién creada la cuenta no se muestra "Pásate a Pro": solo en los últimos 15 días de la prueba, si ya venció o si llenó el límite
@@ -21,17 +20,17 @@
 <div class="lp-limite lleno">
     <div class="lp-limite-t">
         <b><i class="fa-solid fa-box-open me-1"></i>Llegaste a tus {{ number_format($uso['max'], 0, ',', '.') }} productos</b>
-        <small>Comunícate con LocalPro para ampliar tus productos: <b>{{ \App\Support\AmpliarProductos::oferta() }}</b>.</small>
+        <small>Amplíe ya: <b>{{ \App\Support\AmpliarProductos::oferta() }}</b>.</small>
     </div>
-    <a href="{{ $urlAmpliar ?: route('plan.index') }}" @if ($urlAmpliar) target="_blank" rel="noopener" @endif class="lp-limite-btn"><i class="fa-brands fa-whatsapp me-1"></i>Ampliar con LocalPro</a>
+    @include('plan._ampliar', ['clase' => 'lp-limite-btn'])
 </div>
 @elseif ($uso['actual'] >= $uso['max'] - 20)
 <div class="lp-limite">
     <div class="lp-limite-t">
         <b><i class="fa-solid fa-box me-1"></i>Le quedan {{ $uso['max'] - $uso['actual'] }} productos de {{ number_format($uso['max'], 0, ',', '.') }}</b>
-        <small>Cuando necesite más, LocalPro le amplía: {{ \App\Support\AmpliarProductos::oferta() }}.</small>
+        <small>Cuando necesite más: {{ \App\Support\AmpliarProductos::oferta() }}.</small>
     </div>
-    <a href="{{ $urlAmpliar ?: route('plan.index') }}" @if ($urlAmpliar) target="_blank" rel="noopener" @endif class="lp-limite-btn"><i class="fa-brands fa-whatsapp me-1"></i>Ampliar</a>
+    @include('plan._ampliar', ['clase' => 'lp-limite-btn'])
 </div>
 @endif
 @elseif ($uso && ($uso['actual'] >= $uso['max'] || ($finPrueba && ($uso['gratis'] || $uso['actual'] >= $uso['max'] * 0.8))))

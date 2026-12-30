@@ -24,7 +24,7 @@ class FallaPago
                 $datos = array_merge([
                     'negocio' => $pago->tienda ? $pago->tienda->nombre . ' (#' . $pago->tienda_id . ')' : '#' . $pago->tienda_id,
                     'telefono' => $pago->tienda->telefono ?? null,
-                    'plan' => $pago->plan->nombre ?? null,
+                    'plan' => $pago->concepto,
                     'valor' => $pago->monto_texto,
                     'referencia' => $pago->referencia,
                     'medio' => data_get($pago->respuesta, 'payment_method_type'),

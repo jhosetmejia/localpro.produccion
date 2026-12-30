@@ -3,11 +3,14 @@
 namespace App\Support;
 
 use App\Models\Ajuste;
+use App\Models\PagoSuscripcion;
 use App\Models\Tienda;
+use Illuminate\Support\Str;
 
 /**
  * Paquetes de productos extra para planes pagos (ej. $20.000 por cada 100 productos más).
  * El precio y la cantidad se cambian en Admin → Planes y cobros.
+ * 2026-12-29 (Jhoset): se paga en línea desde Mi plan (pago único) y el límite sube solo al aprobarse; ya no manda a WhatsApp.
  */
 class AmpliarProductos
 {
@@ -44,19 +47,26 @@ class AmpliarProductos
     /** Frase corta: "$20.000 por cada 100 productos más" (US$5 o su valor en Bs en Venezuela) */
     public static function oferta(?Tienda $tienda = null): string
     {
-        return self::precioTexto($tienda) . ' por cada ' . self::cantidad() . ' productos más';
+        return self::precioTexto($tienda) . ' por cada ' . self::cantidad() . ' productos más (pago único)';
     }
 
-    /** Enlace de WhatsApp a soporte de LocalPro para pedir la ampliación (o null si no hay número) */
-    public static function urlWhatsapp(?Tienda $tienda, int $max): ?string
+    /** Crea el pago pendiente de un paquete. Al aprobarse (PagoSuscripcion::aprobar) se suman los productos. */
+    public static function crearPago(Tienda $tienda, ?int $usuario, ?string $nota = null): PagoSuscripcion
     {
-        $tel = preg_replace('/\D/', '', (string) Ajuste::valor('soporte_whatsapp'));
-        if (!$tel) {
-            return null;
-        }
-        $msg = 'Hola LocalPro 👋 Llegué al límite de ' . number_format($max, 0, ',', '.') . ' productos en mi tienda '
-            . ($tienda?->nombre ?? '') . ($tienda?->codigo ? ' (' . $tienda->codigo . ')' : ' (#' . $tienda?->id . ')')
-            . ' y quiero ampliar: ' . self::oferta($tienda) . '.';
-        return 'https://wa.me/' . $tel . '?text=' . rawurlencode($msg);
+        $moneda = $tienda->moneda_cobro;
+        $monto = round(self::precioPara($tienda), 2);
+        return PagoSuscripcion::create([
+            'tienda_id' => $tienda->id,
+            'plan_id' => null, // no es un plan: así no cuenta como venta ni renovación
+            'productos_extra' => self::cantidad(),
+            'monto' => $monto,
+            'moneda' => $moneda,
+            'cobro_cop' => Moneda::esExtranjera($moneda) ? Moneda::aCop($monto, $moneda) : null,
+            'metodo' => 'wompi',
+            'referencia' => 'LP-EXT-' . $tienda->id . '-' . now()->format('ymdHis') . '-' . Str::upper(Str::random(4)),
+            'estado' => 'pendiente',
+            'registrado_por' => $usuario,
+            'nota' => $nota,
+        ]);
     }
 }

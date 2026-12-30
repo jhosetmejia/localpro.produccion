@@ -6,6 +6,24 @@
 // palabra clave primero), 'descripcion' (máx. ~155), 'keywords' (lo que la gente busca en Google) y 'faq' (preguntas y respuestas).
 // El botón de registro lleva el tipo de negocio del rol y ?desde=blog:slug para saber qué artículo trajo al cliente.
 return [
+    'ampliar-productos-del-sistema-de-inventario' => [
+        'titulo' => 'Más productos en su sistema de inventario: amplíe el límite con un solo pago',
+        'resumen' => '¿Su catálogo creció y llegó al límite del plan? En LocalProo paga en línea, una sola vez, y los productos nuevos quedan disponibles solos.',
+        'fecha' => '29 de diciembre de 2026',
+        'publicado' => '2026-12-29',
+        'minutos' => 2,
+        'icono' => 'fa-boxes-stacked',
+        'rol' => 'negocios',
+        'seo_titulo' => 'Sistema de inventario para muchos productos | LocalProo',
+        'descripcion' => 'Amplíe el límite de productos de su inventario con un pago único en línea: tarjeta, PSE, Nequi o Bancolombia. Sin mensualidad extra.',
+        'keywords' => ['sistema de inventario para muchos productos', 'programa de inventario para tienda', 'ampliar productos inventario', 'software de inventario pago único', 'inventario para ferretería'],
+        'faq' => [
+            ['¿Me cobran la ampliación cada mes?', 'No. Es un pago único por cada paquete de productos. Lo que se renueva es su plan.'],
+            ['¿Tengo que escribirle a alguien para que me la activen?', 'No. Apenas se aprueba el pago, los productos se suman solos.'],
+            ['¿Puedo ampliar más de una vez?', 'Sí. Cada pago suma otro paquete a los que ya tiene.'],
+            ['¿Los productos ocultos cuentan para el límite?', 'No. Solo cuentan los productos activos.'],
+        ],
+    ],
     'trabajar-desde-casa-como-asesor-comercial' => [
         'titulo' => 'Trabajar desde casa como asesor comercial: cómo funciona y cómo se gana',
         'resumen' => 'Qué hace un asesor comercial independiente de LocalPro, cómo se paga la comisión y cómo reconocer una oferta seria de trabajo desde casa.',

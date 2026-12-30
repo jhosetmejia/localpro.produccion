@@ -148,13 +148,13 @@ class Comisiones
         $desde = now()->subDays(self::DIAS_ACTIVO);
         $pagos = PagoSuscripcion::query()
             ->whereIn('tienda_id', \App\Models\Tienda::where('asesor_id', $asesor->id)->select('id'))
-            ->where('estado', 'aprobado')->where('monto', '>', 0)
+            ->where('estado', 'aprobado')->where('monto', '>', 0)->dePlan()
             ->where('referencia', 'not like', PagoSuscripcion::PREFIJO_PRUEBA . '%')
             ->where('updated_at', '>=', $desde)
             ->get(['id', 'tienda_id']);
 
         foreach ($pagos as $p) {
-            $antes = PagoSuscripcion::where('tienda_id', $p->tienda_id)->where('estado', 'aprobado')->where('monto', '>', 0)
+            $antes = PagoSuscripcion::dePlan()->where('tienda_id', $p->tienda_id)->where('estado', 'aprobado')->where('monto', '>', 0)
                 ->where('referencia', 'not like', PagoSuscripcion::PREFIJO_PRUEBA . '%')->where('id', '<', $p->id)->exists();
             if (!$antes) {
                 return true; // primer pago real de ese negocio = venta nueva

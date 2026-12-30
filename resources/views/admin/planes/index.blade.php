@@ -138,7 +138,7 @@
         <h3>Últimos pagos</h3>
         <ul class="lp-list">
             @forelse ($pagos as $pg)
-            <li><div class="av"><i class="fa-solid fa-file-invoice-dollar"></i></div><div class="t"><b>{{ $pg->tienda->nombre ?? '—' }} · {{ $pg->plan->nombre ?? '' }}</b><small>{{ $pg->created_at->format('d/m/Y H:i') }} · {{ ucfirst($pg->metodo) }} · {{ $pg->referencia }}</small></div>
+            <li><div class="av"><i class="fa-solid fa-file-invoice-dollar"></i></div><div class="t"><b>{{ $pg->tienda->nombre ?? '—' }} · {{ $pg->concepto }}</b><small>{{ $pg->created_at->format('d/m/Y H:i') }} · {{ ucfirst($pg->metodo) }} · {{ $pg->referencia }}</small></div>
                 <span class="badge {{ $pg->estado === 'aprobado' ? 'bg-success' : ($pg->estado === 'pendiente' ? 'bg-warning text-dark' : 'bg-danger') }}">{{ ucfirst($pg->estado) }}</span><span class="m">{{ $pg->monto_texto }}</span></li>
             @empty
             <li class="lp-empty">Aún no hay pagos.</li>

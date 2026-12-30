@@ -79,7 +79,7 @@ class Canales
         $ids = $tiendas->pluck('id');
         $primera = self::primeraVisita($ids->all());
         $usan = DB::table('pos_ventas')->whereIn('tienda_id', $ids)->where('estado', 'pagada')->distinct()->pluck('tienda_id')->flip();
-        $pagan = PagoSuscripcion::whereIn('tienda_id', $ids)->where('estado', 'aprobado')->where('monto', '>', 0)
+        $pagan = PagoSuscripcion::dePlan()->whereIn('tienda_id', $ids)->where('estado', 'aprobado')->where('monto', '>', 0)
             ->where('referencia', 'not like', PagoSuscripcion::PREFIJO_PRUEBA . '%')
             ->whereNotIn('plan_id', Plan::whereIn('nombre', Plan::CREADOR_PLANES)->pluck('id'))->distinct()->pluck('tienda_id')->flip();
         foreach ($tiendas as $x) {
