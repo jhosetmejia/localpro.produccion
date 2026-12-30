@@ -37,6 +37,7 @@ with sync_playwright() as pw:
     for motor, equipo, nombre in ((pw.webkit, 'iPhone 13', 'iphone'), (pw.chromium, 'Pixel 5', 'android')):
         nav = motor.launch()
         p = nav.new_context(**pw.devices[equipo]).new_page()
+        p.add_init_script("try{localStorage.setItem('lp_guia_ios', String(Date.now()))}catch(e){}")  # la guía de instalar ya se vio
         errores = []
         p.on('pageerror', lambda e: errores.append(str(e)[:200]))
         x = 'cel' + nombre
