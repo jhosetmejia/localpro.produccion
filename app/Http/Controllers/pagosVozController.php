@@ -48,7 +48,7 @@ class pagosVozController extends Controller
         abort_unless($t, 404);
         $d = $request->validate([
             'proveedor' => ['required', Rule::in(array_keys(PagosVoz::PROVEEDORES))],
-            'email' => 'required|email|max:150', 'clave' => 'required|string|max:200',
+            'email' => 'required|email|max:150', 'clave' => 'required|string|max:200', 'nombre' => 'nullable|string|max:60',
         ], ['email.email' => 'Escriba un correo válido.', 'clave.required' => 'Pegue la contraseña de aplicación.']);
         $email = mb_strtolower(trim($d['email']));
         if (!CorreoPago::where('email', $email)->exists() && CorreoPago::count() >= PagosVoz::MAX_CORREOS) {
@@ -58,7 +58,7 @@ class pagosVozController extends Controller
         if (preg_match('/[\r\n\0]/', $clave)) return back()->withErrors('La contraseña no es válida.');
         $primero = !CorreoPago::exists();
         try {
-            PagosVoz::conectar($t->id, $d['proveedor'], $email, $clave);
+            PagosVoz::conectar($t->id, $d['proveedor'], $email, $clave, trim((string) ($d['nombre'] ?? '')) ?: null);
         } catch (\Throwable $e) {
             return back()->withInput($request->except('clave'))->withErrors('No se pudo conectar ' . $email . ': ' . Correo::limpiar($e->getMessage()));
         }
@@ -90,7 +90,7 @@ class pagosVozController extends Controller
         return response()->json([
             'activo' => true, 'ultimo' => $ultimo, 'error' => PagosVoz::error($id),
             'pagos' => $pagos->map(fn ($p) => [
-                'id' => $p->id, 'valor' => dinero($p->monto), 'banco' => $p->banco, 'pagador' => $conNombre ? $p->pagador : null, 'frase' => PagosVoz::frase($p, $conNombre),
+                'id' => $p->id, 'valor' => dinero($p->monto), 'banco' => $p->cuenta ?: $p->banco, 'pagador' => $conNombre ? $p->pagador : null, 'frase' => PagosVoz::frase($p, $conNombre),
             ])->values(),
         ]);
     }

@@ -12,7 +12,7 @@ class PagoAnunciado extends Model
 
     protected $table = 'pagos_anunciados';
 
-    protected $fillable = ['tienda_id', 'banco', 'monto', 'pagador', 'huella', 'nota', 'texto', 'anunciar', 'avisado_en'];
+    protected $fillable = ['tienda_id', 'banco', 'cuenta', 'monto', 'pagador', 'huella', 'nota', 'texto', 'anunciar', 'avisado_en'];
 
     protected $casts = ['monto' => 'float', 'anunciar' => 'boolean', 'avisado_en' => 'datetime', 'texto' => 'encrypted'];
 }

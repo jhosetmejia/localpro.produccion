@@ -119,7 +119,7 @@ class PagosVozTest extends TestCase
         $t = Tienda::where('slug', 'voz-3')->first();
         // Tres correos: el primero caído, los otros dos sirven (el aviso va dirigido a abril@prueba.co)
         PagosVoz::$servidor = ['tcp://127.0.0.1', 19143];
-        PagosVoz::conectar($t->id, 'gmail', 'otro@prueba.co', 'x'); PagosVoz::conectar($t->id, 'gmail', 'abril@prueba.co', 'x');
+        PagosVoz::conectar($t->id, 'gmail', 'otro@prueba.co', 'x'); PagosVoz::conectar($t->id, 'gmail', 'abril@prueba.co', 'x', 'Nequi de María');
         $this->assertSame(['7:5', '7:5'], CorreoPago::withoutGlobalScopes()->where('tienda_id', $t->id)->pluck('leido')->all());
         CorreoPago::withoutGlobalScopes()->where('email', 'otro@prueba.co')->update(['clave' => 'dañada']); // no se puede descifrar: falla solo ese
         PagosVoz::guardar($t->id, ['activo' => true, 'nombre' => true]);
@@ -131,6 +131,7 @@ class PagosVozTest extends TestCase
         for ($i = 0; $i < 2; $i++) { $this->travel(PagosVoz::CADA + 1)->seconds(); PagosVoz::revisarSiToca($t->id); }
         $this->assertStringContainsString('otro@prueba.co', (string) PagosVoz::error($t->id));
         $this->assertStringNotContainsString('abril@prueba.co', (string) PagosVoz::error($t->id));
+        $this->assertSame('Nequi de María', $q()->first()?->cuenta);
         proc_terminate($pr);
         $this->assertSame([1, 12000.0, true], [$q()->count(), $q()->first()?->monto, (bool) $q()->first()?->anunciar]);
         Dkim::$dns = null; PagosVoz::$servidor = null;

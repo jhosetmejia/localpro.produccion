@@ -12,12 +12,13 @@
         <div class="col-lg-5">
             <div class="lp-box">
                 <h3>Mis correos de pagos</h3>
-                <p class="fw-semibold" style="color:#4b5550">Agregue el correo donde le avisa cada banco. Si Nequi le escribe a uno y Bancolombia a otro, ponga los dos (máximo {{ $max }}).</p>
+                <p class="fw-semibold" style="color:#4b5550">Agregue todas las cuentas donde le pagan, aunque estén a nombre de personas distintas: solo ponga el correo donde avisa cada una (hasta {{ $max }} correos). Si varios bancos avisan al mismo correo, agréguelo una sola vez.</p>
                 <ul class="lp-list">
                     @foreach ($correos as $c)
                     <li>
                         <div class="av"><i class="fa-solid fa-envelope"></i></div>
-                        <div class="t" style="min-width:0"><b style="overflow-wrap:anywhere">{{ $c->email }}</b>
+                        <div class="t" style="min-width:0"><b style="overflow-wrap:anywhere">{{ $c->nombre ?: $c->email }}</b>
+                            @if ($c->nombre)<small class="d-block" style="overflow-wrap:anywhere">{{ $c->email }}</small>@endif
                             @if ($c->error)<small class="d-block" style="color:#b0173f">{{ $c->error }} Agréguelo otra vez con una contraseña nueva.</small>
                             @else<small class="d-block" style="color:#11702f">Conectado</small>@endif
                         </div>
@@ -29,6 +30,8 @@
                     <summary class="fw-bold" style="cursor:pointer">{{ $correos->isEmpty() ? 'Agregar mi correo' : 'Agregar otro correo o cambiar una contraseña' }}</summary>
                     <form method="post" action="{{ route('pagos-voz.agregar') }}" autocomplete="off" class="mt-2">
                         @csrf
+                        <label class="form-label fw-bold" for="pvNombre">Nombre de la cuenta <small class="text-muted fw-normal">(opcional, para reconocerla)</small></label>
+                        <input name="nombre" id="pvNombre" class="form-control mb-2" value="{{ old('nombre') }}" maxlength="60" placeholder="Ej: Nequi de María">
                         <label class="form-label fw-bold" for="pvProv">El correo es de</label>
                         <select name="proveedor" id="pvProv" class="form-select mb-2" data-nativo>
                             @foreach ($proveedores as $k => $p)<option value="{{ $k }}" @selected(old('proveedor') === $k)>{{ $p[0] }}</option>@endforeach
@@ -62,7 +65,7 @@
                         <div><b>Bancolombia:</b> entre a la Sucursal Virtual → Ajustes → Seguridad → Alertas y Notificaciones (pide la clave dinámica). Escoja el correo y un valor mínimo bajito, para que avise también las ventas pequeñas.</div></li>
                     <li class="mb-2"><b>Compruebe que sí llega.</b> Pida que le pasen $1.000 a su llave y busque el correo del banco en su bandeja de entrada.</li>
                     <li class="mb-2"><b>Cree la contraseña de aplicación.</b> En Gmail: active la verificación en dos pasos y créela en <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a> con el nombre "LocalPro". Son 16 letras.</li>
-                    <li class="mb-2"><b>Agréguelo arriba</b> con "Probar y agregar". Si otro banco le avisa a otro correo, repita con ese.</li>
+                    <li class="mb-2"><b>Agréguelo arriba</b> con "Probar y agregar". Repita con cada cuenta. Si el correo es de otra persona, que ella misma cree y escriba su contraseña.</li>
                     <li><b>Toque "Probar sonido"</b> en cada celular o computador de la caja. Listo.</li>
                 </ol>
                 <p class="small mt-3 mb-0" style="color:#7a5600"><i class="fa-solid fa-shield-halved me-1"></i>LocalPro solo abre los correos de Nequi y Bancolombia, guarda la contraseña cifrada y nunca pide claves del banco. Aun así, esa contraseña permite entrar a todo el buzón: use un correo aparte para el negocio. La puede borrar cuando quiera aquí y en su cuenta de Google.</p>
@@ -85,7 +88,7 @@
                     @forelse ($pagos as $p)
                     <li>
                         <div class="av"><i class="fa-solid {{ $p->anunciar ? 'fa-check' : 'fa-circle-question' }}"></i></div>
-                        <div class="t"><b>{{ $p->monto === null ? 'Valor sin leer' : dinero($p->monto) }}</b><small>{{ $p->pagador ? $p->pagador . ' · ' : '' }}{{ $p->banco }} · {{ $p->avisado_en?->format('d/m h:i a') }}</small>
+                        <div class="t"><b>{{ $p->monto === null ? 'Valor sin leer' : dinero($p->monto) }}</b><small>{{ $p->pagador ? $p->pagador . ' · ' : '' }}{{ $p->banco }}{{ $p->cuenta ? ' · ' . $p->cuenta : '' }} · {{ $p->avisado_en?->format('d/m h:i a') }}</small>
                             @if ($p->nota)<small class="d-block" style="color:#a86b00">{{ $p->nota }}</small>@endif
                             @if ($p->texto)<details><summary class="small fw-bold">Ver el aviso</summary><small style="white-space:pre-line;overflow-wrap:anywhere">{{ $p->texto }}</small></details>@endif
                         </div>

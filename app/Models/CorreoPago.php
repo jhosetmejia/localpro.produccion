@@ -12,7 +12,7 @@ class CorreoPago extends Model
 
     protected $table = 'correos_pagos';
 
-    protected $fillable = ['tienda_id', 'email', 'proveedor', 'clave', 'leido', 'error'];
+    protected $fillable = ['tienda_id', 'email', 'nombre', 'proveedor', 'clave', 'leido', 'error'];
 
     protected $casts = ['clave' => 'encrypted'];
 
