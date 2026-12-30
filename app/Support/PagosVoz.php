@@ -83,7 +83,7 @@ class PagosVoz
     private static function revisar(int $tienda): void
     {
         $c = self::config($tienda);
-        $cuenta = $c['activo'] ? RedCuenta::correo()->where('tienda_id', $tienda)->where('estado', '<>', 'desconectada')->find($c['cuenta']) : null;
+        $cuenta = $c['activo'] ? RedCuenta::withoutGlobalScopes()->correo()->where('tienda_id', $tienda)->where('estado', '<>', 'desconectada')->find($c['cuenta']) : null;
         if (!$cuenta || !($cfg = $cuenta->correo_config)) return;
 
         $imap = Correo::abrir($cfg);

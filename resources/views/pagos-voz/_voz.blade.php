@@ -2,6 +2,9 @@
 @include('pedidos._sonido')
 <style>
 .pv-btn{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;border:0;border-radius:999px;background:#0b0d0c;color:#a6f34a;font:800 .82rem 'Plus Jakarta Sans',system-ui,sans-serif;padding:.6rem .95rem;box-shadow:0 8px 22px -8px rgba(0,0,0,.6);cursor:pointer}
+.sb-nav-fixed .pv-btn{bottom:calc(72px + env(safe-area-inset-bottom))}
+@media (min-width:992px){.sb-nav-fixed .pv-btn{left:260px}}
+@media (max-width:900px){.app~.pv-btn{bottom:calc(88px + env(safe-area-inset-bottom))}}
 .pv-btn.on{padding:.6rem .75rem;opacity:.85}
 .pv-btn.mal{background:#ffcc33;color:#0b0d0c;opacity:1}
 .pv-aviso{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translate(-50%,-20px);z-index:3000;width:min(420px,calc(100vw - 28px));background:linear-gradient(135deg,#a6f34a,#2fd15a 45%,#16b34a);color:#0b0d0c;border-radius:22px;padding:1rem 1.2rem;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 18px 44px -14px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.25s}
