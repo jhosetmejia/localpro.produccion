@@ -119,6 +119,9 @@ fi
 # ---------- 2b) Fallas que ya se arreglaron (deploy/fallas-resueltas.txt) ----------
 [ -f "$RAIZ/deploy/fallas-resueltas.txt" ] && (cd "$RAIZ" && run timeout 20 $PHP artisan localpro:opiniones --resolver="$RAIZ/deploy/fallas-resueltas.txt" >/dev/null 2>&1) || true
 
+# ---------- 2c) Llave propia para bajar el código (repositorio privado) ----------
+[ -f "$RAIZ/deploy/llave-github.sh" ] && bash "$RAIZ/deploy/llave-github.sh" "$RAIZ" || true
+
 # ---------- 3) Reporte de estado ----------
 TOKEN=$(cat /etc/localpro-estado-token 2>/dev/null || true)
 [ -n "$TOKEN" ] || exit 0
@@ -133,6 +136,8 @@ set +o pipefail   # en el reporte, que no haya errores (grep sin resultados) no 
   echo "Enlace de fotos: $(readlink -f "$RAIZ/public/storage" 2>/dev/null) $(tail -1 "$EST/enlace-fotos" 2>/dev/null)"
   echo "Versión en el servidor: $(run git log -1 --format='%h %s' 2>/dev/null | cut -c1-120)"
   echo "Versión en GitHub:      ${REMOTO:0:7}"
+  echo "Llave de GitHub: $(cat "$EST/llave-github" 2>/dev/null || echo "sin crear")"
+  [ "$(cat "$EST/llave-github" 2>/dev/null)" = "lista" ] || cat /etc/localpro-github/llave.pub 2>/dev/null
   echo "Última actualización:   $(cat "$EST/ultima-actualizacion" 2>/dev/null || echo 'ninguna aún')"
   echo "Última orden:           $(cat "$EST/resultado-orden" 2>/dev/null || echo 'ninguna')"
   echo "Disco: $(df -h --output=pcent,avail / | tail -1)   Memoria libre: $(free -m | awk '/Mem/{print $7" MB de "$2" MB"}')   Carga: $(cut -d' ' -f1-3 /proc/loadavg)"
