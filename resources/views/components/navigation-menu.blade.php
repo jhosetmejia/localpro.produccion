@@ -490,6 +490,14 @@
                     Métodos de pago
                 </a>@endif
                 @endcan
+                @can('editar-negocio')
+                @if (!$tiendaMenu?->pais || $tiendaMenu->pais === 'CO')
+                <a class="nav-link {{ $on('pagos-voz.*') }}" href="{{ route('pagos-voz.index') }}">
+                    <div class="sb-nav-link-icon"><i class="fa-solid fa-volume-high"></i></div>
+                    Pagos en voz <span class="badge rounded-pill ms-auto" style="background:#a6f34a;color:#0b0d0c;font-size:.6rem">NUEVO</span>
+                </a>
+                @endif
+                @endcan
                 @canany(['editar-negocio', 'usar-pos'])
                 <a class="nav-link {{ $on('impresora.*') }}" href="{{ route('impresora.edit') }}">
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-print"></i></div>

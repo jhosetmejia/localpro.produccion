@@ -19,7 +19,7 @@ class MiaGuia
             '- Arriba: Panel. Luego, según el negocio: Tomar pedidos, Pedidos por cobrar, Pantalla de cocina (restaurantes), Vender (POS), Tiquetera, Separados y abonos, Créditos (fiados), Alquiler, Plataforma 360, Cotizaciones, Mi caja, Ventas, Egresos, Reportes, Nómina, Cierres de caja. Consultorios: Hoy en consulta, Agenda de citas, Pacientes. Funerarias: Obituarios, Pantallas. Eventos: Eventos y entradas.',
             '- Sección Inventario: Productos (o "Productos y servicios"), Existencias, Resumen y conteo, Entradas de mercancía, Categorías, Mis redes, Editar videos · App, LP Chat.',
             '- Sección Contactos: Aprende, Clientes, Vender más, Proveedores.',
-            '- Sección Mi negocio: Datos del negocio, Facturación DIAN, Mis enlaces, Mi carta, Impresora, Personalizar menú, Mi plan, Comparta y gane, Usuarios.',
+            '- Sección Mi negocio: Datos del negocio, Facturación DIAN, Mis enlaces, Mi carta, Pagos en voz, Impresora, Personalizar menú, Mi plan, Comparta y gane, Usuarios.',
             'No existe un menú "Administración > ..." para estas opciones: se entra directo por su nombre en el menú. Si no ve una opción, puede estar escondida en Mi negocio → Personalizar menú (botón "Mostrar todo") o su usuario no tiene permiso (lo da el dueño en Usuarios).',
         ]);
     }
@@ -45,6 +45,12 @@ class MiaGuia
                 '- Editar: en la lista, botón "Editar" del producto. También: "Subir foto", "Etiquetas", "Desactivar" (se acabó: deja de ofrecerse sin borrarlo) / "Activar", "Ocultar", "Eliminar" / "Restaurar".',
                 '- Filtros de la lista: Activos, Productos, Servicios, Poco stock, Agotados, Ocultos; y "Escanear" con la cámara para buscar.',
                 '- Etiquetas con código de barras: botones "Ver todas las etiquetas" y "Etiquetas para mercancía nueva" arriba en Productos.',
+            ])],
+            [['pagos en voz', 'voz', 'pago recibido', 'anunci', 'suene', 'parlante', 'llave', 'bre-b', 'breb', 'comprobante falso'], implode("\n", [
+                'PAGOS EN VOZ (la caja dice "Pago recibido" cuando entra plata por llave o transferencia) · '.$r('pagos-voz.index'),
+                '- Funciona con los correos de aviso de Nequi y Bancolombia. Otros bancos todavía no. Primero se conecta el correo donde avisa el banco, en Mis redes → Cuentas.',
+                '- Mi negocio → "Pagos en voz": elegir el correo, encender y "Guardar". Luego "Probar sonido" en cada celular o computador. Suena con la página de la caja (POS) o de Pagos en voz abierta, no con el celular bloqueado.',
+                '- Depende de lo que tarde el correo del banco. Es una ayuda: en ventas grandes se debe revisar la cuenta antes de entregar. No registra la venta ni mueve la caja.',
             ])],
             [['carta', 'menu del restaurante', 'subir pdf', 'pdf', 'qr', 'escane', 'qr de las mesas'], implode("\n", [
                 'MI CARTA (restaurantes y cafeterías) · '.$r('carta.index'),

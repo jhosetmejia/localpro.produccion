@@ -722,6 +722,10 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::get('/metodos-pago', [metodoPagoController::class, 'index'])->name('metodos-pago.index');
     Route::post('/metodos-pago', [metodoPagoController::class, 'store'])->name('metodos-pago.store');
     Route::put('/metodos-pago/{metodo}', [metodoPagoController::class, 'update'])->name('metodos-pago.update');
+    // Pagos en voz: la caja dice "Pago recibido" cuando el banco avisa por correo
+    Route::get('/pagos-en-voz', [\App\Http\Controllers\pagosVozController::class, 'index'])->name('pagos-voz.index');
+    Route::post('/pagos-en-voz', [\App\Http\Controllers\pagosVozController::class, 'guardar'])->middleware('throttle:20,1')->name('pagos-voz.guardar');
+    Route::get('/pagos-en-voz/estado', [\App\Http\Controllers\pagosVozController::class, 'estado'])->middleware('throttle:120,1')->name('pagos-voz.estado');
     // Mis enlaces (página tipo Linktree del negocio)
     Route::prefix('mis-enlaces')->name('enlaces.')->controller(\App\Http\Controllers\enlacesController::class)->group(function () {
         Route::get('/', 'index')->name('index');
