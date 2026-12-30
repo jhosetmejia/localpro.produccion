@@ -34,10 +34,10 @@
                             @php $fotoVp = $i->variante?->producto?->foto_url; @endphp
                             <div class="vp-item">
                                 @if ($fotoVp)<img src="{{ $fotoVp }}" alt="" loading="lazy">@else<span class="vp-sin"><i class="fa-solid fa-box"></i></span>@endif
-                                <div class="vp-txt"><b>{{ $i->descripcion }}</b>
+                                <div class="vp-fila"><div class="vp-txt"><b>{{ $i->descripcion }}</b>
                                     @if ($i->talla || $i->color)<small>{{ implode(' · ', array_filter([$i->talla, $i->color])) }}</small>@endif
                                     <small>{{ cantidad($i->cantidad) }} x {{ dinero($i->precio) }}</small></div>
-                                <b class="text-nowrap">{{ dinero($i->subtotal) }}</b>
+                                <b class="text-nowrap fs-5">{{ dinero($i->subtotal) }}</b></div>
                             </div>
                             @endforeach
                             @if ($v->descuento > 0)<div class="vp-tot"><span>Descuento</span><span>-{{ dinero($v->descuento) }}</span></div>@endif
@@ -92,10 +92,12 @@
 <style>
 .vp-ver{display:block;border:0;background:none;padding:4px 0;font-size:.78rem;font-weight:500;color:#6b7570;white-space:nowrap}
 .vp-ver:hover,.vp-ver:focus-visible{color:#0b0d0c;text-decoration:underline}
-.vp-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e8ece9}
-.vp-item img,.vp-sin{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}
-.vp-sin{display:grid;place-items:center;background:#eef3ef;color:#6b7570}
+.vp-item{padding:0 0 14px;margin-bottom:14px;border-bottom:1px solid #e8ece9}
+.vp-fila{display:flex;align-items:flex-start;gap:12px;padding-top:12px}
+.vp-item img{display:block;width:100%;height:min(380px,48vh);border-radius:16px;object-fit:contain;background:#fff}
+.vp-sin{display:grid;place-items:center;height:120px;border-radius:16px;font-size:2rem;background:#eef3ef;color:#6b7570}
 .vp-txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.vp-txt b{font-size:1.1rem}
 .vp-txt small{display:block;color:#6b7570}
 .vp-tot{display:flex;justify-content:space-between;padding-top:10px}
 </style>
