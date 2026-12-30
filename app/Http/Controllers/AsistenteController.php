@@ -344,7 +344,7 @@ TXT;
         try {
             if ($request->user() && \App\Support\TiendaActual::id()) {
                 $datos = \App\Support\MiaDatos::para($request->user(), $d['mensaje'], $previo ?? '');
-                if (\App\Support\MiaDatos::conDatos($datos)) {
+                if (\App\Support\MiaDatos::conDatos($datos) && ! preg_match('/\bc[oó]mo\b|\bd[oó]nde\b/iu', $d['mensaje'])) {
                     $guia = \App\Support\MiaGuia::mapa(); // la respuesta son números, no pasos: así cabe en el cupo por minuto de la IA
                 }
             }

@@ -173,7 +173,7 @@
                 <li><b>🔥 Promociones y liquidaciones</b>: el negocio pone "precio antes" y "precio ahora" y la tienda en línea muestra solo el precio tachado, el % de descuento y una sección de ofertas.</li>
                 <li><b>Vendedores con metas</b>: el dueño les pone meta (en dinero o en número de ventas) y ellos ven cuánto les falta, sin ver las ganancias.</li>
                 <li>Reportes: cuánto vendió, cuánto ganó, hora pico, todo a Excel. Con el botón <b>Año</b> ve cuánto vendió, cuánto gastó y cuánto le quedó en cada mes; en <b>Este mes</b>, día por día, con o sin gastos.</li>
-                <li><b>Mía responde con los datos del negocio</b>: el dueño le pregunta "¿qué es lo que más vendo y en qué talla?" o "¿cuánto gané este mes?" y ella le contesta. Cada empleado solo recibe lo que tiene permiso de ver.</li>
+                <li><b>Mía responde con los datos del negocio</b>: el dueño le pregunta "¿qué es lo que más vendo y en qué talla?" o "¿cuánto gané este mes?" y ella le contesta. Cada empleado solo recibe lo que tiene permiso de ver. También enseña paso a paso: abrir la caja, crear un egreso, cambiar una foto, poner un descuento…</li>
                 <li>Se instala como <b>app en el celular</b>; sin instalar programas.</li>
                 <li><b>1 mes gratis con todo</b> (hasta 100 productos y usuarios ilimitados) y luego solo {{ $f($plan) }} al año.</li>
             </ul>

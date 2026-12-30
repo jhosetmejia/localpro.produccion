@@ -38,6 +38,51 @@ class MiaGuia
                 '- Borrar: botón de la caneca 🗑️ al lado del egreso (mismas reglas). Si había salido de la caja, vuelve a sumarse al efectivo.',
                 '- El vendedor ve los suyos y los de sus compañeros; no ve los que anota el administrador.',
             ])],
+            [['imagen', 'imagenes', 'foto', 'logo', 'portada'], implode("\n", [
+                'IMÁGENES: cambiar una foto o el logo (si solo dice "una imagen", pregúntele cuál: ¿de un producto, el logo o la de sus enlaces?)',
+                '- Foto de un producto: Productos ('.$r('productos.index').') → busque el producto → "Editar" → en "Foto" elija la nueva (en el celular puede tomarla con la cámara) → "Guardar cambios". La nueva reemplaza a la anterior. Si el producto no tiene foto, toque "Subir foto" en la lista.',
+                '- Si el producto tiene colores: en "Editar", más abajo, cada color puede llevar su propia foto.',
+                '- Logo del negocio: Mi negocio → "Datos del negocio" ('.$r('negocio.edit').') → al final, "Logo" → elija la imagen (PNG o JPG, máximo 2 MB; para el tiquete se ve mejor en blanco y negro) → "Guardar cambios". Para quitarlo: casilla "Quitar logo".',
+                '- Foto de "Mis enlaces": Mis enlaces ('.$r('enlaces.index').') → "Perfil y diseño" → "Foto de perfil" → "Guardar perfil". Si no sube una, usa el logo.',
+            ])],
+            [['clave', 'contrasena', 'mi correo', 'mi cuenta', 'mi celular', 'mi nombre', 'cerrar sesion', 'salir del sistema', 'codigo de comercio'], implode("\n", [
+                'MI CUENTA Y CLAVE · '.$r('cuenta.edit'),
+                '- Abajo del menú de la izquierda toque su nombre → "Mi cuenta y clave". Ahí cambia Nombre y Celular / WhatsApp → "Guardar".',
+                '- Cambiar la clave: en "Cambiar clave" escriba Clave actual, Clave nueva (mínimo 8 caracteres) y "Repita la clave nueva" → "Guardar".',
+                '- El correo con el que entra no se cambia ahí. Si olvidó la clave y no puede entrar: '.$r('password.request'),
+                '- La clave de un vendedor la cambia el dueño en Usuarios → "Editar" o "Compartir accesos por WhatsApp".',
+                '- Salir: toque su nombre → "Cerrar sesión".',
+            ])],
+            [['categoria'], implode("\n", [
+                'CATEGORÍAS · '.$r('categorias.index'),
+                '- Crear: menú Categorías → en "Nueva categoría" escriba el nombre (ej. Chaquetas) y, si quiere, una descripción → "Agregar".',
+                '- Cambiar el nombre, ocultar o eliminar: en "Sus categorías", los botones al lado de cada una.',
+                '- Ponerla a un producto: Productos → "Editar" → "Categoría" → "Guardar cambios".',
+            ])],
+            [['metodo de pago', 'metodos de pago', 'medio de pago', 'forma de pago nueva', 'nequi', 'daviplata', 'addi', 'sistecredito'], implode("\n", [
+                'MÉTODOS DE PAGO · '.$r('metodos-pago.index'),
+                '- Crear: menú Métodos de pago → "Nuevo método" → Nombre (ej. Bancolombia QR, Addi) y "Orden en el POS" → marque "Es efectivo" solo si es plata en billetes (cuenta en el cuadre de caja y puede dar cambio) → "Crear". Sale de una vez al cobrar.',
+                '- Cambiarlo o dejar de usarlo: en "Métodos del negocio" toque el lápiz; quite "Activo" para que no salga en la caja → "Guardar".',
+            ])],
+            [['promo', 'descuento', 'oferta', 'liquidacion', 'rebaj'], implode("\n", [
+                'DESCUENTOS Y PROMOCIONES',
+                '- Descuento en una venta: Vender (POS) ('.$r('pos.index').') → agregue los productos → en "Descuento" escriba el valor en plata (no el porcentaje) → "Cobrar". Si pasa del tope que puso el dueño, al cobrar pide la clave del dueño.',
+                '- Producto en promoción: Productos ('.$r('productos.index').') → "Editar" → marque "Está en promoción o liquidación" → en "Precio antes" ponga el precio viejo y en "Precio de venta" el rebajado → "Guardar cambios". En la tienda en línea sale como oferta, con el precio anterior tachado.',
+            ])],
+            [['instal', 'aplicacion', 'la app', 'como app', 'icono en el celular'], implode("\n", [
+                'INSTALAR LOCALPRO EN EL CELULAR',
+                '- Entre desde el celular a su panel → abra el menú ☰ → toque su nombre (abajo) → "Instalar la app". En Android sale el instalador; en iPhone le muestra los pasos: Compartir → Agregar a inicio. Queda con su ícono, sin tienda de aplicaciones.',
+            ])],
+            [['compart', 'mi tienda', 'mi catalogo', 'enlace de la tienda', 'link de la tienda'], implode("\n", [
+                'COMPARTIR SU TIENDA EN LÍNEA · '.$r('negocio.edit'),
+                '- Mi negocio → "Datos del negocio" → sección "Tienda en línea" → "Copiar" y pegue el enlace en WhatsApp o en sus redes; "Ver" la abre. Debe estar marcada "Tienda en línea visible al público".',
+                '- Un producto sale ahí si tiene foto (o marcó "Mostrar aunque no tenga foto") y no está oculto.',
+            ])],
+            [['cantidad', 'unidades', 'ajust', 'cambiar stock', 'cambio el stock', 'sumar stock', 'mas tallas', 'agregar tallas', 'agrego tallas'], implode("\n", [
+                'CAMBIAR CANTIDADES Y TALLAS DE UN PRODUCTO',
+                '- Productos ('.$r('productos.index').') → en el producto, botón "Tallas" (o "Stock" si no tiene tallas). Agregar: en "Agregar tallas y colores" toque las tallas y colores y ponga "Cantidad de cada una". Corregir lo que hay: en "Inventario por talla y color", botón "Stock" de esa talla.',
+                '- Si llegó mercancía de un proveedor es mejor "Entradas de mercancía" ('.$r('entradas.index').'): suma al inventario y guarda el costo.',
+            ])],
             [['producto', 'servicio', 'precio', 'foto', 'importar', 'excel', 'talla', 'color', 'codigo de barras', 'etiqueta', 'catalogo', 'agotado', 'desactivar', 'ocultar'], implode("\n", [
                 'PRODUCTOS · '.$r('productos.index'),
                 '- Crear: Productos → botón "Nuevo producto" (o "Nuevo servicio"). Paso 1 ¿Qué va a vender? (Producto: lleva inventario · Servicio: sin stock), nombre, precio de venta, se vende por (unidad, metro, kilo, litro...), foto (opcional; sin foto no sale en el catálogo a menos que marque "Mostrar aunque no tenga foto"), "Mostrar en el catálogo en línea". Paso 2 ¿Cuántas unidades tiene? (cantidad, o tallas/colores con "Este producto tiene tallas o colores" → escribir tallas y colores separados por coma → Aplicar → cantidad de cada una), código de barras (puede escanearlo con el botón Escanear). Paso 3 Categoría, precio de costo, código, descripción, "Controlar inventario" (apagar para comidas preparadas o servicios). Botón Guardar.',
@@ -66,7 +111,7 @@ class MiaGuia
                 '- En el POS: busque o escanee el producto (botón de la cámara) → "Agregar a la venta". A la derecha "Venta actual" (botón Vaciar para empezar de cero). Botón "Cobrar" (tecla F2): elegir forma de pago, cliente (puede crear uno con "Nuevo" o seguir sin cliente), "Usar saldo a favor (nota crédito)" si tiene, y la casilla "El cliente pide factura electrónica" (necesita cliente con cédula o NIT y correo). "Confirmar venta" (Enter). Después: "Imprimir tiquete", "Enviar factura por WhatsApp" o "Nueva venta".',
                 '- Arriba del POS: "Mi turno" (ventas de su turno), "Cerrar caja", "Panel". En Venezuela, botón "Tasa" para la tasa del día en bolívares.',
             ])],
-            [['correg', 'anul', 'devol', 'cambio', 'me equivoque', 'error en la venta', 'forma de pago', 'venta olvidada', 'olvide registrar', 'ventas', 'era un separado', 'era separado', 'fue un separado', 'pasar a separado', 'pase como venta', 'anular devolucion', 'anular la devolucion', 'devolucion por error', 'deshacer', 'nota credito'], implode("\n", [
+            [['correg', 'anul', 'devol', 'un cambio', 'cambio de talla', 'cambio de prenda', 'cambio de producto', 'cambiar la prenda', 'cambiar una prenda', 'me equivoque', 'error en la venta', 'forma de pago', 'venta olvidada', 'olvide registrar', 'ventas', 'era un separado', 'era separado', 'fue un separado', 'pasar a separado', 'pase como venta', 'anular devolucion', 'anular la devolucion', 'devolucion por error', 'deshacer', 'nota credito'], implode("\n", [
                 'VENTAS HECHAS: corregir, cambiar pago, devolver, anular · '.$r('pos.ventas'),
                 '- Menú Ventas: lista con N.º, fecha, vendedor, cliente, pago y total. Botones de cada venta: tiquete 🧾, "Corregir venta (error al digitar)" (ícono de lápiz con cuadro), "Cambiar forma de pago" (ícono de billete), "Cambio o devolución" (ícono de flechas), factura y WhatsApp.',
                 '- Ver qué productos se vendieron: en Ventas, debajo del número de cada venta, toque "👁 N productos". Se abre una ventana con foto, talla o color, cantidad, precio y total.',
@@ -75,7 +120,7 @@ class MiaGuia
                 '- "Registrar venta olvidada": botón arriba en Ventas, para una venta que no se anotó a tiempo.',
                 '- Anular: en Mi caja (caja abierta), en "Ventas del turno", botón rojo 🚫 de la venta; las cosas vuelven al inventario y no suma en la caja. Solo si su usuario tiene el permiso de anular.',
             ])],
-            [['abrir caja', 'cerrar caja', 'cerrar la caja', 'cierro la caja', 'cierro caja', 'abro la caja', 'cuadre', 'cierre', 'turno', 'base', 'efectivo', 'mi caja', 'faltante', 'sobrante', 'diferencia'], implode("\n", [
+            [['abrir caja', 'abrir la caja', 'abri caja', 'abri la caja', 'abro caja', 'abre caja', 'abre la caja', 'apertura', 'saco plata', 'sacar plata', 'saco efectivo', 'sacar efectivo', 'retir', 'cerrar caja', 'cerrar la caja', 'cierro la caja', 'cierro caja', 'abro la caja', 'cuadre', 'cierre', 'turno', 'base', 'efectivo', 'mi caja', 'faltante', 'sobrante', 'diferencia'], implode("\n", [
                 'CAJA: abrir, ver y cerrar · '.$r('cajas.actual'),
                 '- Abrir: Mi caja (o al entrar al POS) → "Abrir caja": base de caja y nota → "Abrir caja e ir al POS". Si la base no es la misma plata que quedó en el último cierre, el vendedor debe escribir en la nota por qué.',
                 '- Ver el turno: Mi caja → ventas del turno; botones "Ir al POS" y "Cerrar caja". El dueño también ve cuánto debe haber, los movimientos y el resumen por método de pago. "Retirar efectivo de la caja": para sacar plata a mitad de turno (valor y quién la recibe); no es un gasto.',
@@ -142,11 +187,12 @@ class MiaGuia
                 '- Menú Cotizaciones → "Nueva cotización". En la lista: filtrar por fechas y estado, buscar, y tocar una para verla, mandarla por WhatsApp o en PDF.',
                 '- Cuando el cliente la acepta: abra la cotización → "Pasar a venta". Se abre la caja con los productos, los precios cotizados y el cliente ya puestos; solo falta "Cobrar" (también se puede fiar). Lo escrito a mano, sin producto creado, no pasa: la caja lo avisa en "Revise". No sale en cotizaciones con fecha de alquiler (esas usan "Pasar a alquiler").',
             ])],
-            [['impresora', 'imprimir', 'tiquete sale', 'comanda', 'papel'], implode("\n", [
+            [['impresora', 'imprimir', 'imprimo', 'recibo', 'reimprim', 'copia del', 'tiquete sale', 'comanda', 'papel'], implode("\n", [
                 'IMPRESORA · '.$r('impresora.edit'),
                 '- Mi negocio → Impresora: elegir "Impresora de caja" (tiquetes, facturas, cuadre, recibos) o "Impresora de cocina" (comandas). Ajustar medidas, "Letra más oscura (negrita)" si sale pálido, si aplica solo a este computador o a todos → "Imprimir prueba" y "Guardar". "Valores de fábrica" para volver a como venía.',
+                '- Volver a imprimir el recibo de una venta: menú Ventas → busque la venta → botón del tiquete 🧾.',
             ])],
-            [['datos del negocio', 'logo', 'nit', 'nombre del negocio', 'tienda en linea', 'catalogo en linea', 'direccion de mi tienda', 'pie del tiquete', 'modulo', 'menu', 'esconder', 'no me aparece', 'no veo', 'personalizar'], implode("\n", [
+            [['datos del negocio', 'mi negocio', 'telefono', 'whatsapp del negocio', 'direccion', 'logo', 'nit', 'nombre del negocio', 'tienda en linea', 'catalogo en linea', 'direccion de mi tienda', 'pie del tiquete', 'modulo', 'menu', 'esconder', 'no me aparece', 'no veo', 'personalizar'], implode("\n", [
                 'DATOS DEL NEGOCIO, TIENDA EN LÍNEA Y MENÚ',
                 '- Mi negocio → "Datos del negocio" ('.$r('negocio.edit').'): nombre, NIT, tipo de negocio, dirección, WhatsApp, correo, dirección del catálogo en línea, mensaje al pie del tiquete, logo. Sección "Tienda en línea": copiar/ver el enlace, "Tienda en línea visible al público" y qué productos mostrar (solo con existencias o todos). Sección Caja: "Pedir siempre el cliente para cobrar". Botón "Guardar cambios".',
                 '- Mi negocio → "Personalizar menú" ('.$r('menu.edit').'): marcar lo que se muestra; botones "Guardar menú", "Usar lo sugerido" y "Mostrar todo".',
@@ -179,9 +225,11 @@ class MiaGuia
     /** Temas que tienen que ver con lo que pregunta (máx. 3). */
     public static function para(string $texto): string
     {
+        $temas = self::temas();
         $t = mb_strtolower(\Illuminate\Support\Str::ascii($texto));
+        $t .= self::corregidas($t, $temas); // "cmabio la imajen" también se entiende
         $hits = [];
-        foreach (self::temas() as $i => [$claves, $txt]) {
+        foreach ($temas as $i => [$claves, $txt]) {
             $n = 0;
             foreach ($claves as $c) {
                 if (str_contains($t, $c)) {
@@ -197,11 +245,36 @@ class MiaGuia
 
         // 2026-12-23: cada tema va marcado como de SU pantalla (Mía estaba pasando los botones de Reportes a Egresos)
         $txt = array_map(fn ($x) => '=== PANTALLA: '.strtok($x, "\n")." (estos botones son SOLO de esta pantalla) ===\n".trim((string) strstr($x, "\n")), $txt);
-        $botones = MiaPantallas::botones($texto);
+        $botones = MiaPantallas::botones($t);
 
-        return "CÓMO SE HACE (pasos reales del panel; usa SOLO estos, no inventes otros):\n".self::mapa()
+        return "CÓMO SE HACE (pasos reales del panel; usa SOLO estos, no inventes otros):\n"
+            .'CÓMO EXPLICARLO: si pregunta cómo hacer algo, ayúdale TÚ de una vez: pasos cortos y numerados (1., 2., 3.), uno por renglón, máximo 6, con los nombres exactos y el link de la pantalla (aquí puedes pasarte de 4 frases). No mandes a los cursos ni pidas datos si los pasos están aquí. '
+            .'Termina preguntando si le salió. Si ya lo intentó y no pudo, pregunta en qué paso va o qué mensaje le sale. Si la pregunta sirve para dos cosas, pregunta cuál.'."\n".self::mapa()
             .($txt ? "\n\n".implode("\n\n", $txt) : '')
             .($botones !== '' ? "\n\n".$botones : '');
+    }
+
+    /** Palabras mal escritas que se parecen a una clave ("cmabio", "imajen", "catergoria"): se agregan bien escritas. Solo de 6 letras o más. */
+    private static function corregidas(string $t, array $temas): string
+    {
+        $claves = array_merge(...array_column($temas, 0));
+        $buenas = array_unique(array_filter(preg_split('/ +/', implode(' ', $claves)), fn ($p) => strlen($p) >= 6));
+        $r = '';
+        foreach (array_unique(preg_split('/[^a-z0-9]+/', $t, -1, PREG_SPLIT_NO_EMPTY)) as $p) {
+            if (strlen($p) < 6 || collect($buenas)->contains(fn ($b) => str_starts_with($p, $b))) {
+                continue;
+            }
+            $letras = count_chars($p, 3).strlen($p);
+            foreach ($buenas as $b) {
+                $d = levenshtein($p, $b);
+                if ($d === 1 || ($d === 2 && (strlen($p) >= 9 || $letras === count_chars($b, 3).strlen($b)))) {
+                    $r .= ' '.$b;
+                    break;
+                }
+            }
+        }
+
+        return $r;
     }
 
     /** Los pasos escritos a mano de las pantallas dadas (para revisar la respuesta). Sin pantallas, todos. */

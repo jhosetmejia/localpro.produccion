@@ -48,6 +48,7 @@ class MiaPantallas
         'Resumen y conteo' => ['inventario.resumen', ['inventario'], ['conteo', 'inventario']],
         'Entradas de mercancía' => ['entradas.index', ['entrada'], ['mercancia', 'surtido']],
         'Categorías' => ['categorias.index', ['categoria'], ['categoria']],
+        'Métodos de pago' => ['metodos-pago.index', ['metodo-pago'], ['metodo de pago', 'metodos de pago', 'medio de pago']],
         'Mis redes' => ['redes.index', ['redes'], ['mis redes', 'facebook', 'instagram', 'programar publicacion']],
         'Clientes' => ['clientes.index', ['cliente'], ['cliente']],
         'Vender más' => ['vender.index', ['vender', 'cliente'], ['vender mas']],

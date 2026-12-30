@@ -44,8 +44,10 @@ class MiaDatos
             .'Usa SOLO los números de aquí abajo, sin calcular ni suponer otros, y di siempre de qué fechas son.';
 
         $t = self::plano($mensaje.' '.$previo);
-        // "¿Cómo registro una venta?" es de pasos, no de datos
-        $pasos = (bool) preg_match('/\b(como|donde) (se |puedo |hago (para )?|le |lo |la )?(hag|hac|registr|cre[aoe]|anul|corri[jg]|agreg|pong|pon|camb|imprim|edit|borr|elimin|configur|activ|vend[oe]r?\b|cobr|devuelv)/', self::plano($mensaje));
+        // "¿Cómo registro una venta?" es de pasos; "¿cómo van mis ventas?" o "¿cuánto vendí?" son datos
+        $m = self::plano($mensaje);
+        $pasos = preg_match('/\b(como|donde|en que parte|abrir|cerrar|crear|cambiar|subir|anular|borrar|eliminar|editar|registrar|agregar|configurar|imprimir|corregir|devolver|poner|quitar|activar|desactivar|instalar|conectar)\b/', $m)
+            && ! preg_match('/\bcomo (me |nos |le )?(va|van|voy|vamos|esta|estan|estoy|estuvo|fue|fueron|ando|anda)\b|\b(cuant[oa]s?|cual(es)?|que (producto|talla|color|vend|es lo)\w*|mas vendid\w*|lo que mas)\b/', $m);
         $quiere = fn (string $r) => (bool) preg_match('/\b('.$r.')/', $t);
         $ventas = $quiere('vend|venta|factur|gan[aeo]|utilidad|rentab|talla|color|mejor|promedio|vendedor|report|como (va|voy)');
         $stock = $quiere('qued|stock|exist|inventari|agot|hay |tengo|surtir|pedir|comprar|quiet|rota');

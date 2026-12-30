@@ -58,6 +58,23 @@ class MiaDatosTest extends TestCase
         return $p === false ? '' : substr($sistema, $p);
     }
 
+    public function test_mia_sabe_los_pasos(): void
+    {
+        foreach ([
+            'como creo un egreso' => 'EGRESOS', 'como anoto un gasto' => 'EGRESOS', 'como abri caja' => 'CAJA: abrir', 'abrir la caja' => 'CAJA: abrir', 'como saco plata de la caja' => 'CAJA: abrir',
+            'como cmabio una imagen' => 'IMÁGENES', 'como cambio la imajen' => 'IMÁGENES', 'como cambio el logo' => 'IMÁGENES', 'como cambio mi clave' => 'MI CUENTA', 'como creo una categoria' => 'CATEGORÍAS',
+            'como creo un metodo de pago' => 'MÉTODOS DE PAGO', 'como hago un descuento' => 'DESCUENTOS', 'como hago una promocion' => 'DESCUENTOS', 'como instalo la app en el celular' => 'INSTALAR',
+            'como comparto mi tienda' => 'COMPARTIR', 'como agrego tallas' => 'CAMBIAR CANTIDADES', 'como imprimo un recibo' => 'IMPRESORA', 'como hago una devolucion' => 'VENTAS HECHAS', 'como fio' => 'CRÉDITOS', 'como creo un producto' => 'PRODUCTOS',
+        ] as $pregunta => $tema) {
+            $this->assertStringContainsString("=== PANTALLA: $tema", \App\Support\MiaGuia::para($pregunta), $pregunta);
+        }
+        $this->assertStringNotContainsString('VENTAS HECHAS', \App\Support\MiaGuia::para('como cambio mi clave'));
+        // Los nombres que dan los pasos nuevos existen de verdad en las pantallas
+        foreach (['Entra a Categorías, en "Nueva categoría" escribe el nombre y toca "Agregar".', 'Entra a Métodos de pago, "Nuevo método" y toca "Crear".', 'Entra a Productos, toca "Editar" y luego "Guardar cambios".', 'En Datos del negocio usa "Quitar logo" y toca "Guardar cambios".'] as $r) {
+            $this->assertSame([], \App\Support\MiaPantallas::inventados($r), $r);
+        }
+    }
+
     public function test_mia_responde_con_los_datos_de_cada_negocio(): void
     {
         [$t, $duena, $juan] = $this->tienda('a');
@@ -109,6 +126,8 @@ class MiaDatosTest extends TestCase
 
         // Una pregunta de pasos sigue siendo de pasos; fiados y vendedores no revientan
         $this->assertStringContainsString('SIN DATOS EN ESTA PREGUNTA', $this->pregunta($duena, 'como registro una venta olvidada'));
+        foreach (['como fio', 'como cierro la caja', 'como anoto un gasto', 'crear un egreso'] as $q) $this->assertStringContainsString('SIN DATOS EN ESTA PREGUNTA', $this->pregunta($duena, $q));
+        $this->assertStringContainsString('Vendido en total', $this->pregunta($duena, 'como van mis ventas'));
         $this->assertStringContainsString('Fiados hoy', $this->pregunta($duena, 'cuanto me deben de fiado'));
         $r = $this->pregunta($duena, 'que vendedor vendio mas este año y que es lo que menos rota');
         $this->assertStringContainsString('Juan $1.200.000', $r);

@@ -124,7 +124,7 @@ body:has(#pfn-as.abierto){overflow:hidden}
   var CHIPS = D.tema === 'trabajo'
     ? [['📱 ¿Qué hay que hacer?', 'hacer'], ['💸 ¿Cómo se gana?', 'pago'], ['✍️ Quiero inscribirme', 'inscribir']]
     : D.sesion
-    ? [['🎓 ¿Cómo hago…?', 'aprende'], ['💳 Mi plan', 'precios'], ['🧰 Funciones', 'funciones'], ['🙋 Hablar con alguien', 'humano']]
+    ? [['🔓 ¿Cómo abro la caja?', '?'], ['🧾 ¿Cómo creo un egreso?', '?'], ['🖼️ ¿Cómo cambio una foto?', '?'], ['📈 ¿Qué es lo que más vendo?', '?'], ['🎓 Cursos', 'aprende'], ['💳 Mi plan', 'precios'], ['🙋 Hablar con alguien', 'humano']]
     : [['👤 Crear cuenta gratis', 'cuenta'], ['💳 Precios', 'precios'], ['🧰 ¿Qué hace?', 'funciones'], ['🔑 Olvidé mi clave', 'clave'], ['🙋 Hablar con alguien', 'humano']];
   var CLAVES = [
     ['inscribir', ['trabajo', 'vacante', 'empleo', 'hoja de vida', 'asesor']],
@@ -211,7 +211,15 @@ body:has(#pfn-as.abierto){overflow:hidden}
   }
   CHIPS.forEach(function (c) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = c[0];
-    b.onclick = function () { chips.style.display = 'none'; burbuja(c[0], 'yo'); responder(c[1]); };
+    b.onclick = function () {
+      chips.style.display = 'none';
+      if (c[1] === '?') { // pregunta de ejemplo: la contesta Mía con los pasos o los datos de su negocio
+        box.querySelector('[data-in]').value = c[0].replace(/^[^¿]+/, '');
+        var f = box.querySelector('[data-form]'); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event('submit', { cancelable: true }));
+        return;
+      }
+      burbuja(c[0], 'yo'); responder(c[1]);
+    };
     chips.appendChild(b);
   });
   var iniciado = false;
