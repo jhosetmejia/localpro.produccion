@@ -35,11 +35,11 @@ class RequiereTienda
 
         // Plan Gratis (2026-12-30, Jhoset): al terminar la prueba o el plan sigue vendiendo con lo básico. Lo Pro se ve, pero
         // bloqueado: no se puede usar ni guardar nada (App\Support\Pro decide qué es gratis).
-        if ($motivo = \App\Support\Pro::bloqueo($tienda, $user, $request)) {
+        $motivo = \App\Support\Pro::bloqueo($tienda, $user, $request);
+        view()->share(['lpPlanBloqueado' => $motivo !== null, 'lpPlanMotivo' => $motivo]);
+        if ($motivo) {
             if ($request->expectsJson()) return response()->json(['message' => $motivo], 402);
             if (!$request->isMethod('GET')) return redirect()->route($user->can('editar-negocio') ? 'plan.index' : 'panel')->withErrors($motivo);
-            view()->share('lpPlanBloqueado', true);
-            view()->share('lpPlanMotivo', $motivo);
         }
 
         // Mientras no termine los pasos de configuración, el dueño sigue en el asistente
