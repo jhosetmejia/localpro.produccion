@@ -20,6 +20,7 @@ return [
         'faq' => [
             ['¿Puedo ver años anteriores?', 'Sí. Con las flechas al lado del año pasa a los anteriores. Se ven las ventas que registró en LocalProo.'],
             ['¿El total ya descuenta las devoluciones?', 'Sí. Cada mes muestra lo vendido menos las devoluciones hechas en ese mes, igual que "Ventas netas".'],
+            ['¿La ganancia ya tiene restados los gastos?', 'Sí. Se restan los egresos que anote en LocalProo, por ejemplo arriendo, servicios y pagos a empleados. La compra de mercancía se descuenta al venderse, con el precio de costo.'],
             ['¿Lo puedo pasar a Excel?', 'Sí. Con "Año" elegido, toque "Exportar a Excel" → "Ventas del periodo" y baja las ventas de todo ese año.'],
         ],
     ],

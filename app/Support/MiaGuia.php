@@ -132,7 +132,8 @@ class MiaGuia
             [['reporte', 'ganancia', 'cuanto vendi', 'informe', 'exportar', 'lo mas vendido', 'estadistica'], implode("\n", [
                 'REPORTES · '.$r('reportes.index'),
                 '- Menú Reportes ("¿Cómo va su negocio?"): elegir Desde y Hasta → "Ver". Muestra ventas por día, lo más vendido (unidades, vendido, ganancia), por vendedor y por método de pago.',
-                '- Ver todo el año: botón "Año". Sale "Ventas por mes": una barra por cada mes con el total vendido (ya sin devoluciones) y cuántas ventas hubo. Con las flechas al lado del año se ven los años anteriores.',
+                '- Los egresos ya se restan: "¿Cuánto le quedó?" muestra ventas netas menos costo de lo vendido menos egresos por tipo (arriendo, servicios, pagos a empleados…), en el periodo elegido. La compra de mercancía anotada en Egresos no se resta, porque la mercancía se descuenta al venderse con el precio de costo. Solo lo ve quien puede ver todos los egresos (dueño, administrador o contador).',
+                '- Ver todo el año: botón "Año". Sale "Ventas por mes": una barra por cada mes con el total vendido (ya sin devoluciones) y cuántas ventas hubo; debajo, los egresos del mes (rojo) y lo que quedó (verde). Con las flechas al lado del año se ven los años anteriores.',
                 '- "Exportar a Excel": Ventas del periodo, Productos vendidos o Inventario actual.',
             ])],
             [['cotizacion', 'cotizar', 'presupuesto'], implode("\n", [

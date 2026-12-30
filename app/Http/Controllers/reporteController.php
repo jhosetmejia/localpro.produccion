@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Egreso;
 use App\Support\TiendaActual;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -19,9 +20,14 @@ class reporteController extends Controller
     {
         [$desde, $hasta] = $this->rango($request);
         $periodo = $request->get('periodo', 'mes');
-        return view('reporte.index', $this->datos($desde, $hasta) + [
+        $datos = $this->datos($desde, $hasta);
+        // Los egresos de administración solo los ve quien tiene "ver-egresos-todos"; a los demás no se les muestra ni se les resta nada
+        $egresos = $request->user()?->can('ver-egresos-todos') ? $this->egresos($desde, $hasta) : null;
+        $datos['resumen']['queda'] = $datos['resumen']['ganancia'] - ($egresos['restan'] ?? 0);
+        return view('reporte.index', $datos + [
+            'egresos' => $egresos,
             'desde' => $desde, 'hasta' => $hasta, 'periodo' => $periodo,
-            'meses' => $periodo === 'ano' ? $this->meses($desde->year) : [],
+            'meses' => $periodo === 'ano' ? $this->meses($desde->year, $egresos !== null) : [],
         ]);
     }
 
@@ -119,21 +125,58 @@ class reporteController extends Controller
         ];
     }
 
-    // Los 12 meses del año: ventas menos devoluciones, para que sumen lo mismo que "Ventas netas"
-    private function meses(int $anio): array
+    // Egresos del periodo. La compra de mercancía se muestra pero NO se resta: ya va en el costo de lo vendido (se restaría dos veces)
+    private function egresos(Carbon $desde, Carbon $hasta): array
     {
+        $tipos = DB::table('egresos')->where('tienda_id', TiendaActual::id())
+            ->whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()])
+            ->selectRaw('categoria, SUM(valor) t, COUNT(*) n')->groupBy('categoria')->orderByDesc('t')->get();
+        $restan = $tipos->where('categoria', '!=', 'mercancia')->values();
+        return [
+            'restan' => (float) $restan->sum('t'),
+            'mercancia' => (float) $tipos->where('categoria', 'mercancia')->sum('t'),
+            'tipos' => $restan->map(fn ($e) => [
+                'nombre' => Egreso::CATEGORIAS[$e->categoria][0] ?? 'Otros', 'icono' => Egreso::CATEGORIAS[$e->categoria][1] ?? 'fa-receipt',
+                'n' => (int) $e->n, 'total' => (float) $e->t,
+            ]),
+        ];
+    }
+
+    // Los 12 meses del año: ventas menos devoluciones, para que sumen lo mismo que "Ventas netas"
+    private function meses(int $anio, bool $conEgresos): array
+    {
+        $rango = [Carbon::create($anio)->startOfYear(), Carbon::create($anio)->endOfYear()];
         $porMes = fn (string $tabla) => DB::table($tabla)->where('tienda_id', TiendaActual::id())
-            ->whereBetween('created_at', [Carbon::create($anio)->startOfYear(), Carbon::create($anio)->endOfYear()])
+            ->whereBetween('created_at', $rango)
             ->selectRaw('MONTH(created_at) m, SUM(total) t, COUNT(*) n')->groupBy('m');
         $ventas = $porMes('pos_ventas')->where('estado', 'pagada')->get()->keyBy('m');
         $devueltas = $porMes('devoluciones')->whereNull('anulada_en')->get()->keyBy('m');
 
+        // Costo y egresos de cada mes, para saber cuánto quedó
+        $costo = $costoDevuelto = $egresos = [];
+        if ($conEgresos) {
+            $costo = DB::table('pos_venta_items as i')->join('pos_ventas as v', 'v.id', '=', 'i.pos_venta_id')
+                ->where('v.tienda_id', TiendaActual::id())->where('v.estado', 'pagada')->whereBetween('v.created_at', $rango)
+                ->selectRaw('MONTH(v.created_at) m, COALESCE(SUM(i.costo*i.cantidad),0) t')->groupBy('m')->pluck('t', 'm');
+            $costoDevuelto = DB::table('devolucion_items as di')->join('devoluciones as d', 'd.id', '=', 'di.devolucion_id')
+                ->join('pos_venta_items as i', 'i.id', '=', 'di.pos_venta_item_id')
+                ->where('d.tienda_id', TiendaActual::id())->whereNull('d.anulada_en')->whereBetween('d.created_at', $rango)
+                ->selectRaw('MONTH(d.created_at) m, COALESCE(SUM(i.costo*di.cantidad),0) t')->groupBy('m')->pluck('t', 'm');
+            $egresos = DB::table('egresos')->where('tienda_id', TiendaActual::id())->where('categoria', '!=', 'mercancia')
+                ->whereBetween('fecha', [$rango[0]->toDateString(), $rango[1]->toDateString()])
+                ->selectRaw('MONTH(fecha) m, SUM(valor) t')->groupBy('m')->pluck('t', 'm');
+        }
+
         $meses = [];
         foreach (['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'] as $i => $nombre) {
             $m = $i + 1;
+            $total = (float) ($ventas[$m]->t ?? 0) - (float) ($devueltas[$m]->t ?? 0);
+            $gastos = (float) ($egresos[$m] ?? 0);
             $meses[] = [
                 'label' => $nombre,
-                'total' => (float) ($ventas[$m]->t ?? 0) - (float) ($devueltas[$m]->t ?? 0),
+                'total' => $total,
+                'egresos' => $gastos,
+                'queda' => $total - ((float) ($costo[$m] ?? 0) - (float) ($costoDevuelto[$m] ?? 0)) - $gastos,
                 'n' => (int) ($ventas[$m]->n ?? 0),
                 'actual' => Carbon::today()->year === $anio && Carbon::today()->month === $m,
                 'futuro' => Carbon::create($anio, $m)->gt(Carbon::today()),

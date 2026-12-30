@@ -172,7 +172,7 @@
                 <li><b>🏷️ Etiquetas para mercancía nueva</b>: el negocio imprime códigos de barras en blanco, sella toda la mercancía apenas llega y, al crear cada producto, escanea la etiqueta y queda con ese código. No tiene que crear todo primero para poder etiquetar.</li>
                 <li><b>🔥 Promociones y liquidaciones</b>: el negocio pone "precio antes" y "precio ahora" y la tienda en línea muestra solo el precio tachado, el % de descuento y una sección de ofertas.</li>
                 <li><b>Vendedores con metas</b>: el dueño les pone meta (en dinero o en número de ventas) y ellos ven cuánto les falta, sin ver las ganancias.</li>
-                <li>Reportes: cuánto vendió, cuánto ganó, hora pico, todo a Excel. Con el botón <b>Año</b> ve cuánto vendió en cada mes.</li>
+                <li>Reportes: cuánto vendió, cuánto ganó, hora pico, todo a Excel. Con el botón <b>Año</b> ve cuánto vendió, cuánto gastó y cuánto le quedó en cada mes.</li>
                 <li>Se instala como <b>app en el celular</b>; sin instalar programas.</li>
                 <li><b>1 mes gratis con todo</b> (hasta 100 productos y usuarios ilimitados) y luego solo {{ $f($plan) }} al año.</li>
             </ul>

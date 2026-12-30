@@ -16,12 +16,16 @@
     <li>Entre a <b>Reportes</b> en el menú.</li>
     <li>Toque el botón <b>Año</b>.</li>
     <li>En <b>Ventas por mes</b> ve una barra por cada mes: entre más vendió, más alta. Arriba de cada una sale el total y abajo cuántas ventas hubo.</li>
+    <li>Debajo de cada mes salen los <b>egresos</b> y <b>lo que le quedó</b>.</li>
     <li>¿Quiere ver el año pasado? Use las flechas al lado del año.</li>
 </ol>
 
 <div class="box">
     <b>En la misma pantalla</b> quedan la ganancia, los descuentos, lo más vendido, las ventas por vendedor y por método de pago de todo ese año.
 </div>
+
+<h2>¿Cuánto le quedó de verdad?</h2>
+<p>Vender no es ganar. En <b>¿Cuánto le quedó?</b> LocalProo toma las ventas, les resta el costo de lo vendido y los <b>egresos</b> que anotó (arriendo, servicios, pagos a empleados, publicidad…) y le muestra la ganancia real. La compra de mercancía no se resta dos veces: se descuenta cuando se vende, con el precio de costo de cada producto.</p>
 
 <h2>Para qué le sirve</h2>
 <ul>
