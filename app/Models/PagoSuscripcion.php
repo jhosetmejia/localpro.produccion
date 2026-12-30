@@ -20,6 +20,15 @@ class PagoSuscripcion extends Model
 
     protected $casts = ['periodo_desde' => 'date', 'periodo_hasta' => 'date', 'respuesta' => 'array'];
 
+    // Formas en que el súper administrador puede recibir un pago por fuera de la pasarela
+    public const FORMAS_MANUALES = ['efectivo' => 'Efectivo', 'nequi' => 'Nequi', 'transferencia' => 'Transferencia'];
+
+    // Se puede aprobar a mano: está pendiente y no es un pago de prueba
+    public function getAprobableAttribute(): bool
+    {
+        return $this->estado === 'pendiente' && !$this->es_prueba;
+    }
+
     // Paquete de productos extra (pago único): no es una venta ni una renovación de plan
     public function getEsAmpliacionAttribute(): bool
     {
