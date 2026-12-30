@@ -141,7 +141,7 @@ class MiaGuia
             ])],
             [['plan', 'pagar', 'mensualidad', 'vence', 'vencio', 'suscripcion', 'renovar', 'wompi', 'ampliar productos'], implode("\n", [
                 'MI PLAN · '.$r('plan.index'),
-                '- Mi negocio → "Mi plan": ve el plan, cuándo vence, botón "Pagar en línea" (Wompi), "Ampliar productos" e historial de pagos. Si quiere pagar de otra forma: "Escribir por WhatsApp" ahí mismo.',
+                '- Mi negocio → "Mi plan": ve el plan, cuándo vence, botón "Pagar en línea" (Wompi), ampliar productos (botón "Pagar … y sumar …": pago único en línea, los productos se suman solos al aprobarse, sin escribirle a nadie) e historial de pagos. Si quiere pagar de otra forma: "Escribir por WhatsApp" ahí mismo.',
             ])],
             [['dian', 'factura electronica', 'facturacion', 'resolucion', 'rut', 'pos electronico', 'cufe'], implode("\n", [
                 'FACTURACIÓN DIAN · '.$r('facturacion.index'),

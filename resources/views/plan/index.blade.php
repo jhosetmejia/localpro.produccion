@@ -78,16 +78,16 @@
 
     @php $usoP = \App\Support\TiendaActual::uso('productos'); @endphp
     @if ($usoP && !$usoP['gratis'])
-    @php $urlAmp = \App\Support\AmpliarProductos::urlWhatsapp($tienda, $usoP['max']); $pctP = min(100, round($usoP['actual'] / max(1, $usoP['max']) * 100)); @endphp
-    <div class="lp-box mb-3">
+    @php $pctP = min(100, round($usoP['actual'] / max(1, $usoP['max']) * 100)); @endphp
+    <div class="lp-box mb-3" id="ampliar">
         <div class="d-flex gap-3 align-items-center flex-wrap">
             <div style="flex:1;min-width:220px">
                 <b style="font-size:1.1rem"><i class="fa-solid fa-box me-1" style="color:#16b34a"></i>Productos: {{ number_format($usoP['actual'], 0, ',', '.') }} de {{ number_format($usoP['max'], 0, ',', '.') }}</b>
                 @if ($usoP['extra'])<small class="text-muted d-block">Incluye {{ number_format($usoP['extra'], 0, ',', '.') }} productos extra que amplió con LocalPro.</small>@endif
                 <div class="progress mt-2" style="height:8px;border-radius:99px"><div class="progress-bar" style="width:{{ $pctP }}%;background:{{ $pctP >= 100 ? '#e0245e' : '#16b34a' }}"></div></div>
-                <small class="d-block mt-2 fw-semibold">¿Necesita más? Amplíe con LocalPro: <b>{{ \App\Support\AmpliarProductos::oferta() }}</b>.</small>
+                <small class="d-block mt-2 fw-semibold">¿Necesita más? <b>{{ \App\Support\AmpliarProductos::oferta() }}</b>. Pague en línea y se suman solos.</small>
             </div>
-            <a href="{{ $urlAmp ?: '#' }}" target="_blank" rel="noopener" class="btn btn-success" style="border-radius:999px;font-weight:800"><i class="fa-brands fa-whatsapp me-1"></i>Ampliar productos</a>
+            @if (!$tienda->plan_vencido)@include('plan._ampliar')@endif
         </div>
     </div>
     @endif
@@ -128,7 +128,7 @@
         <h3><span>Historial de pagos</span>@can('editar-negocio')<a href="{{ route('plan.pagos') }}#historial" class="btn btn-sm btn-light">Ver todo</a>@endcan</h3>
         <ul class="lp-list">
             @foreach ($pagos as $pg)
-            <li><div class="av"><i class="fa-solid fa-file-invoice-dollar"></i></div><div class="t"><b>{{ $pg->plan->nombre ?? 'Plan' }} · {{ $pg->monto_texto }}</b><small>{{ $pg->created_at->format('d/m/Y') }} · {{ ucfirst($pg->metodo) }}{{ $pg->periodo_hasta ? ' · hasta ' . $pg->periodo_hasta->format('d/m/Y') : '' }}</small></div>
+            <li><div class="av"><i class="fa-solid fa-file-invoice-dollar"></i></div><div class="t"><b>{{ $pg->concepto }} · {{ $pg->monto_texto }}</b><small>{{ $pg->created_at->format('d/m/Y') }} · {{ ucfirst($pg->metodo) }}{{ $pg->periodo_hasta ? ' · hasta ' . $pg->periodo_hasta->format('d/m/Y') : ($pg->es_ampliacion ? ' · pago único' : '') }}</small></div>
                 @if ($pg->estado === 'aprobado')<a href="{{ $pg->url_comprobante }}" target="_blank" class="btn btn-sm btn-light me-1" title="Comprobante de pago (soporte para el contador)"><i class="fa-solid fa-file-invoice me-1"></i>Comprobante</a>@endif
                 <span class="badge {{ $pg->estado === 'aprobado' ? 'bg-success' : ($pg->estado === 'pendiente' ? 'bg-warning text-dark' : 'bg-danger') }}">{{ ucfirst($pg->estado) }}</span></li>
             @endforeach

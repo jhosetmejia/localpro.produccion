@@ -46,7 +46,7 @@ class asesorPanelController extends Controller
         $porNegocio = Comision::where('asesor_id', $yo->id)->where('estado', '<>', 'anulada')
             ->selectRaw("tienda_id, MAX(moneda) moneda, SUM(monto) total, SUM(CASE WHEN estado = 'pendiente' THEN monto ELSE 0 END) pendiente")
             ->groupBy('tienda_id')->get()->keyBy('tienda_id');
-        $real = fn ($q) => $q->where('estado', 'aprobado')->where('monto', '>', 0)
+        $real = fn ($q) => $q->dePlan()->where('estado', 'aprobado')->where('monto', '>', 0)
             ->where('referencia', 'not like', \App\Models\PagoSuscripcion::PREFIJO_PRUEBA . '%');
         $pagaron = $real(\App\Models\PagoSuscripcion::whereIn('tienda_id', $negocios->pluck('id')))->pluck('tienda_id')->unique()->flip();
 

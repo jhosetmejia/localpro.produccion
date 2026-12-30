@@ -184,7 +184,7 @@ class ImportarProductos
 
                     if (!$nuevo && !$actualizar) { $err($p0['_num'], '"' . $p0['_nombre'] . '" ya existe (se dejó como estaba).'); continue; }
                     if ($nuevo) {
-                        if ($cupo <= 0) { $err($p0['_num'], 'llegaste al límite de ' . (int) ($usoPlan['max'] ?? 0) . ' productos de tu plan. Comunícate con LocalPro para ampliar tus productos: ' . AmpliarProductos::oferta() . '.'); continue; }
+                        if ($cupo <= 0) { $err($p0['_num'], 'llegaste al límite de ' . (int) ($usoPlan['max'] ?? 0) . ' productos de tu plan. Amplíalo en "Mi plan": ' . AmpliarProductos::oferta() . '.'); continue; }
                         if ($precio === null) { $err($p0['_num'], '"' . $p0['_nombre'] . '" no tiene precio de venta.'); continue; }
                         $producto = Producto::create([
                             'codigo' => $p0['_codigo'] ?: CrearTienda::siguienteCodigo(),

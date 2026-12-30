@@ -54,7 +54,7 @@
     $desde = $pago->periodo_desde;
     $hasta = $pago->periodo_hasta;
     $fechaLarga = fn ($d) => $d ? $d->locale('es')->isoFormat('D [de] MMMM [de] YYYY') : '';
-    $planNombre = $pago->plan->nombre ?? 'Plan LocalProo';
+    $planNombre = $pago->concepto;
     $metodos = ['wompi' => 'Pago en línea (Wompi: tarjeta, PSE, Nequi o Bancolombia)', 'saldo' => 'Saldo a favor por referidos', 'efectivo' => 'Efectivo', 'transferencia' => 'Transferencia', 'nequi' => 'Nequi'];
 @endphp
 <div class="w">
@@ -99,9 +99,14 @@
             <tbody>
                 <tr>
                     <td>
+                        @if ($pago->es_ampliacion)
+                        <b>Ampliación del software LocalProo — {{ $planNombre }}</b><br>
+                        Pago único: sube el límite de productos del negocio. No es una mensualidad.
+                        @else
                         <b>Licencia de uso del software LocalProo — {{ $planNombre }}</b><br>
                         Servicio contratado por <b>{{ $pago->duracion_texto }}</b>@if ($desde && $hasta), del {{ $desde->format('d/m/Y') }} al {{ $hasta->format('d/m/Y') }}@endif.
                         <br><small style="color:#5b665e">Uso del sistema en la nube para un negocio: ventas, inventario, caja, catálogo y demás módulos del plan.</small>
+                        @endif
                     </td>
                     <td class="r">{{ $fmt($bruto) }}</td>
                 </tr>
@@ -118,12 +123,14 @@
             <div style="font-size:.85rem;color:#5b665e;margin-top:6px">Además, el cliente hizo una donación voluntaria de {{ $fmt($donacion, 'COP') }} (no hace parte del servicio).</div>
         @endif
 
+        @unless ($pago->es_ampliacion)
         <div class="vig">
             📅 <b>Vigencia del servicio: {{ $pago->duracion_texto }}</b>@if ($desde && $hasta) — desde el <b>{{ $fechaLarga($desde) }}</b> hasta el <b>{{ $fechaLarga($hasta) }}</b>@endif.
             @if ($hasta && $desde && $desde->diffInDays($hasta) >= 359)
                 <br>El pago cubre los doce (12) meses del período; no hay cobros mensuales durante esta vigencia.
             @endif
         </div>
+        @endunless
 
         <div class="datos" style="font-size:.88rem">
             <div><span>Medio de pago:</span> {{ $metodos[$pago->metodo] ?? ucfirst((string) $pago->metodo) }}</div>

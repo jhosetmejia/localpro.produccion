@@ -48,7 +48,7 @@ class TiendaActual
         }
         return $u['gratis']
             ? "El plan Gratis permite hasta {$u['max']} productos. Pásate a Pro en \"Mi plan\" para crear más productos."
-            : "Llegaste al límite de {$u['max']} productos de tu plan. Comunícate con LocalPro para ampliar tus productos: " . AmpliarProductos::oferta() . '.';
+            : "Llegaste al límite de {$u['max']} productos de tu plan. Amplíalo en \"Mi plan\": " . AmpliarProductos::oferta() . '.';
     }
 
     /** ['actual','max','plan','gratis','extra'] o null si el plan no tiene límite */

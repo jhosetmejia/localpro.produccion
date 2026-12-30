@@ -27,7 +27,7 @@
                 <tr>
                     <td class="small">{{ $p->created_at->format('d/m/Y H:i') }}</td>
                     <td>@if ($p->tienda)<a href="{{ route('admin.tiendas.show', $p->tienda_id) }}">{{ $p->tienda->nombre }}</a>@else — @endif</td>
-                    <td>{{ $p->plan->nombre ?? '—' }}@if ($p->es_prueba) <span class="badge bg-warning text-dark">Prueba</span>@endif</td>
+                    <td>{{ $p->concepto }}@if ($p->es_prueba) <span class="badge bg-warning text-dark">Prueba</span>@endif</td>
                     <td class="small">{{ ucfirst($p->metodo) }}{{ $p->nota ? ' · ' . $p->nota : '' }}</td>
                     <td class="small">{{ $p->periodo_desde?->format('d/m/Y') }}{{ $p->periodo_hasta ? ' → ' . $p->periodo_hasta->format('d/m/Y') : '' }}</td>
                     <td class="text-end fw-bold">{{ $p->monto_texto }}@if (\App\Support\Moneda::esExtranjera($p->moneda))<br><small class="text-muted fw-normal">{{ $f($p->monto_cop) }} COP</small>@endif</td>

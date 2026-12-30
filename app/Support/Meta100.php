@@ -43,7 +43,7 @@ class Meta100
     {
         $desde = Carbon::parse(self::DESDE);
         // Negocios distintos con un pago real aprobado en estas fechas (sin pagos de prueba ni planes de creador)
-        $ventas = PagoSuscripcion::where('estado', 'aprobado')->where('monto', '>', 0)
+        $ventas = PagoSuscripcion::dePlan()->where('estado', 'aprobado')->where('monto', '>', 0)
             ->where('referencia', 'not like', PagoSuscripcion::PREFIJO_PRUEBA . '%')
             ->whereBetween('created_at', [$desde, Carbon::parse(self::HASTA)->endOfDay()])
             ->whereNotIn('plan_id', Plan::whereIn('nombre', Plan::CREADOR_PLANES)->pluck('id'))

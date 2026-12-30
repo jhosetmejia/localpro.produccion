@@ -16,9 +16,29 @@ class PagoSuscripcion extends Model
         return str_starts_with((string) $this->referencia, self::PREFIJO_PRUEBA);
     }
 
-    protected $fillable = ['donacion', 'tienda_id', 'plan_id', 'monto', 'moneda', 'cobro_cop', 'metodo', 'referencia', 'estado', 'periodo_desde', 'periodo_hasta', 'nota', 'registrado_por', 'respuesta', 'abono_saldo'];
+    protected $fillable = ['productos_extra', 'donacion', 'tienda_id', 'plan_id', 'monto', 'moneda', 'cobro_cop', 'metodo', 'referencia', 'estado', 'periodo_desde', 'periodo_hasta', 'nota', 'registrado_por', 'respuesta', 'abono_saldo'];
 
     protected $casts = ['periodo_desde' => 'date', 'periodo_hasta' => 'date', 'respuesta' => 'array'];
+
+    // Paquete de productos extra (pago único): no es una venta ni una renovación de plan
+    public function getEsAmpliacionAttribute(): bool
+    {
+        return (int) $this->productos_extra > 0;
+    }
+
+    // Solo pagos de planes (sin los paquetes de productos extra)
+    public function scopeDePlan($q)
+    {
+        return $q->whereNull('productos_extra');
+    }
+
+    // Qué se pagó: "100 productos más" o el nombre del plan
+    public function getConceptoAttribute(): string
+    {
+        return $this->es_ampliacion
+            ? number_format((int) $this->productos_extra, 0, ',', '.') . ' productos más'
+            : (string) ($this->plan->nombre ?? 'Plan');
+    }
 
     // Expresión SQL del valor del pago en pesos (los de otra moneda con lo que cobró Wompi o a la tasa del día), para sumar ingresos
     public static function sqlEnCop(): \Illuminate\Contracts\Database\Query\Expression
@@ -49,6 +69,7 @@ class PagoSuscripcion extends Model
     // "un (1) año", "tres (3) meses", "15 días" según el período pagado
     public function getDuracionTextoAttribute(): string
     {
+        if ($this->es_ampliacion) return 'pago único';
         $dias = $this->periodo_desde && $this->periodo_hasta
             ? $this->periodo_desde->diffInDays($this->periodo_hasta) + 1
             : (int) ($this->plan->dias ?? 0);
@@ -81,6 +102,14 @@ class PagoSuscripcion extends Model
     public function aprobar(): void
     {
         if ($this->estado === 'aprobado') {
+            return;
+        }
+        // Paquete de productos extra: solo sube el límite. No toca el plan ni su fecha, y no genera comisiones ni referidos
+        if ($this->es_ampliacion) {
+            \Illuminate\Support\Facades\DB::transaction(function () {
+                $this->update(['estado' => 'aprobado']);
+                Tienda::whereKey($this->tienda_id)->increment('productos_extra', (int) $this->productos_extra);
+            });
             return;
         }
         $tienda = $this->tienda;
