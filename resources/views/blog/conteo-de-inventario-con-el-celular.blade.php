@@ -16,7 +16,7 @@
 <p>En <b>Inventario → Resumen</b> ve de un vistazo cuántas prendas tiene:</p>
 <ul>
     <li><b>Por talla:</b> cuántas S, M, L, XL… o cuántos pares del 37, 38, 39.</li>
-    <li><b>Por categoría:</b> chaquetas, jeans, zapatos, accesorios. Toque una y ve sus tallas.</li>
+    <li><b>Por categoría:</b> chaquetas, jeans, zapatos, accesorios. Toque una y ve sus tallas, o elija varias a la vez (chaqueta dama + chaqueta hombre) y las ve sumadas.</li>
     <li><b>Por color.</b></li>
     <li>Y cuánta plata hay en mercancía, a precio de venta y a costo.</li>
 </ul>

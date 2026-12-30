@@ -120,7 +120,7 @@ class MiaGuia
             [['proveedor', 'entrada', 'mercancia', 'llego', 'compra', 'surtido', 'inventario', 'existencia', 'conteo', 'stock', 'cuanto tengo', 'cuanto tenemos'], implode("\n", [
                 'INVENTARIO Y MERCANCÍA',
                 '- Mercancía que llega: Inventario → "Entradas de mercancía" ('.$r('entradas.index').') → "Nueva entrada": proveedor (opcional), fecha, N.º de factura, productos que llegaron con cantidad y costo → "Guardar entrada y sumar al inventario".',
-                '- Ver cuánto hay: "Existencias" ('.$r('inventario.index').') o "Resumen y conteo" ('.$r('inventario.resumen').', "¿Cuánto tenemos?" por categoría, talla y color, botón Imprimir).',
+                '- Ver cuánto hay: "Existencias" ('.$r('inventario.index').') o "Resumen y conteo" ('.$r('inventario.resumen').', "¿Cuánto tenemos?" por categoría, talla y color, botón Imprimir). Se pueden elegir varias categorías a la vez: cada una queda al lado con una ✕ para quitarla y el total se recalcula.',
                 '- Conteo físico con el celular: Resumen y conteo → "Hacer conteo físico" (o "Seguir contando" si dejó uno a medias).',
                 '- Proveedores: Contactos → Proveedores ('.$r('proveedores.index').').',
             ])],

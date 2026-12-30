@@ -378,6 +378,7 @@ class Academia
                     ], 'tip' => 'Imprima las etiquetas con código de barras al registrar la entrada: vender después es mucho más rápido.'],
                     ['titulo' => 'Revisar existencias', 'min' => 2, 'accion' => ['inventario.movimientos', 'Ver movimientos'], 'contenido' => [
                         'En <b>Inventario</b> ve cuánto queda de cada producto, talla y color, y en <b>Movimientos</b> quién vendió, devolvió o ajustó.',
+                        'En <b>Resumen por talla y categoría</b> puede elegir <b>varias categorías a la vez</b> (ej. Chaqueta Dama y Chaqueta Hombre): se suman, y con la <b>✕</b> quita la que no quiera.',
                         'Haga un conteo físico al menos una vez al mes y compare con LocalPro. Si no cuadra, revise los movimientos.',
                     ], 'tip' => null],
                     ['titulo' => 'Qué comprar y qué no', 'min' => 2, 'accion' => ['reportes.index', 'Ver reportes'], 'contenido' => [

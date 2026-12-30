@@ -23,7 +23,7 @@ class inventarioConteoController extends Controller
     }
 
     // Tallas y colores activos de productos activos que llevan control de inventario
-    private function base(?int $categoriaId = null)
+    private function base(int|array|null $categoriaId = null)
     {
         return ProductoVariante::query()
             ->join('productos as p', 'p.id', '=', 'producto_variantes.producto_id')
@@ -31,7 +31,7 @@ class inventarioConteoController extends Controller
             ->where('p.estado', 1)
             ->where('p.controla_inventario', 1)
             ->when($categoriaId, fn ($q) => $q->whereExists(fn ($e) => $e->from('categoria_producto')
-                ->whereColumn('categoria_producto.producto_id', 'p.id')->where('categoria_producto.categoria_id', $categoriaId)));
+                ->whereColumn('categoria_producto.producto_id', 'p.id')->whereIn('categoria_producto.categoria_id', (array) $categoriaId)));
     }
 
     private function categorias()
@@ -55,10 +55,12 @@ class inventarioConteoController extends Controller
     public function resumen(Request $request)
     {
         $categorias = $this->categorias();
-        $catId = $request->integer('categoria') ?: null;
-        if ($catId && !$categorias->firstWhere('id', $catId)) $catId = null;
+        // Una o varias categorías a la vez (?categoria=3,7). Un producto que esté en dos se suma una sola vez.
+        $pedidas = $request->input('categoria');
+        $pedidas = array_map('intval', array_filter(is_array($pedidas) ? $pedidas : explode(',', (string) $pedidas), 'is_scalar'));
+        $catIds = array_values(array_intersect(array_unique($pedidas), $categorias->pluck('id')->all()));
 
-        $filas = $this->base($catId)->get([
+        $filas = $this->base($catIds)->get([
             'producto_variantes.id', 'producto_variantes.talla', 'producto_variantes.color', 'producto_variantes.stock', 'p.id as pid',
             DB::raw('COALESCE(producto_variantes.precio, p.precio_venta, 0) as pv'),
             DB::raw('COALESCE(producto_variantes.costo, p.precio_costo, 0) as pc'),
@@ -132,7 +134,7 @@ class inventarioConteoController extends Controller
 
         $abierto = InventarioConteo::where('estado', 'abierto')->latest()->first();
 
-        return view('inventario.resumen', compact('categorias', 'catId', 'porTalla', 'porColor', 'porCategoria', 'total', 'abierto', 'talla', 'detalleTalla'));
+        return view('inventario.resumen', compact('categorias', 'catIds', 'porTalla', 'porColor', 'porCategoria', 'total', 'abierto', 'talla', 'detalleTalla'));
     }
 
     public function index()

@@ -12,7 +12,9 @@
 .inv-kpi.dark small{color:#a8b3ab}.inv-kpi.dark b{color:var(--lp-lime)}
 .inv-filtro{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
 .inv-filtro select{max-width:320px;border-radius:999px;font-weight:700;border:1.5px solid var(--lp-line)}
-.inv-filtro .cat-on{background:var(--lp-black);color:#fff;border-radius:999px;padding:.4rem .9rem;font-weight:800;font-size:.85rem}
+.inv-filtro .cat-on{display:inline-flex;align-items:center;gap:.35rem;background:var(--lp-black);color:#fff;border-radius:999px;padding:.25rem .35rem .25rem .9rem;font-weight:800;font-size:.85rem}
+.inv-filtro .cat-on a{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;text-decoration:none;font-size:.8rem}
+.inv-filtro .cat-on a:hover,.inv-filtro .cat-on a:focus-visible{background:#fff;color:#0b0d0c}
 .inv-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .inv-grid .lp-box.full{grid-column:1/-1}
 .inv-row{display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:.8rem;align-items:center;padding:.45rem 0;border-bottom:1px dashed #edf2ee;color:inherit;text-decoration:none}
@@ -64,7 +66,10 @@ button.inv-foto{cursor:zoom-in}
 @section('content')
 @include('layouts.partials.alert')
 @php
-    $catNombre = $catId ? $categorias->firstWhere('id', $catId)['nombre'] : null;
+    // Categorías elegidas, en el orden en que se fueron agregando
+    $elegidas = collect($catIds)->map(fn ($id) => $categorias->firstWhere('id', $id));
+    $catNombre = $elegidas->isEmpty() ? null : ($elegidas->count() <= 2 ? $elegidas->pluck('nombre')->implode(' + ') : $elegidas->count() . ' categorías');
+    $catId = implode(',', $catIds);
     $idCat = $categorias->pluck('id', 'nombre');
     $maxT = max(1, collect($porTalla)->max('unidades'));
     $maxC = max(1, collect($porCategoria)->max('unidades'));
@@ -91,13 +96,19 @@ button.inv-foto{cursor:zoom-in}
     </div>
 
     <div class="inv-filtro">
-        <form method="get" class="d-flex gap-2 align-items-center">
-            <select name="categoria" class="form-select" onchange="this.form.submit()" aria-label="Categoría">
-                <option value="">Todas las categorías</option>
-                @foreach ($categorias as $c)<option value="{{ $c['id'] }}" @selected($catId == $c['id'])>{{ $c['nombre'] }}</option>@endforeach
+        <form method="get" class="d-flex gap-2 align-items-center" onsubmit="return false">
+            <select id="invCat" class="form-select" autocomplete="off" data-url="{{ route('inventario.resumen') }}" data-elegidas="{{ $catId }}" aria-label="{{ $catNombre ? 'Agregar otra categoría' : 'Categoría' }}">
+                <option value="">{{ $catNombre ? 'Agregar otra categoría' : 'Todas las categorías' }}</option>
+                @foreach ($categorias as $c)
+                @continue(in_array($c['id'], $catIds))
+                <option value="{{ $c['id'] }}">{{ $c['nombre'] }}</option>
+                @endforeach
             </select>
         </form>
-        @if ($catNombre)<span class="cat-on">{{ $catNombre }}</span><a href="{{ route('inventario.resumen') }}" class="text-danger fw-bold text-decoration-none small">✕ Ver todo</a>@endif
+        @foreach ($elegidas as $c)
+        <span class="cat-on">{{ $c['nombre'] }}<a href="{{ route('inventario.resumen', array_filter(['categoria' => implode(',', array_diff($catIds, [$c['id']]))])) }}" title="Quitar {{ $c['nombre'] }}" aria-label="Quitar {{ $c['nombre'] }}">✕</a></span>
+        @endforeach
+        @if ($catNombre)<a href="{{ route('inventario.resumen') }}" class="text-danger fw-bold text-decoration-none small">✕ Ver todo</a>@endif
     </div>
 
     <div class="inv-top">
@@ -199,3 +210,16 @@ button.inv-foto{cursor:zoom-in}
     </div>
 </div>
 @endsection
+
+@push('js')
+<script>
+// Cada categoría que se elige se suma a las que ya estaban
+document.getElementById('invCat').addEventListener('change', function () {
+    var v = this.value;
+    if (!v) return;
+    var ids = this.dataset.elegidas ? this.dataset.elegidas.split(',') : [];
+    this.value = '';
+    location.href = this.dataset.url + '?categoria=' + ids.concat(v).join(',');
+});
+</script>
+@endpush
