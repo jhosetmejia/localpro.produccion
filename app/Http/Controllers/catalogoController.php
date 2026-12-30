@@ -392,6 +392,7 @@ class catalogoController extends Controller
             $urls[] = ['loc' => route('funciones'), 'pri' => '0.9', 'mod' => null];
             $urls[] = ['loc' => route('precios'), 'pri' => '0.9', 'mod' => null];
             $urls[] = ['loc' => route('ferreterias'), 'pri' => '0.9', 'mod' => null];
+            $urls[] = ['loc' => route('pagos-voz.manual'), 'pri' => '0.9', 'mod' => null];
             $urls[] = ['loc' => route('trabajo'), 'pri' => '0.7', 'mod' => null];
             $urls[] = ['loc' => route('cut'), 'pri' => '0.9', 'mod' => null];
             $urls[] = ['loc' => route('blog.index'), 'pri' => '0.6', 'mod' => null];

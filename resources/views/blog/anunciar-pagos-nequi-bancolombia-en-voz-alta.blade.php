@@ -14,7 +14,7 @@
 
 <h2>Cómo funciona</h2>
 <ol>
-    <li>Su cliente le paga por llave, QR o transferencia a su cuenta de Nequi o Bancolombia.</li>
+    <li>Su cliente le paga con su llave Bre-B o su QR a Nequi, o le transfiere a Bancolombia.</li>
     <li>El banco le manda a usted un correo avisando que entró la plata.</li>
     <li>LocalProo lee ese aviso, comprueba que lo envió el banco y la caja lo anuncia con el valor en grande.</li>
 </ol>
@@ -28,7 +28,7 @@
 
 <h2>Actívelo en 4 pasos</h2>
 <ol>
-    <li>Asegúrese de que su banco le avise los pagos <b>por correo</b>.</li>
+    <li>Asegúrese de que su banco le avise los pagos <b>por correo</b>. En Nequi pida que le paguen con la llave o el QR.</li>
     <li>Cree una <b>contraseña de aplicación</b> en ese correo. No es la clave del banco; en Gmail son 16 letras.</li>
     <li>En LocalProo entre a <b>Mi negocio → Pagos en voz</b>, escriba el correo y la contraseña y toque <b>Probar y agregar</b>.</li>
     <li>Toque <b>Probar sonido</b> en cada celular o computador de la caja.</li>
@@ -38,11 +38,14 @@
     <b>Un consejo de seguridad:</b> use un correo solo para el negocio. LocalProo guarda la contraseña cifrada y solo abre los correos de los bancos, pero esa contraseña da acceso a todo el buzón.
 </div>
 
+<p>¿Quiere verlo con detalle? Aquí está el <a href="{{ route('pagos-voz.manual') }}#manual"><b>manual completo con video</b></a>.</p>
+
 <h2>Lo que debe saber antes</h2>
 <ul>
     <li>Suena con la caja abierta en la pantalla. Con el celular bloqueado no suena.</li>
     <li>El anuncio depende de lo que tarde el banco en mandar el correo.</li>
     <li>Por ahora lee los avisos de Nequi y Bancolombia.</li>
+    <li>Si le envían directo al número de Nequi, sin usar la llave ni el QR, puede que Nequi no mande correo. En ese caso no suena.</li>
     <li>Es una ayuda para la caja. En ventas grandes revise su cuenta antes de entregar.</li>
 </ul>
 

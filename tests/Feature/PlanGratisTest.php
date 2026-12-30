@@ -67,6 +67,8 @@ class PlanGratisTest extends TestCase
         $this->get('/')->assertOk()->assertSee(route('precios'));
         $this->get('/blog/anunciar-pagos-nequi-bancolombia-en-voz-alta')->assertOk()->assertSee('Pagos en voz')->assertSee('FAQPage')->assertSee(route('precios'));
         $this->get('/blog')->assertOk()->assertSee('anunciar-pagos-nequi');
+        $this->get('/anunciar-pagos')->assertOk()->assertSee('Manual para configurarlo')->assertSee('VideoObject');
+        $this->get('/funciones')->assertOk()->assertSee('Pagos en voz');
         $this->travelTo(\Carbon\Carbon::parse(Pro::PRECIO_DESDE)->setTime(0, 10));
         $this->artisan('planes:precio-nuevo')->assertSuccessful();
         $this->assertSame(250000.0, (float) $anual->fresh()->precio);

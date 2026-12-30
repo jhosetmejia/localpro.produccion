@@ -19,6 +19,11 @@ return [
                     'Tiquete o factura enviada al cliente por WhatsApp',
                     'Apertura y cierre de caja con el efectivo esperado y la diferencia',
                 ], null],
+                ['fa-volume-high', 'Pagos en voz: "Pago recibido"', 'Cuando entra un pago a su Nequi (llave Bre-B o QR) o a su Bancolombia, la caja lo dice en voz alta con el valor. Suena en su celular o computador, sin comprar parlante.', [
+                    'Solo suena con el aviso firmado por el banco: un pantallazo no la engaña',
+                    'Hasta 10 correos, con cuentas de personas distintas',
+                    'Es del plan Pro y viene en el mes de prueba',
+                ], 'anunciar-pagos-nequi-bancolombia-en-voz-alta'],
                 ['fa-barcode', 'Escanear con la cámara del celular', 'No necesita lector: la cámara del celular lee los códigos de barras y QR de sus productos.', [
                     'Venta escaneando en la caja',
                     'Impresión de etiquetas con código de barras para la mercancía que no lo trae',
