@@ -68,6 +68,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('prospectos:buscar')->dailyAt('06:30')->withoutOverlapping(60)->runInBackground();
         $schedule->command('prospectos:enviar')->weekdays()->everyFifteenMinutes()->between('08:00', '16:59')->withoutOverlapping(14);
         $schedule->command('prospectos:respuestas')->everyThirtyMinutes()->between('07:00', '21:00')->withoutOverlapping(25);
+        // Pagos en voz: los pagos avisados traen nombres de clientes; se borran a los 90 días
+        $schedule->call(fn () => \App\Models\PagoAnunciado::withoutGlobalScopes()->where('created_at', '<', now()->subDays(\App\Support\PagosVoz::DIAS))->delete())->dailyAt('04:10');
         // Negocios que terminaron la prueba sin pagar: se borran productos, imágenes, ventas… (quedan los datos de contacto)
         $schedule->command('localpro:depurar-pruebas')->dailyAt('04:30')->withoutOverlapping();
         // Comprime las imágenes pesadas que hayan quedado guardadas (libera espacio)

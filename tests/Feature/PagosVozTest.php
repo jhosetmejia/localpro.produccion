@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{Caja, PagoAnunciado, RedCuenta, Tienda, User};
+use App\Models\{Caja, CorreoPago, PagoAnunciado, Tienda, User};
 use App\Support\{Dkim, PagosVoz, TiendaActual};
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -35,15 +35,28 @@ class PagosVozTest extends TestCase
         $u = fn ($n, $tid, $rol) => tap(tap((new User)->forceFill(['name' => $n, 'email' => strtolower($n) . '@voz.co', 'password' => Hash::make('secreto123'), 'tienda_id' => $tid]))->save())->assignRole($rol);
         $dueno = $u('Duenav', $t->id, 'dueno'); $vend = $u('Vendev', $t->id, 'vendedor'); $otro = $u('Otrov', $t2->id, 'dueno');
 
-        $this->actingAs($dueno)->get('/pagos-en-voz')->assertOk()->assertSee('Conectar mi correo');
+        $this->actingAs($dueno)->get('/pagos-en-voz')->assertOk()->assertSee('Agregar mi correo');
         $this->actingAs($vend)->get('/pagos-en-voz')->assertForbidden();
-        $cta = (new RedCuenta)->forceFill(['tienda_id' => $t->id, 'tipo' => 'correo', 'page_id' => 'correo:abril@prueba.co', 'page_nombre' => 'abril@prueba.co', 'page_token' => json_encode(['email' => 'abril@prueba.co', 'usuario' => 'x', 'clave' => 'x', 'imap_host' => 'tcp://127.0.0.1', 'imap_port' => 1]), 'estado' => 'activa']);
-        $cta->save();
-
-        // Otra tienda no puede usar ese correo
-        $this->actingAs($otro)->post('/pagos-en-voz', ['cuenta' => $cta->id, 'activo' => 1])->assertSessionHasErrors();
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        // Sin correo no se enciende; un servidor que no contesta o un proveedor inventado no se guardan
+        $this->actingAs($dueno)->post('/pagos-en-voz', ['activo' => 1])->assertSessionHasErrors();
+        PagosVoz::$servidor = ['tcp://127.0.0.1', 1];
+        $nuevo = ['proveedor' => 'gmail', 'email' => 'Abril@prueba.co', 'clave' => 'abcd efgh ijkl mnop'];
+        $this->actingAs($dueno)->post('/pagos-en-voz/correos', $nuevo)->assertSessionHasErrors();
+        $this->actingAs($dueno)->post('/pagos-en-voz/correos', ['proveedor' => '10.0.0.1'] + $nuevo)->assertSessionHasErrors('proveedor');
+        $this->actingAs($vend)->post('/pagos-en-voz/correos', $nuevo)->assertForbidden();
+        $this->assertSame(0, CorreoPago::withoutGlobalScopes()->count());
+        CorreoPago::withoutGlobalScopes()->create(['tienda_id' => $t->id, 'email' => 'abril@prueba.co', 'proveedor' => 'gmail', 'clave' => 'secretisima']);
+        $cta = CorreoPago::withoutGlobalScopes()->first();
+        $this->assertStringNotContainsString('secretisima', \DB::table('correos_pagos')->value('clave'), 'la clave queda cifrada');
+        $this->assertStringNotContainsString('secretisima', $this->actingAs($dueno)->get('/pagos-en-voz')->assertOk()->assertSee('abril@prueba.co')->getContent());
+        // Otra tienda no lo ve, no lo quita y no enciende con él
+        $this->actingAs($otro)->get('/pagos-en-voz')->assertOk()->assertDontSee('abril@prueba.co');
+        $this->actingAs($otro)->delete('/pagos-en-voz/correos/' . $cta->id)->assertNotFound();
+        $this->actingAs($vend)->delete('/pagos-en-voz/correos/' . $cta->id)->assertForbidden();
+        $this->actingAs($otro)->post('/pagos-en-voz', ['activo' => 1])->assertSessionHasErrors();
         $this->assertFalse(PagosVoz::activo($t2));
-        $this->actingAs($dueno)->post('/pagos-en-voz', ['cuenta' => $cta->id, 'activo' => 1, 'nombre' => 1])->assertSessionHasNoErrors()->assertRedirect('/pagos-en-voz');
+        $this->actingAs($dueno)->post('/pagos-en-voz', ['activo' => 1, 'nombre' => 1])->assertSessionHasNoErrors()->assertRedirect('/pagos-en-voz');
         $this->assertTrue(PagosVoz::activo($t));
 
         $p = fn ($c) => PagosVoz::procesar($t->id, 'abril@prueba.co', $c);
@@ -76,9 +89,11 @@ class PagosVozTest extends TestCase
         Caja::create(['user_id' => $dueno->id, 'abierta_en' => now(), 'monto_inicial' => 0, 'estado' => 'abierta']);
         $this->actingAs($dueno)->get('/pos')->assertOk()->assertSee('Activar voz de pagos');
         $this->actingAs($dueno)->get('/pagos-en-voz')->assertOk()->assertSee('Probar sonido')->assertSee('Laura Prueba');
-        $this->actingAs($dueno)->post('/pagos-en-voz', ['cuenta' => $cta->id])->assertSessionHasNoErrors();
+        $this->actingAs($dueno)->post('/pagos-en-voz', [])->assertSessionHasNoErrors();
         $this->actingAs($dueno)->get('/pos')->assertOk()->assertDontSee('Activar voz de pagos');
-        Dkim::$dns = null;
+        $this->actingAs($dueno)->delete('/pagos-en-voz/correos/' . $cta->id)->assertSessionHasNoErrors();
+        $this->assertSame(0, CorreoPago::withoutGlobalScopes()->count());
+        Dkim::$dns = null; PagosVoz::$servidor = null;
     }
 
     public function test_lectura_del_correo(): void
@@ -102,18 +117,22 @@ class PagosVozTest extends TestCase
         for ($i = 0; $i < 50 && !file_exists('/tmp/pv.listo'); $i++) usleep(100000);
         $t = tap((new Tienda)->forceFill(['nombre' => 'Voz 3', 'slug' => 'voz-3', 'codigo' => 'VOZ3', 'estado' => 'activa', 'tipo_negocio' => 'ropa', 'onboarding_completo' => true, 'departamento' => 'Nariño', 'ciudad' => 'Pasto', 'telefono' => '3000000000', 'pais' => 'CO']))->save();
         $t = Tienda::where('slug', 'voz-3')->first();
-        $cta = (new RedCuenta)->forceFill(['tienda_id' => $t->id, 'tipo' => 'correo', 'page_id' => 'correo:i@prueba.co', 'page_nombre' => 'i@prueba.co', 'page_token' => json_encode(['email' => 'abril@prueba.co', 'usuario' => 'x', 'clave' => 'x', 'imap_host' => 'tcp://127.0.0.1', 'imap_port' => 19143]), 'estado' => 'activa']);
-        $cta->save();
-        PagosVoz::guardar($t->id, ['activo' => true, 'cuenta' => $cta->id, 'nombre' => true]);
-        PagosVoz::revisarSiToca($t->id);
+        // Tres correos: el primero caído, los otros dos sirven (el aviso va dirigido a abril@prueba.co)
+        PagosVoz::$servidor = ['tcp://127.0.0.1', 19143];
+        PagosVoz::conectar($t->id, 'gmail', 'otro@prueba.co', 'x'); PagosVoz::conectar($t->id, 'gmail', 'abril@prueba.co', 'x');
+        $this->assertSame(['7:5', '7:5'], CorreoPago::withoutGlobalScopes()->where('tienda_id', $t->id)->pluck('leido')->all());
+        CorreoPago::withoutGlobalScopes()->where('email', 'otro@prueba.co')->update(['clave' => 'dañada']); // no se puede descifrar: falla solo ese
+        PagosVoz::guardar($t->id, ['activo' => true, 'nombre' => true]);
         $q = fn () => PagoAnunciado::withoutGlobalScopes()->where('tienda_id', $t->id);
-        $this->assertSame(0, $q()->count());
+        PagosVoz::revisarSiToca($t->id);
+        $this->assertSame(0, $q()->count(), 'la primera vuelta solo marca desde dónde empieza');
         PagosVoz::revisarSiToca($t->id);
         $this->assertSame(0, $q()->count(), 'no revisa más seguido de lo permitido');
-        $this->travel(PagosVoz::CADA + 1)->seconds();
-        PagosVoz::revisarSiToca($t->id);
+        for ($i = 0; $i < 2; $i++) { $this->travel(PagosVoz::CADA + 1)->seconds(); PagosVoz::revisarSiToca($t->id); }
+        $this->assertStringContainsString('otro@prueba.co', (string) PagosVoz::error($t->id));
+        $this->assertStringNotContainsString('abril@prueba.co', (string) PagosVoz::error($t->id));
         proc_terminate($pr);
         $this->assertSame([1, 12000.0, true], [$q()->count(), $q()->first()?->monto, (bool) $q()->first()?->anunciar]);
-        Dkim::$dns = null;
+        Dkim::$dns = null; PagosVoz::$servidor = null;
     }
 }
