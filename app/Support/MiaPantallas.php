@@ -56,6 +56,7 @@ class MiaPantallas
         'Facturación DIAN' => ['facturacion.index', ['facturacion'], ['dian', 'factura electronica']],
         'Mis enlaces' => ['enlaces.index', ['enlaces'], ['mis enlaces', 'linktree']],
         'Mi carta' => ['carta.index', ['negocio'], ['carta', 'menu del restaurante', 'qr de las mesas']],
+        'Pagos en voz' => ['pagos-voz.index', ['pagos-voz'], ['pagos en voz', 'pago recibido', 'anuncie el pago', 'suene el pago']],
         'Impresora' => ['impresora.edit', ['impresora'], ['impresora']],
         'Personalizar menú' => ['menu.edit', ['negocio', 'panel', 'user', 'cuenta'], ['personalizar menu']],
         'Mi plan' => ['plan.index', ['plan', 'pagar'], ['mi plan', 'renovar']],

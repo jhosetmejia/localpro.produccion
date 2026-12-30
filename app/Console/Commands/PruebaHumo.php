@@ -48,7 +48,7 @@ class PruebaHumo extends Command
 
         // Panel de un negocio
         if ($dueno) {
-            foreach (['panel', 'primeros.pasos', 'negocio.edit', 'productos.index', 'clientes.index', 'pos.index', 'creditos.index', 'plan.index', 'plan.vencido', 'beneficios.index', 'carta.index', 'enlaces.index', 'menu.edit'] as $r) {
+            foreach (['panel', 'primeros.pasos', 'negocio.edit', 'productos.index', 'clientes.index', 'pos.index', 'creditos.index', 'plan.index', 'plan.vencido', 'beneficios.index', 'carta.index', 'enlaces.index', 'menu.edit', 'pagos-voz.index'] as $r) {
                 $this->abrir($r, [], $dueno);
             }
         } else {

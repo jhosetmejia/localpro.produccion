@@ -960,6 +960,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
     @endif
 })();
 </script>
+@includeWhen(\App\Support\PagosVoz::activo(\App\Support\TiendaActual::tienda()), 'pagos-voz._voz')
 @include('layouts.partials.plan-bloqueado')
 </body>
 </html>
