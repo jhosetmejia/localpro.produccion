@@ -36,7 +36,7 @@ class TodasLasPantallasTest extends TestCase
             ->map(fn ($r) => '/' . ltrim($r->uri(), '/'))->unique()->values();
         $this->assertGreaterThan(100, $rutas->count());
 
-        $fallas = []; $bien = 0;
+        $fallas = []; $bien = 0; $abrio = [];
         foreach ($personas as $quien => $u) {
             foreach ($rutas as $ruta) {
                 $this->app['auth']->forgetGuards(); $this->flushSession(); TiendaActual::set($u?->tienda_id);
@@ -44,12 +44,13 @@ class TodasLasPantallasTest extends TestCase
                 if ($u) $this->actingAs($u);
                 $r = $this->get($ruta);
                 while (ob_get_level() > $nivel) ob_end_clean();
-                if ($r->getStatusCode() < 500) { $bien++; continue; }
+                if ($r->getStatusCode() < 500) { $bien++; if ($r->getStatusCode() === 200) $abrio[$quien] = ($abrio[$quien] ?? 0) + 1; continue; }
                 $e = $r->exception;
                 $fallas[$ruta . ' ' . ($e ? substr($e->getMessage(), 0, 160) . ' @' . basename($e->getFile()) . ':' . $e->getLine() : $r->getStatusCode())][] = $quien;
             }
         }
-        fwrite(STDERR, "\nPantallas abiertas sin error: $bien (" . $rutas->count() . " direcciones)\n");
+        fwrite(STDERR, "\nPantallas abiertas sin error: $bien (" . $rutas->count() . " direcciones). Se vieron completas: " . json_encode($abrio, JSON_UNESCAPED_UNICODE) . "\n");
+        foreach ($personas as $quien => $u) $this->assertGreaterThan(20, $abrio[$quien] ?? 0, "$quien casi no pudo abrir pantallas: el ensayo no está revisando nada");
         $this->assertSame([], array_map(fn ($q) => implode(', ', $q), $fallas));
     }
 }
