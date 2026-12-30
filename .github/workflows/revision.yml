@@ -106,7 +106,7 @@ jobs:
           php artisan key:generate --force
           php artisan package:discover
           if ! php artisan migrate --seed --force > mig.txt 2>&1; then
-            echo "::error title=Migraciones fallaron::$(tail -c 1500 mig.txt | tr '\n' ' ')"
+            echo "::error title=Migraciones fallaron::$(grep -aE -A6 "FAIL|SQLSTATE|Exception|Error" mig.txt | head -c 1500 | tr '\n' ' ')"
             exit 1
           fi
 
