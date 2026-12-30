@@ -49,7 +49,7 @@ class Correo
         }
     }
 
-    public static function abrir(array $cfg): ImapCliente
+    private static function abrir(array $cfg): ImapCliente
     {
         $imap = new ImapCliente($cfg['imap_host'], (int) $cfg['imap_port']);
         $imap->login($cfg['usuario'], $cfg['clave']);

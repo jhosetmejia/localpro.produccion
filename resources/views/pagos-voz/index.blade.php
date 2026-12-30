@@ -7,35 +7,53 @@
     <div class="lp-hello"><div><small><i class="fa-solid fa-volume-high me-1"></i>Mi negocio</small><h1>Pagos en <span>voz</span></h1>
         <span class="text-muted fw-semibold">Cuando le paguen por llave o transferencia, la caja dice en voz alta: "Pago recibido: 50.000 pesos".</span></div></div>
     @include('layouts.partials.lp-flash')
-    @if ($activo && $error)
-    <div class="alert border-0 fw-semibold" style="background:#fff4d6;color:#7a5600"><i class="fa-solid fa-triangle-exclamation me-1"></i>No se está pudiendo leer el correo: {{ $error }} <a href="{{ route('redes.cuentas') }}#correo" style="color:inherit">Volver a conectarlo</a></div>
-    @endif
 
     <div class="row g-3">
         <div class="col-lg-5">
             <div class="lp-box">
-                <h3>Configurar</h3>
-                @if ($correos->isEmpty())
-                <p class="fw-semibold">Primero conecte el correo donde su banco le avisa los pagos.</p>
-                <a href="{{ route('redes.cuentas') }}#correo" class="btn btn-primary w-100"><i class="fa-solid fa-envelope me-1"></i>Conectar mi correo</a>
-                @else
+                <h3>Mis correos de pagos</h3>
+                <p class="fw-semibold" style="color:#4b5550">Agregue el correo donde le avisa cada banco. Si Nequi le escribe a uno y Bancolombia a otro, ponga los dos (máximo {{ $max }}).</p>
+                <ul class="lp-list">
+                    @foreach ($correos as $c)
+                    <li>
+                        <div class="av"><i class="fa-solid fa-envelope"></i></div>
+                        <div class="t" style="min-width:0"><b style="overflow-wrap:anywhere">{{ $c->email }}</b>
+                            @if ($c->error)<small class="d-block" style="color:#b0173f">{{ $c->error }} Agréguelo otra vez con una contraseña nueva.</small>
+                            @else<small class="d-block" style="color:#11702f">Conectado</small>@endif
+                        </div>
+                        <form method="post" action="{{ route('pagos-voz.quitar', $c->id) }}" data-confirm="¿Quitar {{ $c->email }}?" data-confirm-texto="Se borra su contraseña de LocalPro y no se leen más avisos de ese correo." data-confirm-ok="Sí, quitar" data-peligro>@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Quitar</button></form>
+                    </li>
+                    @endforeach
+                </ul>
+                <details class="mt-2" @if ($correos->isEmpty() || $errors->any()) open @endif>
+                    <summary class="fw-bold" style="cursor:pointer">{{ $correos->isEmpty() ? 'Agregar mi correo' : 'Agregar otro correo o cambiar una contraseña' }}</summary>
+                    <form method="post" action="{{ route('pagos-voz.agregar') }}" autocomplete="off" class="mt-2">
+                        @csrf
+                        <label class="form-label fw-bold" for="pvProv">El correo es de</label>
+                        <select name="proveedor" id="pvProv" class="form-select mb-2" data-nativo>
+                            @foreach ($proveedores as $k => $p)<option value="{{ $k }}" @selected(old('proveedor') === $k)>{{ $p[0] }}</option>@endforeach
+                        </select>
+                        <label class="form-label fw-bold" for="pvMail">Correo</label>
+                        <input type="email" name="email" id="pvMail" class="form-control mb-2" value="{{ old('email') }}" placeholder="sunegocio@gmail.com" required>
+                        <label class="form-label fw-bold" for="pvClave">Contraseña de aplicación</label>
+                        <input type="password" name="clave" id="pvClave" class="form-control mb-1" autocomplete="new-password" required>
+                        <small class="d-block mb-3" style="color:#5b665e">No es la clave del banco. Hotmail y Outlook no sirven aquí.</small>
+                        <button class="btn btn-primary w-100">Probar y agregar</button>
+                    </form>
+                </details>
+            </div>
+            @if ($correos->isNotEmpty())
+            <div class="lp-box mt-3">
+                <h3>Voz</h3>
                 <form method="post" action="{{ route('pagos-voz.guardar') }}">
                     @csrf
-                    <label class="form-label fw-bold" for="pvCuenta">Correo donde le avisa el banco</label>
-                    <select name="cuenta" id="pvCuenta" class="form-select mb-3">
-                        @foreach ($correos as $c)
-                        <option value="{{ $c->id }}" @selected((int) old('cuenta', $cfg['cuenta']) === $c->id)>{{ $c->page_nombre }}</option>
-                        @endforeach
-                    </select>
                     <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="activo" value="1" id="pvAct" @checked($cfg['activo'])><label class="form-check-label fw-bold" for="pvAct">Anunciar los pagos en voz alta</label></div>
                     <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="nombre" value="1" id="pvNom" @checked($cfg['nombre'])><label class="form-check-label" for="pvNom">Decir también el nombre de quien pagó</label></div>
                     <button class="btn btn-primary w-100">Guardar</button>
                 </form>
-                @if ($activo)
-                <button type="button" class="btn btn-dark w-100 mt-2" id="pvProbar"><i class="fa-solid fa-volume-high me-1"></i>Probar sonido</button>
-                @endif
-                @endif
+                @if ($activo)<button type="button" class="btn btn-dark w-100 mt-2" id="pvProbar"><i class="fa-solid fa-volume-high me-1"></i>Probar sonido</button>@endif
             </div>
+            @endif
             <div class="lp-box mt-3">
                 <h3>Cómo conectarlo, paso a paso</h3>
                 <ol class="mb-0 ps-3 fw-semibold" style="color:#4b5550;line-height:1.55">
@@ -43,11 +61,11 @@
                         <div><b>Nequi:</b> tenga confirmado su correo en la app. A ese correo le llegan los avisos.</div>
                         <div><b>Bancolombia:</b> entre a la Sucursal Virtual → Ajustes → Seguridad → Alertas y Notificaciones (pide la clave dinámica). Escoja el correo y un valor mínimo bajito, para que avise también las ventas pequeñas.</div></li>
                     <li class="mb-2"><b>Compruebe que sí llega.</b> Pida que le pasen $1.000 a su llave y busque el correo del banco en su bandeja de entrada.</li>
-                    <li class="mb-2"><b>Conecte ese correo</b> en <a href="{{ route('redes.cuentas') }}#correo">Mis redes → Correo</a>. En Gmail necesita la verificación en dos pasos y una <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">contraseña de aplicación</a> de 16 letras. Nunca la clave del banco.</li>
-                    <li class="mb-2"><b>Vuelva aquí</b>, escoja el correo, encienda "Anunciar los pagos en voz alta" y toque "Guardar".</li>
+                    <li class="mb-2"><b>Cree la contraseña de aplicación.</b> En Gmail: active la verificación en dos pasos y créela en <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a> con el nombre "LocalPro". Son 16 letras.</li>
+                    <li class="mb-2"><b>Agréguelo arriba</b> con "Probar y agregar". Si otro banco le avisa a otro correo, repita con ese.</li>
                     <li><b>Toque "Probar sonido"</b> en cada celular o computador de la caja. Listo.</li>
                 </ol>
-                <p class="small mt-3 mb-0" style="color:#7a5600"><i class="fa-solid fa-triangle-exclamation me-1"></i>Los correos nuevos de esa cuenta también aparecen en Mensajes de Mis redes, y los ve el personal con permiso para responder. Use un correo del negocio, no el personal.</p>
+                <p class="small mt-3 mb-0" style="color:#7a5600"><i class="fa-solid fa-shield-halved me-1"></i>LocalPro solo abre los correos de Nequi y Bancolombia, guarda la contraseña cifrada y nunca pide claves del banco. Aun así, esa contraseña permite entrar a todo el buzón: use un correo aparte para el negocio. La puede borrar cuando quiera aquí y en su cuenta de Google.</p>
             </div>
             <div class="lp-box mt-3">
                 <h3>Para tener en cuenta</h3>

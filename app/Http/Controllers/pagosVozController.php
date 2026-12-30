@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CorreoPago;
 use App\Models\PagoAnunciado;
-use App\Models\RedCuenta;
+use App\Support\Correo;
 use App\Support\PagosVoz;
 use App\Support\TiendaActual;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 // Mi negocio → Pagos en voz: la caja dice "Pago recibido" cuando el banco avisa que entró plata (ver App\Support\PagosVoz)
 class pagosVozController extends Controller
@@ -23,8 +25,8 @@ class pagosVozController extends Controller
         $t = TiendaActual::tienda();
         abort_unless($t && (!$t->pais || $t->pais === 'CO'), 404);
         return view('pagos-voz.index', [
-            'cfg' => PagosVoz::config($t->id), 'activo' => PagosVoz::activo($t), 'error' => PagosVoz::error($t->id),
-            'correos' => RedCuenta::correo()->where('estado', '<>', 'desconectada')->orderBy('page_nombre')->get(['id', 'page_nombre']),
+            'cfg' => PagosVoz::config($t->id), 'activo' => PagosVoz::activo($t),
+            'correos' => CorreoPago::orderBy('id')->get(), 'max' => PagosVoz::MAX_CORREOS, 'proveedores' => PagosVoz::PROVEEDORES,
             'pagos' => PagoAnunciado::latest('id')->limit(40)->get(),
         ]);
     }
@@ -34,12 +36,42 @@ class pagosVozController extends Controller
         $t = TiendaActual::tienda();
         abort_unless($t, 404);
         $activo = $request->boolean('activo');
-        $request->validate(['cuenta' => [$activo ? 'required' : 'nullable', 'integer']], ['cuenta.required' => 'Elija el correo donde le avisa el banco.']);
-        $cuenta = RedCuenta::correo()->where('estado', '<>', 'desconectada')->find($request->integer('cuenta')); // solo los de esta tienda
-        if ($activo && !$cuenta) return back()->withErrors('Ese correo ya no está conectado. Conéctelo de nuevo en Mis redes.');
-        PagosVoz::guardar($t->id, ['activo' => $activo, 'cuenta' => $cuenta?->id, 'nombre' => $request->boolean('nombre')]);
-        if ($activo) PagosVoz::revisarSiToca($t->id); // marca desde dónde empieza a leer
+        if ($activo && !CorreoPago::exists()) return back()->withErrors('Primero agregue el correo donde le avisa el banco.');
+        PagosVoz::guardar($t->id, ['activo' => $activo, 'nombre' => $request->boolean('nombre')]);
         return redirect()->route('pagos-voz.index')->with('success', $activo ? 'Pagos en voz encendido. Toque "Probar sonido" en cada celular o computador que vaya a sonar.' : 'Pagos en voz apagado.');
+    }
+
+    // Agrega un correo (o cambia la clave de uno que ya está). Se prueba la conexión antes de guardar.
+    public function agregar(Request $request)
+    {
+        $t = TiendaActual::tienda();
+        abort_unless($t, 404);
+        $d = $request->validate([
+            'proveedor' => ['required', Rule::in(array_keys(PagosVoz::PROVEEDORES))],
+            'email' => 'required|email|max:150', 'clave' => 'required|string|max:200',
+        ], ['email.email' => 'Escriba un correo válido.', 'clave.required' => 'Pegue la contraseña de aplicación.']);
+        $email = mb_strtolower(trim($d['email']));
+        if (!CorreoPago::where('email', $email)->exists() && CorreoPago::count() >= PagosVoz::MAX_CORREOS) {
+            return back()->withErrors('Puede tener hasta ' . PagosVoz::MAX_CORREOS . ' correos. Quite uno para agregar otro.');
+        }
+        $clave = $d['proveedor'] === 'hostinger' ? $d['clave'] : preg_replace('/\s+/', '', $d['clave']); // Google la muestra con espacios
+        if (preg_match('/[\r\n\0]/', $clave)) return back()->withErrors('La contraseña no es válida.');
+        $primero = !CorreoPago::exists();
+        try {
+            PagosVoz::conectar($t->id, $d['proveedor'], $email, $clave);
+        } catch (\Throwable $e) {
+            return back()->withInput($request->except('clave'))->withErrors('No se pudo conectar ' . $email . ': ' . Correo::limpiar($e->getMessage()));
+        }
+        if ($primero) PagosVoz::guardar($t->id, ['activo' => true] + PagosVoz::config($t->id));
+        return redirect()->route('pagos-voz.index')->with('success', 'Se conectó ' . $email . '. Desde ahora se leen ahí los avisos de pago.');
+    }
+
+    public function quitar(int $correo)
+    {
+        $c = CorreoPago::findOrFail($correo); // solo los de esta tienda
+        $c->delete(); // se borra con su clave
+        if (!CorreoPago::exists()) PagosVoz::guardar(TiendaActual::id(), ['activo' => false] + PagosVoz::config(TiendaActual::id()));
+        return redirect()->route('pagos-voz.index')->with('success', 'Se quitó ' . $c->email . ' y se borró su contraseña de LocalPro.');
     }
 
     // La caja pregunta cada pocos segundos. El correo se revisa después de responder, para no hacerla esperar.
