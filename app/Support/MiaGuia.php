@@ -45,12 +45,13 @@ class MiaGuia
                 '- Logo del negocio: Mi negocio → "Datos del negocio" ('.$r('negocio.edit').') → al final, "Logo" → elija la imagen (PNG o JPG, máximo 2 MB; para el tiquete se ve mejor en blanco y negro) → "Guardar cambios". Para quitarlo: casilla "Quitar logo".',
                 '- Foto de "Mis enlaces": Mis enlaces ('.$r('enlaces.index').') → "Perfil y diseño" → "Foto de perfil" → "Guardar perfil". Si no sube una, usa el logo.',
             ])],
-            [['clave', 'contrasena', 'mi correo', 'mi cuenta', 'mi celular', 'mi nombre', 'cerrar sesion', 'salir del sistema', 'codigo de comercio'], implode("\n", [
+            [['clave', 'contrasena', 'mantener sesion', 'mantener la sesion', 'se cierra', 'me saca', 'iniciar sesion', 'inicio sesion', 'mi correo', 'mi cuenta', 'mi celular', 'mi nombre', 'cerrar sesion', 'salir del sistema', 'codigo de comercio'], implode("\n", [
                 'MI CUENTA Y CLAVE · '.$r('cuenta.edit'),
                 '- Abajo del menú de la izquierda toque su nombre → "Mi cuenta y clave". Ahí cambia Nombre y Celular / WhatsApp → "Guardar".',
                 '- Cambiar la clave: en "Cambiar clave" escriba Clave actual, Clave nueva (mínimo 8 caracteres) y "Repita la clave nueva" → "Guardar".',
                 '- El correo con el que entra no se cambia ahí. Si olvidó la clave y no puede entrar: '.$r('password.request'),
                 '- La clave de un vendedor la cambia el dueño en Usuarios → "Editar" o "Compartir accesos por WhatsApp".',
+                '- Para no escribir la clave a cada rato: al entrar marque "Mantener sesión iniciada" (dura 90 días en ese equipo). Solo en su propio celular o computador: en uno compartido, otra persona podría entrar a su cuenta. Se quita con "Cerrar sesión" o cambiando la clave.',
                 '- Salir: toque su nombre → "Cerrar sesión".',
             ])],
             [['categoria'], implode("\n", [

@@ -55,6 +55,10 @@
                     </div>
                 </div>
                 <div style="text-align:right;margin:-.3rem 0 .4rem"><a href="{{ route('password.request') }}" style="font-size:.88rem;font-weight:700;color:var(--green-2)">¿Olvidó su contraseña?</a></div>
+                <label for="recordar" style="display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;margin:.2rem 0 .3rem">
+                    <input id="recordar" name="recordar" type="checkbox" value="1" @checked(old('recordar')) style="width:1.2rem;height:1.2rem;margin:.15rem 0 0;accent-color:#16b34a;flex:none">
+                    <span><b style="font-size:.95rem">Mantener sesión iniciada</b><br><small style="color:#5b665e">Solo en su propio celular o computador, no en uno compartido.</small></span>
+                </label>
                 <button class="btn btn-ink btn-block" type="submit" style="margin-top:.6rem">Iniciar sesión <i class="fa-solid fa-arrow-right"></i></button>
             </form>
 

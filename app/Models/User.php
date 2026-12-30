@@ -59,6 +59,14 @@ class User extends Authenticatable
         'retirado_en' => 'datetime',
     ];
 
+    // Al cambiar la clave, los equipos donde quedó "Mantener sesión iniciada" tienen que volver a entrar
+    protected static function booted(): void
+    {
+        static::updating(function (User $u) {
+            if ($u->isDirty('password') && !$u->isDirty('remember_token')) $u->remember_token = \Illuminate\Support\Str::random(60);
+        });
+    }
+
     // Quién lo retiró del negocio (si es ex empleado)
     public function retiradoPor()
     {

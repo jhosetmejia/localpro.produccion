@@ -453,6 +453,7 @@ class Academia
                 'lecciones' => [
                     ['titulo' => 'Usuarios y permisos', 'min' => 2, 'accion' => ['users.index', 'Ver mi equipo'], 'contenido' => [
                         'Cree un usuario para cada vendedor: nunca compartan la misma clave.',
+                        'Al ingresar puede marcar <b>Mantener sesión iniciada</b> para no escribir la clave cada vez. Hágalo solo en su propio equipo, no en el computador que usan los vendedores.',
                         'Los vendedores <b>no ven ganancias ni costos</b>, solo sus ventas y su meta. Usted decide qué más pueden hacer.',
                     ], 'tip' => 'Cuando alguien deje de trabajar con usted, desactive su usuario el mismo día.'],
                     ['titulo' => 'Metas que motivan', 'min' => 3, 'accion' => ['users.index', 'Poner metas'], 'contenido' => [

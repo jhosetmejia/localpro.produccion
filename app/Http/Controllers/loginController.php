@@ -23,7 +23,7 @@ class loginController extends Controller
 
         //Crear una sesión
         $user = Auth::getProvider()->retrieveByCredentials($request->only('email','password')); 
-        Auth::login($user);
+        Auth::login($user, $request->boolean('recordar')); // "Mantener sesión iniciada": ver config/auth.php (remember)
 
         // 2026-12-30 (Jhoset): si llegó por una página que le compartieron (botón Compartir del panel), entra directo a esa página
         $destino = (string) session()->pull('url.intended');

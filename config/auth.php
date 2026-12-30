@@ -39,6 +39,7 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            'remember' => 129600, // "Mantener sesión iniciada": 90 días (en minutos)
         ],
 
         // Compradores de entradas de LocalProo Eventos ("Mis entradas"): cuenta aparte de los usuarios del negocio

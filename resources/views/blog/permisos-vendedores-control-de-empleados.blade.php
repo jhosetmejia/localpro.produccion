@@ -44,6 +44,7 @@
 <h2>En resumen</h2>
 <ul>
     <li>Cada empleado con su clave y solo lo que usted le permita.</li>
+    <li>En su celular puede marcar <b>Mantener sesión iniciada</b>; en el computador de la tienda, déjela sin marcar.</li>
     <li>Delegue crear productos o registrar mercancía sin mostrar sus ganancias.</li>
     <li>Quite o ponga permisos cuando quiera.</li>
 </ul>
