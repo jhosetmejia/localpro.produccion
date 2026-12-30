@@ -34,7 +34,7 @@ class PagosVozTest extends TestCase
         $t = $tienda(1); $t2 = $tienda(2);
         $anual = \App\Models\Plan::where('nombre', 'Anual')->first(); $gratis = \App\Models\Plan::gratis();
         $t->forceFill(['plan_id' => $anual->id, 'plan_vence' => today()->addYear()])->save();
-        $t2->forceFill(['plan_id' => $gratis->id, 'plan_vence' => null])->save();
+        $t2->forceFill(['plan_id' => $gratis->id, 'plan_vence' => today()->subDay()])->save();
         $this->assertSame([true, false], [\App\Support\Pro::tiene($t->fresh()), \App\Support\Pro::tiene($t2->fresh())]);
         $u = fn ($n, $tid, $rol) => tap(tap((new User)->forceFill(['name' => $n, 'email' => strtolower($n) . '@voz.co', 'password' => Hash::make('secreto123'), 'tienda_id' => $tid]))->save())->assignRole($rol);
         $dueno = $u('Duenav', $t->id, 'dueno'); $vend = $u('Vendev', $t->id, 'vendedor'); $otro = $u('Otrov', $t2->id, 'dueno');
@@ -55,13 +55,12 @@ class PagosVozTest extends TestCase
         $this->assertStringNotContainsString('secretisima', \DB::table('correos_pagos')->value('clave'), 'la clave queda cifrada');
         $this->assertStringNotContainsString('secretisima', $this->actingAs($dueno)->get('/pagos-en-voz')->assertOk()->assertSee('abril@prueba.co')->getContent());
         // Otra tienda no lo ve, no lo quita y no enciende con él
-        $this->actingAs($otro)->get('/pagos-en-voz')->assertOk()->assertDontSee('abril@prueba.co')->assertSee('Pagos en voz es una función Pro')->assertDontSee('Probar y agregar');
+        $this->actingAs($otro)->get('/pagos-en-voz')->assertOk()->assertDontSee('abril@prueba.co')->assertSee('Pagos en voz es una función Pro')->assertDontSee('id="pvProv"', false);
         $this->actingAs($otro)->post('/pagos-en-voz/correos', $nuevo)->assertSessionHasErrors();
         $t2->forceFill(['plan_vence' => today()->addDays(10)])->save();
         $this->assertTrue(\App\Support\Pro::tiene($t2->fresh()), 'el mes de prueba tiene todo');
         $t2->forceFill(['plan_vence' => today()->subDay()])->save();
         $this->assertFalse(\App\Support\Pro::tiene($t2->fresh()));
-        $t2->forceFill(['plan_vence' => null])->save();
         $this->actingAs($otro)->delete('/pagos-en-voz/correos/' . $cta->id)->assertNotFound();
         $this->actingAs($vend)->delete('/pagos-en-voz/correos/' . $cta->id)->assertForbidden();
         $this->actingAs($otro)->post('/pagos-en-voz', ['activo' => 1])->assertSessionHasErrors();
@@ -100,7 +99,7 @@ class PagosVozTest extends TestCase
         $this->actingAs($dueno)->get('/pos')->assertOk()->assertSee('Activar voz de pagos');
         $this->actingAs($dueno)->get('/pagos-en-voz')->assertOk()->assertSee('Probar sonido')->assertSee('Laura Prueba');
         // Se acaba el plan: deja de sonar sin borrar nada
-        $t->forceFill(['plan_id' => $gratis->id, 'plan_vence' => null])->save();
+        $t->forceFill(['plan_id' => $gratis->id, 'plan_vence' => today()->subDay()])->save();
         $this->assertFalse(PagosVoz::activo($t->fresh())); $this->assertSame(1, CorreoPago::withoutGlobalScopes()->count());
         $t->forceFill(['plan_id' => $anual->id, 'plan_vence' => today()->addYear()])->save();
         $this->actingAs($dueno)->post('/pagos-en-voz', [])->assertSessionHasNoErrors();

@@ -23,7 +23,7 @@ class AvisoPlanMail extends Mailable
         $f = fn (?Carbon $d) => $d ? $d->locale('es')->isoFormat('D [de] MMMM') : '';
         return match ($this->tipo) {
             'por_vencer' => "Su prueba gratis de LocalProo termina el " . $f($this->tienda->plan_vence),
-            'vencida' => "Su prueba gratis terminó: active su plan antes del " . $f($this->fechaBorrado?->copy()->subDay()),
+            'vencida' => $this->fechaBorrado ? "Su prueba gratis terminó: active su plan antes del " . $f($this->fechaBorrado->copy()->subDay()) : "Su mes con todo terminó: ahora está en el plan Gratis",
             'aviso_final' => "Último aviso: el " . $f($this->fechaBorrado) . " se elimina la información de $n",
             'datos_eliminados' => "Se eliminó la información de $n en LocalProo",
             default => 'Aviso sobre su plan de LocalProo',

@@ -36,7 +36,7 @@ class creditoController extends Controller
     public static function puedeFiar(): bool
     {
         $u = Auth::user();
-        return $u && ($u->can('usar-creditos') || CajaSegura::encargado($u)) && (TiendaActual::tienda()?->enMenu('creditos') ?? true);
+        return $u && \App\Support\Pro::tiene(TiendaActual::tienda()) && ($u->can('usar-creditos') || CajaSegura::encargado($u)) && (TiendaActual::tienda()?->enMenu('creditos') ?? true);
     }
 
     public function index(Request $request)

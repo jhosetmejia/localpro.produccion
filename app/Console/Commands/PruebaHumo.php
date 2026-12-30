@@ -38,7 +38,7 @@ class PruebaHumo extends Command
         $tienda = Tienda::where('catalogo_activo', true)->where('estado', 'activa')->where('onboarding_completo', true)->whereNotNull('slug')->orderBy('id')->first();
 
         // Públicas
-        $publicas = ['login', 'registro', 'ferreterias', 'trabajo', 'marketplace', 'giro360', 'giro360.audio', 'legal.terminos', 'password.request'];
+        $publicas = ['login', 'registro', 'precios', 'funciones', 'ferreterias', 'trabajo', 'marketplace', 'giro360', 'giro360.audio', 'legal.terminos', 'password.request'];
         foreach ($publicas as $r) $this->abrir($r);
         $this->abrir('unete.form', [\App\Models\Asesor::CODIGO_LOCALPRO]);
         if ($tienda) {

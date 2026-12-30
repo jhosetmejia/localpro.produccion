@@ -181,6 +181,7 @@ Route::controller(\App\Http\Controllers\citasPublicasController::class)->group(f
 Route::get('/donaciones', fn () => redirect('/blog/navidad-localproo-ayudas-para-los-ninos-de-pasto'))->name('donaciones');
 // Todas las funciones de LocalProo explicadas con calma (página pública para Google)
 Route::get('/funciones', fn () => view('funciones'))->name('funciones');
+Route::get('/planes', fn () => view('precios'))->name('precios'); // Gratis o Pro
 // Página para ferreterías, con sus videos e imágenes para compartir (?asesor=LCP-00012 deja el registro a nombre del asesor)
 Route::view('/ferreterias', 'ferreterias')->name('ferreterias');
 Route::redirect('/ferreteria', '/ferreterias', 301);

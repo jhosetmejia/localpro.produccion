@@ -9,7 +9,7 @@
     <div class="lp-ap-ic"><i class="fa-solid fa-gift"></i></div>
     <div class="lp-ap-tx">
         <b>Su prueba gratis es de {{ $tCR->aviso_prueba }}</b>
-        <span>Puede usar LocalProo completo hasta el <b>{{ $tCR->plan_vence->locale('es')->isoFormat('D [de] MMMM [de] YYYY') }}</b>: le quedan <b>{{ $dCR }} {{ $dCR === 1 ? 'día' : 'días' }}</b>. Antes de esa fecha active su plan para no perder nada.</span>
+        <span>Puede usar LocalProo completo hasta el <b>{{ $tCR->plan_vence->locale('es')->isoFormat('D [de] MMMM [de] YYYY') }}</b>: le quedan <b>{{ $dCR }} {{ $dCR === 1 ? 'día' : 'días' }}</b>. Después sigue en el plan Gratis o activa Pro.</span>
     </div>
     <form method="post" action="{{ route('plan.avisoPrueba') }}">@csrf<button class="lp-ap-btn">Entendido</button></form>
 </div>
@@ -30,7 +30,7 @@
     <div class="lp-cr-txt">
         <small>{{ $gratisCR ? '⏳ Su prueba gratis se está acabando' : '⏳ Su plan está por vencer' }}</small>
         <b>{{ $dCR === 0 ? '¡Hoy es el último día!' : 'Le quedan ' . $dCR . ' ' . ($dCR === 1 ? 'día' : 'días') }}</b>
-        <p>Realice su pago antes del <b>{{ $finCR->locale('es')->isoFormat('D [de] MMMM') }}</b>. Si no, su cuenta se bloquea y no podrá vender ni ver sus productos, ventas ni clientes hasta activar un plan.@if ($gratisCR) Y si pasan {{ \App\Console\Commands\DepurarPruebas::diasGracia() }} días más sin pagar, <b>se eliminan sus productos, imágenes y ventas</b>.@endif <b>¡No pierda lo que ya construyó!</b></p>
+        <p>Realice su pago antes del <b>{{ $finCR->locale('es')->isoFormat('D [de] MMMM') }}</b>. Si no, su negocio pasa al <b>plan Gratis</b>: sigue vendiendo con {{ \App\Support\Pro::MAX_PRODUCTOS }} productos y un solo usuario. Lo demás queda guardado hasta que active Pro.</p>
     </div>
     <div class="lp-cr-reloj" data-fin="{{ $finCR->timestamp * 1000 }}">
         <div><span data-u="d">{{ $dCR }}</span><small>días</small></div>

@@ -64,13 +64,14 @@ body{margin:0;min-height:100vh;font-family:'Plus Jakarta Sans',system-ui,sans-se
     <div class="pv-hero">
         <small>{{ $tienda->nombre }}</small>
         @if ($mesGanado)
-            <h1>Ya pasó el mes gratis que se ganó.<br>Elija cómo seguir 👇</h1>
+            <h1>Ya pasó el mes gratis que se ganó.<br>Ahora está en el plan Gratis.</h1>
         @elseif ($esPrueba)
-            <h1>Se acabó su prueba gratis.<br>Tiene 3 opciones para seguir 👇</h1>
+            <h1>Terminó su mes con todo.<br>Ahora está en el plan Gratis.</h1>
         @else
-            <h1>Su plan venció.<br>Tiene 3 opciones para seguir 👇</h1>
+            <h1>Su plan Pro venció.<br>Ahora está en el plan Gratis.</h1>
         @endif
-        <p>Su caja, inventario y ventas están en pausa desde el {{ $tienda->plan_vence->copy()->addDay()->locale('es')->isoFormat('D [de] MMMM') }}. Su información está guardada y su tienda en línea sigue visible para sus clientes. Elija una opción y todo vuelve a funcionar al instante, tal como lo dejó.</p>
+        <p>Puede seguir vendiendo con su caja, {{ \App\Support\Pro::MAX_PRODUCTOS }} productos y un usuario. Todo lo demás está guardado y vuelve apenas active Pro.</p>
+        <p style="margin-top:14px"><a href="{{ route('panel') }}" style="display:inline-block;background:#a6f34a;color:#0b0d0c;font-weight:900;border-radius:99px;padding:.7rem 1.3rem;text-decoration:none">Seguir gratis</a></p>
     </div>
 
     @if ($tienda->datos_depurados)
@@ -139,7 +140,7 @@ body{margin:0;min-height:100vh;font-family:'Plus Jakarta Sans',system-ui,sans-se
         @include('negocio._gratis', ['tienda' => $tienda, 'rm' => $rm])
     @endif
 
-    <div class="pv-ok"><i class="fa-solid fa-shield-halved"></i> Su información está guardada y su tienda en línea sigue visible mientras elige una opción.</div>
+    <div class="pv-ok"><i class="fa-solid fa-shield-halved"></i> Su información está guardada y su tienda en línea sigue visible.</div>
 
     <div class="pv-pie">
         <a href="{{ route('plan.index') }}"><i class="fa-solid fa-receipt"></i> Ver mi plan e historial de pagos</a>

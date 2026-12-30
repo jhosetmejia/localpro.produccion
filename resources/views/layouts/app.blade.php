@@ -42,20 +42,26 @@
             @php $tPlan = \App\Support\TiendaActual::tienda(); $lpBloq = ($lpPlanBloqueado ?? false) && !auth()->user()->es_superadmin; @endphp
             {{-- 2026-11-30 (Jhoset): franja roja de pagar con la fecha límite; al vencer, el panel se ve pero bloqueado hasta que pague --}}
             @if ($lpBloq)
-            <div class="lp-franja-pago">
-                <span><i class="fa-solid fa-lock me-1"></i> Su {{ !$tPlan->plan || (float) $tPlan->plan->precio <= 0 ? 'prueba gratis' : 'plan' }} venció el {{ $tPlan->plan_vence->format('d/m/Y') }}. <span class="sub">Pague para volver a usar LocalProo: su información sigue guardada.</span></span>
-                <a href="{{ route('plan.vencido') }}" class="lp-franja-btn">Pagar ahora</a>
+            <div class="lp-franja-pago pro">
+                <span><i class="fa-solid fa-lock me-1"></i> {{ $lpPlanMotivo ?? 'Esta función es del plan Pro.' }}</span>
+                <a href="{{ route('precios') }}" class="lp-franja-btn">Ver plan Pro</a>
             </div>
             @elseif ($tPlan && $tPlan->plan_vence && $tPlan->dias_para_vencer !== null && $tPlan->dias_para_vencer <= 15 && $tPlan->dias_para_vencer >= 0 && !request()->routeIs('plan.*') && auth()->user()?->can('editar-negocio'))
             @php $grat = !$tPlan->plan || (float) $tPlan->plan->precio <= 0; @endphp
             <div class="lp-franja-pago">
-                <span><i class="fa-solid fa-triangle-exclamation me-1"></i> {{ $tPlan->dias_para_vencer === 0 ? '¡Hoy es el último día de su ' . ($grat ? 'prueba gratis' : 'plan') . '!' : 'Le quedan ' . $tPlan->dias_para_vencer . ' ' . ($tPlan->dias_para_vencer === 1 ? 'día' : 'días') . ' de su ' . ($grat ? 'prueba gratis' : 'plan') . '.' }} <b>Fecha límite de pago: {{ $tPlan->plan_vence->format('d/m/Y') }}.</b> <span class="sub">Si no paga, desde el {{ $tPlan->plan_vence->copy()->addDay()->format('d/m/Y') }} no podrá usar LocalProo.</span></span>
+                <span><i class="fa-solid fa-triangle-exclamation me-1"></i> {{ $tPlan->dias_para_vencer === 0 ? '¡Hoy es el último día de su ' . ($grat ? 'prueba gratis' : 'plan') . '!' : 'Le quedan ' . $tPlan->dias_para_vencer . ' ' . ($tPlan->dias_para_vencer === 1 ? 'día' : 'días') . ' de su ' . ($grat ? 'prueba gratis' : 'plan') . '.' }} <b>Fecha límite de pago: {{ $tPlan->plan_vence->format('d/m/Y') }}.</b> <span class="sub">Si no paga, desde el {{ $tPlan->plan_vence->copy()->addDay()->format('d/m/Y') }} pasa al plan Gratis: {{ \App\Support\Pro::MAX_PRODUCTOS }} productos y solo el dueño.</span></span>
                 <a href="{{ route('plan.index') }}" class="lp-franja-btn">Pagar ahora</a>
+            </div>
+            @elseif ($tPlan && !\App\Support\Pro::tiene($tPlan) && request()->routeIs('panel'))
+            <div class="lp-franja-pago pro">
+                <span>Está en el plan Gratis: caja, {{ \App\Support\Pro::MAX_PRODUCTOS }} productos y un usuario. Lo demás sigue guardado.</span>
+                <a href="{{ route('precios') }}" class="lp-franja-btn">Ver plan Pro</a>
             </div>
             @endif
             <style>
             .lp-franja-pago{position:sticky;top:56px;z-index:1030;background:#d62839;color:#fff;padding:.65rem 1.2rem;font-weight:700;font-size:.92rem;display:flex;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap;align-items:center;box-shadow:0 6px 18px -8px rgba(214,40,57,.7)}
             .lp-franja-pago .sub{font-weight:600;opacity:.92}
+            .lp-franja-pago.pro{background:#0b0d0c;box-shadow:none}.lp-franja-pago.pro .lp-franja-btn{background:#a6f34a;color:#0b0d0c}
             .lp-franja-btn{background:#fff;color:#d62839;font-weight:900;border-radius:99px;padding:.35rem 1.1rem;text-decoration:none;white-space:nowrap}
             .lp-franja-btn:hover{color:#a3121f}
             .lp-bloq-main{position:relative}
@@ -67,9 +73,9 @@
             @if ($lpBloq)
             <main class="lp-bloq-main">
                 <div class="lp-bloq-cont" aria-hidden="true" inert>@yield('content')</div>
-                <div class="lp-bloq-velo" title="Pague su plan para usar esta función"></div>
+                <div class="lp-bloq-velo" title="Función del plan Pro"></div>
             </main>
-            <div class="lp-bloq-aviso" id="lp-bloq-aviso"><span>🔒 Esta función está bloqueada hasta que pague su plan.</span><a href="{{ route('plan.vencido') }}" class="lp-franja-btn" style="background:#d62839;color:#fff">Pagar</a></div>
+            <div class="lp-bloq-aviso" id="lp-bloq-aviso"><span>🔒 Esta función es del plan Pro.</span><a href="{{ route('precios') }}" class="lp-franja-btn" style="background:#a6f34a;color:#0b0d0c">Ver Pro</a></div>
             <script>
             (function () {
                 var av = document.getElementById('lp-bloq-aviso'), t;
