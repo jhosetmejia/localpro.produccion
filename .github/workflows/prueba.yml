@@ -1,0 +1,65 @@
+name: Prueba pagos voz
+on:
+  push:
+    branches: [prueba/pagos-voz-ci]
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.2', extensions: 'mbstring, gd, intl, zip, pdo_mysql, bcmath', coverage: none }
+      - run: composer remove --dev laravel/pint --no-update --no-interaction && composer install --no-interaction --prefer-dist --no-progress --no-scripts
+      - run: |
+          sudo systemctl start mysql
+          mysql -uroot -proot -e "CREATE DATABASE prueba CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          printf "APP_NAME=LocalProo\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=prueba\nDB_USERNAME=root\nDB_PASSWORD=root\nCACHE_DRIVER=array\nCACHE_STORE=array\nSESSION_DRIVER=file\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n" > .env
+          php artisan key:generate --force && composer dump-autoload -o --no-scripts && php artisan package:discover
+          cp vendor/spatie/laravel-permission/database/migrations/create_permission_tables.php.stub database/migrations/2023_06_16_224734_create_permission_tables.php
+          php artisan migrate --force 2>&1 | tail -15
+      - name: Navegador
+        run: |
+          cat > b.php <<'P'
+          <?php require 'vendor/autoload.php';$a=require 'bootstrap/app.php';$a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          use App\Models\{Tienda,User,Plan,Producto,Caracteristica,Categoria}; use App\Support\TiendaActual;
+          if(($argv[1]??'')==='ver'){ TiendaActual::set(Tienda::where('slug','cat-x')->value('id')); foreach(Producto::with('categorias.caracteristica')->orderBy('id')->get() as $p) echo $p->nombre,' => ',$p->categorias->map(fn($c)=>$c->caracteristica->nombre)->join(', '),"\n"; echo 'CATS: ',Categoria::with('caracteristica')->get()->map(fn($c)=>$c->caracteristica->nombre)->join(', '),"\n"; exit; }
+          $t=(new Tienda)->forceFill(['nombre'=>'Cat X','slug'=>'cat-x','codigo'=>'CATX','estado'=>'activa','tipo_negocio'=>'ropa','onboarding_completo'=>true,'departamento'=>'Nariño','ciudad'=>'Pasto','telefono'=>'3000000000','pais'=>'CO','plan_id'=>Plan::where('nombre','Anual')->value('id'),'plan_vence'=>today()->addYear()]);$t->save();
+          app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+          $d=(new User)->forceFill(['name'=>'Dueno','email'=>'d@c.co','password'=>Illuminate\Support\Facades\Hash::make('secreto123'),'tienda_id'=>$t->id]);$d->save();$d->assignRole('dueno');
+          $u=(new User)->forceFill(['name'=>'Juan','email'=>'j@c.co','password'=>Illuminate\Support\Facades\Hash::make('secreto123'),'tienda_id'=>$t->id]);$u->save();$u->assignRole('vendedor');
+          $u->syncPermissions(['crear-producto','editar-producto','eliminar-producto','ver-entradas','crear-entradas','ajustar-inventario','ver-categoria','crear-categoria','editar-categoria','eliminar-categoria']);
+          TiendaActual::set($t->id);
+          $g=App\Support\CrearTienda::categoria('General'); $g->caracteristica->update(['estado'=>0]);
+          foreach(['Chaqueta Cuero','Jean Dama','Gorras'] as $n) App\Support\CrearTienda::categoria($n);
+          foreach(['Android','iPhone','PC'] as $k=>$n){ $p=(new Producto)->forceFill(['tienda_id'=>$t->id,'nombre'=>"Chaqueta $n 🖤",'codigo'=>"P-$k",'precio_venta'=>125000,'estado'=>1,'controla_inventario'=>1]);$p->save();$p->categorias()->attach($g->id);$p->variantes()->create(['talla'=>'L','color'=>null,'stock'=>1,'estado'=>1]); echo $n,$p->id,"\n"; }
+          P
+          sed -i 's/CACHE_DRIVER=array/CACHE_DRIVER=file/;s/CACHE_STORE=array/CACHE_STORE=file/' .env
+          php b.php; php artisan serve --port=8000 > /tmp/serve.log 2>&1 &
+          R=$PWD; mkdir -p /tmp/cap; cd /tmp && npm i playwright 2>&1 | tail -1; npx playwright install --with-deps chromium webkit > pw.txt 2>&1
+          cat > n.js <<'J'
+          const {chromium,webkit,devices}=require('playwright');(async()=>{const U='http://localhost:8000/';
+          for(const [n,b,d] of [['Android',chromium,'Pixel 7'],['iPhone',webkit,'iPhone 14'],['PC',chromium,'Desktop Chrome']]){const br=await b.launch();const c=await br.newContext({...devices[d]});const p=await c.newPage();
+          const L=(...a)=>console.log('PASO',n,...a);p.on('pageerror',e=>L('ERROR JS',e.message));p.on('response',r=>{if(r.status()>=400)L('HTTP',r.status(),r.request().method(),r.url())});
+          const flash=()=>p.evaluate(()=>[...document.querySelectorAll('.lp-flash,.alert,[role=status],.text-danger,.lp-toast')].map(e=>e.innerText.trim()).filter(Boolean).join(' | ').slice(0,300));
+          const paso=async(t,f)=>{try{await f();await p.waitForTimeout(1200);L(t,'OK',p.url(),'·',await flash())}catch(e){L(t,'FALLA',p.url(),e.message.split('\n').slice(0,12).join(' / ').slice(0,900));await p.screenshot({path:`/tmp/cap/${n}-${t}.jpg`,type:'jpeg',quality:60}).catch(()=>{})}};
+          await p.goto(U+'login');await p.fill('[name=email]','j@c.co');await p.fill('[name=password]','secreto123');await p.press('[name=password]','Enter');await p.waitForLoadState('load');await p.waitForTimeout(1500);L('entro',p.url());
+          await p.screenshot({path:`/tmp/cap/${n}-inicio.jpg`,type:'jpeg',quality:60});
+          await paso('lista',async()=>{await p.goto(U+'productos');await p.screenshot({path:`/tmp/cap/${n}-lista.jpg`,type:'jpeg',quality:60})});
+          await paso('abrir-editar',async()=>{await p.locator('.pl-acc a[href$="/edit"]').nth({Android:2,iPhone:1,PC:0}[n]).click({timeout:8000});await p.waitForURL(/edit/)});
+          await paso('elegir',async()=>{await p.locator('label.lp-chip',{hasText:'Chaqueta Cuero'}).click({timeout:8000});L('marcada',await p.locator('label.lp-chip',{hasText:'Chaqueta Cuero'}).evaluate(l=>document.getElementById(l.htmlFor).checked));await p.screenshot({path:`/tmp/cap/${n}-elegida.jpg`,type:'jpeg',quality:60})});
+          await paso('nueva',async()=>{await p.click('#lpNuevaCat',{timeout:8000});await p.fill('#lpNuevaCatNombre','Bolso '+n);await p.click('#lpNuevaCatGuardar',{timeout:8000});await p.waitForTimeout(1500)});
+          await paso('guardar',async()=>{await p.click('.pe-guardar button[type=submit]',{timeout:8000});await p.waitForLoadState('load');await p.screenshot({path:`/tmp/cap/${n}-guardado.jpg`,type:'jpeg',quality:60})});
+          await paso('categorias',async()=>{await p.goto(U+'categorias')});
+          await paso('renombrar',async()=>{await p.locator('.cat-item',{hasText:'Bolso '+n}).locator('button[title=Editar]').click({timeout:8000});await p.waitForTimeout(700);await p.screenshot({path:`/tmp/cap/${n}-modal.jpg`,type:'jpeg',quality:60});const m=p.locator('.modal.show');await m.locator('[name=nombre]').fill('Cartera '+n);await m.locator('button.btn-primary').click({timeout:8000});await p.waitForLoadState('load')});
+          await br.close()}})()
+          J
+          NODE_PATH=/tmp/node_modules node n.js; cd $R; php b.php ver | sed 's/^/PASO BD /'; grep -a "ERROR" storage/logs/laravel.log | cut -c1-300 | head
+      - if: always()
+        run: |
+          sudo apt-get install -y imagemagick > /dev/null 2>&1
+          cd /tmp/cap; for f in *.jpg; do convert "$f" -resize 460x -quality 45 s.jpg; echo "IMG $f $(base64 -w0 s.jpg)"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cap, path: /tmp/cap }
+
