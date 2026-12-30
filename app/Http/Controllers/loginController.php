@@ -25,6 +25,13 @@ class loginController extends Controller
         $user = Auth::getProvider()->retrieveByCredentials($request->only('email','password')); 
         Auth::login($user);
 
+        // 2026-12-30 (Jhoset): si llegó por una página que le compartieron (botón Compartir del panel), entra directo a esa página
+        $destino = (string) session()->pull('url.intended');
+        parse_str((string) parse_url($destino, PHP_URL_QUERY), $q);
+        if (($q['compartido'] ?? '') === '1' && parse_url($destino, PHP_URL_HOST) === $request->getHost()) {
+            return redirect()->to($destino);
+        }
+
         return redirect()->route('panel')->with('success', '¡Hola, ' . strtok($user->name, ' ') . '! Bienvenido de nuevo 👋');
 
     }
