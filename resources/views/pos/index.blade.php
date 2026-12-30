@@ -314,9 +314,10 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
 <!-- Recordatorio: vender sin cliente -->
 <div class="ov" id="ovSinCli">
     <div class="md" style="width:min(440px,100%)">
-        <div class="mh"><div><h3>¿Vender sin cliente?</h3></div><button class="x" data-close>&times;</button></div>
+        <div class="mh"><div><h3 id="scTit">¿Vender sin cliente?</h3></div><button class="x" data-close>&times;</button></div>
         <p id="scTxt" style="color:var(--mut);font-weight:600;line-height:1.45"></p>
         <button class="mbtn" id="scAgregar"><i class="fa-solid fa-user-plus"></i> Agregar cliente</button>
+        <button class="mbtn dark" id="scBuscar" style="margin-top:8px;display:none">Buscar cliente</button>
         <button class="mbtn dark" id="scSeguir" style="margin-top:8px">Seguir sin cliente</button>
     </div>
 </div>
@@ -625,15 +626,14 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
     function abrirCobro(sinCliente) {
         if (!cart.length) return;
         if (!clienteId && sinCliente !== true) {
-            if (CLIENTE_OBLIGATORIO) {
-                toast('Esta tienda pide el cliente: búsquelo o toque "Nuevo"', true);
-                $('cn').scrollIntoView({ block: 'center', behavior: 'smooth' });
-                $('cliBusca').classList.remove('pide'); void $('cliBusca').offsetWidth; $('cliBusca').classList.add('pide');
-                return;
-            }
             $('scTxt').textContent = $('cn').value.trim()
                 ? 'Escribió "' + $('cn').value.trim() + '" pero no lo eligió de la lista ni lo creó. ¿Lo guardamos como cliente?'
                 : 'La venta quedará como consumidor final. Con el cliente puede enviarle la factura por WhatsApp y avisarle de mercancía nueva.';
+            if (CLIENTE_OBLIGATORIO) {
+                $('scTit').textContent = 'Falta el cliente';
+                $('scTxt').textContent = ($('cn').value.trim() ? 'Escribió "' + $('cn').value.trim() + '" pero no lo eligió de la lista ni lo creó. ' : '') + 'Para cobrar, pídale los datos al cliente: búsquelo si ya le ha comprado o créelo.';
+                $('scSeguir').style.display = 'none'; $('scBuscar').style.display = '';
+            }
             abrir('ovSinCli');
             return;
         }
@@ -735,7 +735,11 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
     });
     $('payBtn').addEventListener('click', function () { abrirCobro(); });
     $('scAgregar').addEventListener('click', function () { cerrar('ovSinCli'); abrirNuevoCliente(); });
-    $('scSeguir').addEventListener('click', function () { abrirCobro(true); });
+    $('scSeguir').addEventListener('click', function () { if (!CLIENTE_OBLIGATORIO) abrirCobro(true); });
+    $('scBuscar').addEventListener('click', function () {
+        cerrar('ovSinCli'); $('cn').focus(); $('cn').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        $('cliBusca').classList.remove('pide'); void $('cliBusca').offsetWidth; $('cliBusca').classList.add('pide');
+    });
     $('usarSaldo').addEventListener('click', function () {
         LP.pedir({ titulo: 'Usar saldo a favor', texto: 'Escriba el código de la nota crédito que tiene el cliente.', placeholder: 'Ej. NC-000012', ok: 'Aplicar', icono: '🎟' }).then(function (c) {
         if (!c) return;
@@ -818,6 +822,7 @@ kbd{background:rgba(0,0,0,.12);border-radius:6px;padding:.05rem .35rem;font-size
     $('ncOk').addEventListener('click', function () {
         var nom = $('ncNom').value.trim();
         if (nom.length < 2) { $('ncErr').textContent = 'Escriba el nombre del cliente.'; $('ncNom').focus(); return; }
+        if (CLIENTE_OBLIGATORIO && !$('ncDoc').value.trim() && !$('ncTel').value.trim()) { $('ncErr').textContent = 'Escriba la cédula o el WhatsApp del cliente.'; $('ncTel').focus(); return; }
         var btn = this; btn.disabled = true; btn.textContent = 'Guardando…'; $('ncErr').textContent = '';
         fetch(URL_CLIENTE_NUEVO, {
             method: 'POST',

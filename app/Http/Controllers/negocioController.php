@@ -84,7 +84,7 @@ class negocioController extends Controller
         unset($datos['logo']);
         $datos['catalogo_activo'] = $request->boolean('catalogo_activo');
         $datos['catalogo_agotados'] = $request->boolean('catalogo_agotados', true);
-        $datos['cliente_obligatorio'] = $request->boolean('cliente_obligatorio');
+        $datos['cliente_obligatorio'] = !$request->boolean('permitir_sin_cliente'); // por defecto la caja pide el cliente
         foreach (['mod_medida', 'mod_vencimiento', 'mod_recetas', 'mod_alquiler', 'mod_obituarios', 'mod_eventos', 'mod_contable', 'mod_consultorio', 'mod_pedidos', 'mod_servicios', 'mod_pantallas'] as $m) {
             $datos[$m] = $request->boolean($m);
         }

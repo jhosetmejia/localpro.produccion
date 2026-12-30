@@ -45,7 +45,7 @@ class DiaCompletoTest extends TestCase
         $this->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Routing\Middleware\ThrottleRequests::class]);
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
         $this->travelTo(now()->setTime(8, 0));
-        $this->t = $t = (new Tienda)->forceFill(['nombre' => 'Dia Completo', 'slug' => 'dia-completo', 'codigo' => 'DIA1', 'estado' => 'activa', 'tipo_negocio' => 'ropa', 'onboarding_completo' => true, 'departamento' => 'Nariño', 'ciudad' => 'Pasto', 'telefono' => '3000000000', 'pais' => 'CO', 'plan_id' => Plan::where('nombre', 'Anual')->first()->id, 'plan_vence' => today()->addYear()]);
+        $this->t = $t = (new Tienda)->forceFill(['nombre' => 'Dia Completo', 'slug' => 'dia-completo', 'codigo' => 'DIA1', 'estado' => 'activa', 'tipo_negocio' => 'ropa', 'onboarding_completo' => true, 'departamento' => 'Nariño', 'ciudad' => 'Pasto', 'telefono' => '3000000000', 'pais' => 'CO', 'plan_id' => Plan::where('nombre', 'Anual')->first()->id, 'plan_vence' => today()->addYear(), 'cliente_obligatorio' => false]);
         $t->save();
         $u = fn ($n, $rol) => tap(tap((new User)->forceFill(['name' => $n, 'email' => strtolower($n) . '@dia.co', 'password' => Hash::make('secreto123'), 'tienda_id' => $t->id]))->save())->assignRole($rol);
         $duena = $u('Duenad', 'dueno'); $juan = $u('Juand', 'vendedor'); $jessica = $u('Jessicad', 'vendedor');
