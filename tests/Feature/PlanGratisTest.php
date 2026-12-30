@@ -65,6 +65,8 @@ class PlanGratisTest extends TestCase
         $this->get('/planes')->assertOk()->assertSee('$0')->assertSee('250.000')->assertSee('Desde el 1 de febrero');
         $this->get(route('legal.terminos'))->assertOk()->assertSee('plan Gratis')->assertSee('Precio 2027');
         $this->get('/')->assertOk()->assertSee(route('precios'));
+        $this->get('/blog/anunciar-pagos-nequi-bancolombia-en-voz-alta')->assertOk()->assertSee('Pagos en voz')->assertSee('FAQPage')->assertSee(route('precios'));
+        $this->get('/blog')->assertOk()->assertSee('anunciar-pagos-nequi');
         $this->travelTo(\Carbon\Carbon::parse(Pro::PRECIO_DESDE)->setTime(0, 10));
         $this->artisan('planes:precio-nuevo')->assertSuccessful();
         $this->assertSame(250000.0, (float) $anual->fresh()->precio);
