@@ -8,6 +8,9 @@
         <span class="text-muted fw-semibold">Cuando le paguen por llave o transferencia, la caja dice en voz alta: "Pago recibido: 50.000 pesos".</span></div></div>
     @include('layouts.partials.lp-flash')
 
+    @unless ($pro)
+    @include('layouts.partials.solo-pro', ['titulo' => 'Pagos en voz es una función Pro', 'texto' => 'La caja le dice en voz alta cada pago que entra a su Nequi o Bancolombia, para no depender del pantallazo del cliente.'])
+    @endunless
     <div class="row g-3">
         <div class="col-lg-5">
             <div class="lp-box">
@@ -26,6 +29,7 @@
                     </li>
                     @endforeach
                 </ul>
+                @if ($pro)
                 <details class="mt-2" @if ($correos->isEmpty() || $errors->any()) open @endif>
                     <summary class="fw-bold" style="cursor:pointer">{{ $correos->isEmpty() ? 'Agregar mi correo' : 'Agregar otro correo o cambiar una contraseña' }}</summary>
                     <form method="post" action="{{ route('pagos-voz.agregar') }}" autocomplete="off" class="mt-2">
@@ -44,8 +48,9 @@
                         <button class="btn btn-primary w-100">Probar y agregar</button>
                     </form>
                 </details>
+                @endif
             </div>
-            @if ($correos->isNotEmpty())
+            @if ($pro && $correos->isNotEmpty())
             <div class="lp-box mt-3">
                 <h3>Voz</h3>
                 <form method="post" action="{{ route('pagos-voz.guardar') }}">

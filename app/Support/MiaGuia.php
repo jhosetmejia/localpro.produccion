@@ -48,6 +48,7 @@ class MiaGuia
             ])],
             [['pagos en voz', 'voz', 'pago recibido', 'anunci', 'suene', 'parlante', 'llave', 'bre-b', 'breb', 'comprobante falso'], implode("\n", [
                 'PAGOS EN VOZ (la caja dice "Pago recibido" cuando entra plata por llave o transferencia) · '.$r('pagos-voz.index'),
+                '- Es una función PRO: la tienen los negocios con plan pago al día y los que están en su mes de prueba.',
                 '- Funciona con los correos de aviso de Nequi y Bancolombia. Otros bancos todavía no. Puede tener hasta 10 correos, de cuentas a nombre de personas distintas (por ejemplo, el Nequi de uno y el Bancolombia de otro), cada uno con su nombre.',
                 '- Mi negocio → "Pagos en voz": en "Mis correos de pagos" poner el correo y su contraseña de aplicación (nunca la clave del banco) → "Probar y agregar". Luego "Probar sonido" en cada celular o computador. Suena con la página de la caja (POS) o de Pagos en voz abierta, no con el celular bloqueado.',
                 '- Depende de lo que tarde el correo del banco. Es una ayuda: en ventas grandes se debe revisar la cuenta antes de entregar. No registra la venta ni mueve la caja.',
