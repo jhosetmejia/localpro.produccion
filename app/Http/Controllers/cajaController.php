@@ -50,7 +50,9 @@ class cajaController extends Controller
         if (Caja::abiertaDe(Auth::id())) {
             return redirect()->route('pos.index');
         }
-        return view('caja.abrir', ['ultima' => $this->ultimaCerrada(), 'recibe' => $this->cajonDeOtro()]);
+        $recibe = $this->cajonDeOtro();
+        // Un solo cajón: si lo recibe de otro, lo que esta persona dejó antes ya no cuenta
+        return view('caja.abrir', ['ultima' => $recibe && CajaSegura::config()['un_cajon'] ? null : $this->ultimaCerrada(), 'recibe' => $recibe]);
     }
 
     private function ultimaCerrada(): ?Caja
@@ -81,6 +83,7 @@ class cajaController extends Controller
         // La base debe ser lo que quedó en el cajón: en mi último cierre o en el del compañero que entrega turno; si no, hay que decir por qué
         $dejo = $this->ultimaCerrada()?->deja_en_caja;
         $recibe = $this->cajonDeOtro();
+        if ($recibe && CajaSegura::config()['un_cajon']) $dejo = null; // un solo cajón: solo vale lo que dejó el último que cerró
         $igual = fn ($v) => $v !== null && abs((float) $datos['monto_inicial'] - (float) $v) < CajaSegura::minimo();
         $distinta = ($dejo !== null || $recibe) && !$igual($dejo) && !$igual($recibe?->deja_en_caja);
         if ($recibe && !$igual($dejo) && $igual($recibe->deja_en_caja) && trim((string) ($datos['nota_apertura'] ?? '')) === '') {
@@ -337,12 +340,14 @@ class cajaController extends Controller
     {
         $d = $request->validate([
             'ciega' => 'nullable|boolean',
+            'un_cajon' => 'nullable|boolean',
             'tope_desc' => 'nullable|numeric|min:0|max:100',
             'foto_desde' => 'nullable|numeric|min:0|max:999999999',
             'clave' => ['nullable', 'string', 'regex:/^\d{4,8}$/'],
             'quitar_clave' => 'nullable|boolean',
         ], ['clave.regex' => 'La clave debe tener de 4 a 8 números.'], ['tope_desc' => 'tope de descuento', 'foto_desde' => 'valor desde el que se pide foto']);
         CajaSegura::guardar('ciega', $request->boolean('ciega') ? '1' : '0');
+        CajaSegura::guardar('un_cajon', $request->boolean('un_cajon') ? '1' : '0');
         CajaSegura::guardar('tope_desc', $d['tope_desc'] ?? '');
         CajaSegura::guardar('foto_desde', $d['foto_desde'] ?? '');
         if (!empty($d['clave'])) CajaSegura::guardar('clave', Hash::make($d['clave']));

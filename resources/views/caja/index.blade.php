@@ -71,6 +71,9 @@
             <input type="hidden" name="ciega" value="0">
             <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="ciega" value="1" id="segCiega" @checked($cfg['ciega'])><label class="form-check-label fw-bold" for="segCiega">Cierre a ciegas</label></div>
             <small class="text-muted d-block mb-3">El vendedor cuenta la plata sin ver cuánto debe haber. El resultado sale después de cerrar.</small>
+            <input type="hidden" name="un_cajon" value="0">
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="un_cajon" value="1" id="segCajon" @checked($cfg['un_cajon'])><label class="form-check-label fw-bold" for="segCajon">Todos usan el mismo cajón</label></div>
+            <small class="text-muted d-block mb-3">Quien abre debe recibir lo que dejó el último que cerró. Si pone otra cantidad, tiene que explicar y a usted le llega el aviso. Déjelo apagado si cada vendedor tiene su propio cajón.</small>
             <div class="row g-3">
                 <div class="col-md-6"><label class="form-label" for="segTope">Descuento máximo del vendedor (%)</label><input type="number" inputmode="decimal" min="0" max="100" step="any" name="tope_desc" id="segTope" class="form-control" value="{{ old('tope_desc', $cfg['tope_desc']) }}" placeholder="Sin tope"><small class="text-muted">Vacío: sin tope. 0: no puede dar descuentos.</small></div>
                 <div class="col-md-6"><label class="form-label" for="segClave">Clave para autorizar más descuento</label><input type="password" inputmode="numeric" name="clave" id="segClave" class="form-control" maxlength="8" autocomplete="new-password" placeholder="{{ $cfg['clave'] ? 'Ya tiene clave: escriba otra para cambiarla' : 'De 4 a 8 números' }}">
