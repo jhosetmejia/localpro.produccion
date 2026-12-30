@@ -221,11 +221,11 @@
         if (items.length && h === items.length && window.LP && LP.toast) LP.toast('¡Terminó sus contactos de hoy! 🎉 Puede pedir más.', 'ok');
     }
     function aviso(m, tipo) { if (window.LP && LP.toast) LP.toast(m, tipo || 'error'); }
-    function pedir(item, metodo, cuerpo) {
+    function pedir(item, metodo, cuerpo, senal) {
         return fetch(URL_MARCAR.replace('__ID__', item.dataset.id), {
             method: metodo, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': TOKEN },
-            body: cuerpo ? JSON.stringify(cuerpo) : undefined
-        }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._ok = r.ok; return d; }); });
+            body: cuerpo ? JSON.stringify(cuerpo) : undefined, signal: senal || undefined
+        }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._ok = r.ok; d._estado = r.status; return d; }); });
     }
     function yaContactado(item, mensaje) {
         item.classList.add('hecho');
@@ -247,15 +247,28 @@
         if (env && !env.disabled) {
             var it = env.closest('.cc-item');
             var ventana = window.open('', '_blank'); // se abre ya para que el navegador no la bloquee
-            env.disabled = true;
-            // Antes de escribir, se revisa que nadie del equipo le haya escrito ya a ese número
-            pedir(it, 'GET').then(function (d) {
-                if (d.libre === false) { if (ventana) ventana.close(); yaContactado(it, d.mensaje); return; }
-                var url = 'https://wa.me/' + it.dataset.wa + '?text=' + encodeURIComponent(armar(it.dataset.nombre));
-                if (ventana) ventana.location.href = url; else window.open(url, '_blank');
+            var txt = env.querySelector('span');
+            env.disabled = true; txt.textContent = 'Guardando…';
+            // Primero se guarda y solo si el servidor confirma se abre WhatsApp (al abrirse, el celular puede cortar lo que
+            // esté a medias). El servidor también revisa que nadie del equipo le haya escrito ya a ese número.
+            var corte = window.AbortController ? new AbortController() : null;
+            var reloj = setTimeout(function () { if (corte) corte.abort(); }, 15000);
+            var noSeGuardo = function (m) {
+                if (ventana) ventana.close();
+                env.disabled = false; txt.textContent = 'Enviar';
+                aviso(m || 'No se guardó y no se abrió WhatsApp. Revise la conexión y toque Enviar otra vez.');
+            };
+            pedir(it, 'POST', { estado: 'enviado' }, corte && corte.signal).then(function (d) {
+                clearTimeout(reloj);
+                if (d.repetido) { if (ventana) ventana.close(); yaContactado(it, d.mensaje); return; }
+                if (!d._ok || d.ok !== true) {
+                    noSeGuardo(d._estado === 401 || d._estado === 419 ? 'Su sesión se cerró. Recargue la página y vuelva a entrar.' : d.mensaje);
+                    return;
+                }
                 yaContactado(it);
-                marcar(it, 'enviado');
-            }).catch(function () { if (ventana) ventana.close(); env.disabled = false; aviso('No se pudo revisar el contacto. Revise la conexión.'); });
+                var url = 'https://wa.me/' + it.dataset.wa + '?text=' + encodeURIComponent(armar(it.dataset.nombre));
+                if (ventana) ventana.location.href = url; else location.href = url;
+            }).catch(function () { clearTimeout(reloj); noSeGuardo(); });
         }
         if (mk) {
             var it2 = mk.closest('.cc-item'), est = mk.dataset.marcar;
