@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\Schema;
  * - Tope de descuento del cajero, con clave del dueño para pasarse.
  * - Foto del recibo obligatoria en gastos de la caja desde cierto valor.
  * - Registro de lo que el dueño debe revisar: sale en la campanita y lo importante le llega por LP Chat.
- * Ajustes por negocio: t{id}_caja_ciega, t{id}_caja_tope_desc, t{id}_caja_clave, t{id}_caja_foto_desde.
+ * - Un solo cajón (2026-12-30): todos usan el mismo; quien abre debe recibir lo que dejó el último que cerró.
+ * Ajustes por negocio: t{id}_caja_un_cajon, t{id}_caja_ciega, t{id}_caja_tope_desc, t{id}_caja_clave, t{id}_caja_foto_desde.
  */
 class CajaSegura
 {
@@ -65,11 +66,12 @@ class CajaSegura
     public static function config(): array
     {
         $id = (int) TiendaActual::id();
-        $v = Ajuste::whereIn('clave', array_map(fn ($k) => "t{$id}_caja_$k", ['ciega', 'tope_desc', 'clave', 'foto_desde']))->pluck('valor', 'clave');
+        $v = Ajuste::whereIn('clave', array_map(fn ($k) => "t{$id}_caja_$k", ['ciega', 'tope_desc', 'clave', 'foto_desde', 'un_cajon']))->pluck('valor', 'clave');
         $de = fn ($k) => $v["t{$id}_caja_$k"] ?? null;
         $num = fn ($k) => is_numeric($de($k)) ? (float) $de($k) : null;
         return [
             'ciega' => $de('ciega') === null || (string) $de('ciega') === '1',
+            'un_cajon' => (string) $de('un_cajon') === '1',
             'tope_desc' => $num('tope_desc'),
             'clave' => $de('clave') ?: null, // cifrada (hash)
             'foto_desde' => $num('foto_desde'),

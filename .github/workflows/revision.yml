@@ -4,7 +4,7 @@ name: Revisión antes de publicar
 
 on:
   push:
-    branches: [master, staging]
+    branches: [master, staging, ensayo]
   pull_request:
 
 jobs:
@@ -75,3 +75,46 @@ jobs:
           if git grep -nE "(sk_live_[A-Za-z0-9]{10,}|pub_prod_[A-Za-z0-9]{10,}|prv_prod_[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |OPENSSH )?PRIVATE KEY)" -- ':!*.md' ':!.github/*' ; then echo "::error title=Clave en el código::Hay una clave escrita en el código"; fallas=1; fi
           if git grep -nE "\b(dd|dump|var_dump|phpinfo)\(" -- 'app/*.php' 'routes/*.php' | grep -v '//' ; then echo "::error title=Depuración olvidada::Hay dd()/dump()/phpinfo() en el código"; fallas=1; fi
           exit $fallas
+
+  # Ensayos de verdad: base MySQL vacía, migraciones completas, vendedores que abren y cierran caja, etc. (tests/Feature)
+  ensayos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ensayo
+          MYSQL_DATABASE: ensayo
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -pensayo" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, gd, intl, zip, pdo_mysql, bcmath
+          coverage: none
+
+      - name: Dependencias
+        run: composer remove --dev laravel/pint --no-update --no-interaction && composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
+      - name: Base de datos de ensayo
+        run: |
+          printf "APP_NAME=LocalProo\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\nAPP_TIMEZONE=America/Bogota\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=ensayo\nDB_USERNAME=root\nDB_PASSWORD=ensayo\nCACHE_DRIVER=array\nCACHE_STORE=array\nSESSION_DRIVER=array\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\n" > .env
+          php artisan key:generate --force
+          php artisan package:discover
+          if ! php artisan migrate --seed --force > mig.txt 2>&1; then
+            echo "::error title=Migraciones fallaron::$(tail -c 1500 mig.txt | tr '\n' ' ')"
+            exit 1
+          fi
+
+      - name: Ensayos
+        run: |
+          if ! php vendor/bin/phpunit --colors=never > ens.txt 2>&1; then
+            cat ens.txt
+            echo "::error title=Ensayo con falla::$(grep -A12 -E '^[0-9]+\) ' ens.txt | head -c 3000 | tr '\n' ' ')"
+            exit 1
+          fi
+          tail -5 ens.txt
