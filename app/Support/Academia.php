@@ -382,6 +382,7 @@ class Academia
                         'Haga un conteo físico al menos una vez al mes y compare con LocalPro. Si no cuadra, revise los movimientos.',
                     ], 'tip' => null],
                     ['titulo' => 'Qué comprar y qué no', 'min' => 2, 'accion' => ['reportes.index', 'Ver reportes'], 'contenido' => [
+                        'Pregúntele a <b>Mía</b> (la burbuja de ayuda) y ella le responde con los datos de su negocio: "¿qué chaqueta se vende más y en qué talla?", "¿cuánto gané este mes?", "¿cuántas me quedan?".',
                         'En <b>Reportes</b> mire los productos más vendidos: de esos nunca se debe quedar sin existencias.',
                         'Los que llevan meses sin venderse son plata quieta: póngalos en <b>promoción</b> y compre menos de esos.',
                     ], 'tip' => 'Compre seguido y poco de lo que rota, en vez de mucho de todo.'],

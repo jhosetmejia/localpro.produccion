@@ -339,8 +339,20 @@ TXT;
             report($e);
             $guia = '';
         }
+        // 2026-12-30 (Jhoset): dentro de su panel, Mía responde con los datos de ESE negocio (ventas, tallas, existencias...), según sus permisos
+        $datos = '';
+        try {
+            if ($request->user() && \App\Support\TiendaActual::id()) {
+                $datos = \App\Support\MiaDatos::para($request->user(), $d['mensaje'], $previo ?? '');
+                if (\App\Support\MiaDatos::conDatos($datos)) {
+                    $guia = \App\Support\MiaGuia::mapa(); // la respuesta son números, no pasos: así cabe en el cupo por minuto de la IA
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
         $msgs = [['role' => 'system', 'content' => $this->contexto()."\n\n".$guia."\n\n".$this->usuarioContexto($request)."\n\n".self::GUIA."\n\n".self::CONTACTO
-            .(($d['tema'] ?? '') === 'trabajo' ? "\n\nESTA PERSONA ENTRÓ POR LA VACANTE DE ASESOR COMERCIAL (página de trabajo): quiere trabajar. Tú manejas TODO el proceso por este chat, como una conversación de WhatsApp: mensajes cortos, cálidos y de a UNA pregunta. NO tiene cuenta y NO se la pidas: ni que inicie sesión ni que cree cuenta para poder hablar contigo.\nPASOS (sin saltarte ni repetir; mira lo que ya se habló): 1) Salúdala por su nombre y pregunta de qué ciudad es y qué busca. 2) Cuéntale qué se hace y qué se gana, siempre claro que es por comisión, sin sueldo fijo. 3) Pregúntale si tiene dudas y resuélvelas una por una; si duda si puede, anímala: le enseñas gratis y arranca con los negocios que ya conoce de su barrio. 4) SOLO cuando muestre interés de verdad, pídele su celular para acompañarla y dile para qué es. 5) Con eso, mándala al enlace de inscripción y explícale que ahí llena sus datos y crea su clave. NUNCA le pidas por el chat clave, cédula ni datos del banco. 6) Si vuelve, pregúntale cómo va con las lecciones o la prueba y ayúdala a terminar." : '')]];
+            .(($d['tema'] ?? '') === 'trabajo' ? "\n\nESTA PERSONA ENTRÓ POR LA VACANTE DE ASESOR COMERCIAL (página de trabajo): quiere trabajar. Tú manejas TODO el proceso por este chat, como una conversación de WhatsApp: mensajes cortos, cálidos y de a UNA pregunta. NO tiene cuenta y NO se la pidas: ni que inicie sesión ni que cree cuenta para poder hablar contigo.\nPASOS (sin saltarte ni repetir; mira lo que ya se habló): 1) Salúdala por su nombre y pregunta de qué ciudad es y qué busca. 2) Cuéntale qué se hace y qué se gana, siempre claro que es por comisión, sin sueldo fijo. 3) Pregúntale si tiene dudas y resuélvelas una por una; si duda si puede, anímala: le enseñas gratis y arranca con los negocios que ya conoce de su barrio. 4) SOLO cuando muestre interés de verdad, pídele su celular para acompañarla y dile para qué es. 5) Con eso, mándala al enlace de inscripción y explícale que ahí llena sus datos y crea su clave. NUNCA le pidas por el chat clave, cédula ni datos del banco. 6) Si vuelve, pregúntale cómo va con las lecciones o la prueba y ayúdala a terminar." : '').($datos !== '' ? "\n\n".$datos : '')]];
         foreach ((array) ($d['historial'] ?? []) as $h) {
             $msgs[] = ['role' => $h['rol'] === 'yo' ? 'user' : 'assistant', 'content' => mb_substr($h['texto'], 0, 800)];
         }
@@ -358,7 +370,7 @@ TXT;
                 $txt = trim((string) $r->json('choices.0.message.content'));
                 if ($r->successful() && $txt !== '') {
                     if (\App\Support\TiendaActual::id()) { // está dentro de su panel: los botones que nombre tienen que existir
-                        $txt = self::sinInventos($txt, $d['mensaje'], $msgs, $pedir, $modelo);
+                        $txt = self::sinInventos($txt, $d['mensaje'], $msgs, $pedir, $modelo, $datos);
                     }
                     // 2026-11-13: tambien cuenta como "no supo" si la respuesta lo dice con palabras.
                     $sin = str_contains($txt, '[SIN_DATO]') || (bool) preg_match('/no tengo (el|ese|esa|la) (dato|informaci[oó]n)|no tengo informaci[oó]n|no cuento con (esa|ese|la|el)|te lo confirma (el equipo|una persona)|lo confirma el equipo|no s[eé] (exactamente|la respuesta)/iu', $txt);
@@ -385,10 +397,10 @@ TXT;
      * 2026-12-23 (Jhoset): revisa la respuesta contra los botones reales de las pantallas (MiaPantallas). Si nombró algo que no
      * existe, la IA la corrige UNA vez; si insiste, sale una respuesta segura y la pregunta queda en Pendientes ([SIN_DATO]).
      */
-    public static function sinInventos(string $txt, string $pregunta, array $msgs, callable $pedir, string $usado = ''): string
+    public static function sinInventos(string $txt, string $pregunta, array $msgs, callable $pedir, string $usado = '', string $datos = ''): string
     {
         try {
-            $permitido = self::conocimientoTexto().' '.(\App\Support\TiendaActual::tienda()?->nombre ?? '');
+            $permitido = self::conocimientoTexto().' '.(\App\Support\TiendaActual::tienda()?->nombre ?? '').' '.$datos; // nombres de sus productos
             $malos = \App\Support\MiaPantallas::inventados($txt, $permitido);
             if (! $malos) {
                 return $txt;

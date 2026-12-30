@@ -27,6 +27,9 @@
 <h2>¿Cuánto le quedó de verdad?</h2>
 <p>Vender no es ganar. En <b>¿Cuánto le quedó?</b> LocalProo toma las ventas, les resta el costo de lo vendido y los <b>egresos</b> que anotó (arriendo, servicios, pagos a empleados, publicidad…) y le muestra la ganancia real. La compra de mercancía no se resta dos veces: se descuenta cuando se vende, con el precio de costo de cada producto.</p>
 
+<h2>O pregúnteselo a Mía</h2>
+<p>Mía, la asistente de LocalProo, le responde con los datos de su negocio. Abra la burbuja de ayuda en su panel y escríbale, por ejemplo: <b>¿qué es lo que más se vende y en qué talla?</b>, <b>¿cuánto gané el mes pasado?</b> o <b>¿cuántas me quedan?</b> Cada empleado solo recibe lo que usted le deja ver.</p>
+
 <h2>Para qué le sirve</h2>
 <ul>
     <li><b>Comprar a tiempo:</b> si junio y diciembre son sus meses altos, pida la mercancía antes.</li>
