@@ -50,12 +50,25 @@ class cajaController extends Controller
         if (Caja::abiertaDe(Auth::id())) {
             return redirect()->route('pos.index');
         }
-        return view('caja.abrir', ['ultima' => $this->ultimaCerrada()]);
+        return view('caja.abrir', ['ultima' => $this->ultimaCerrada(), 'recibe' => $this->cajonDeOtro()]);
     }
 
     private function ultimaCerrada(): ?Caja
     {
         return Caja::where('user_id', Auth::id())->where('estado', 'cerrada')->latest('cerrada_en')->first();
+    }
+
+    /**
+     * 2026-12-30: cambio de turno. Si después de mi último cierre otra persona cerró su caja y dejó plata en el cajón, puede
+     * que yo reciba ese mismo cajón. Si alguien más ya abrió con esa plata, no se ofrece otra vez.
+     */
+    private function cajonDeOtro(): ?Caja
+    {
+        $c = Caja::with('user:id,name')->where('estado', 'cerrada')->latest('cerrada_en')->latest('id')->first();
+        if (!$c || (int) $c->user_id === (int) Auth::id() || $c->deja_en_caja === null || !$c->cerrada_en) return null;
+        $recibido = Caja::where('abierta_en', '>=', $c->cerrada_en)->where('estado', '<>', 'anulada')
+            ->whereBetween('monto_inicial', [(float) $c->deja_en_caja - 0.009, (float) $c->deja_en_caja + 0.009])->exists();
+        return $recibido ? null : $c;
     }
 
     public function guardarApertura(Request $request)
@@ -65,11 +78,18 @@ class cajaController extends Controller
             'nota_apertura' => 'nullable|string|max:255',
         ], [], ['monto_inicial' => 'base de caja']);
 
-        // La base debe ser lo que quedó en el cajón en el cierre anterior; si no, hay que decir por qué
+        // La base debe ser lo que quedó en el cajón: en mi último cierre o en el del compañero que entrega turno; si no, hay que decir por qué
         $dejo = $this->ultimaCerrada()?->deja_en_caja;
-        $distinta = $dejo !== null && abs((float) $datos['monto_inicial'] - (float) $dejo) >= CajaSegura::minimo();
+        $recibe = $this->cajonDeOtro();
+        $igual = fn ($v) => $v !== null && abs((float) $datos['monto_inicial'] - (float) $v) < CajaSegura::minimo();
+        $distinta = ($dejo !== null || $recibe) && !$igual($dejo) && !$igual($recibe?->deja_en_caja);
+        if ($recibe && !$igual($dejo) && $igual($recibe->deja_en_caja) && trim((string) ($datos['nota_apertura'] ?? '')) === '') {
+            $datos['nota_apertura'] = mb_substr('Recibió el cajón de ' . ($recibe->user->name ?? 'otro vendedor') . ' (cuadre #' . $recibe->id . ')', 0, 255);
+        }
+        $quedo = $recibe ? 'En el cierre de ' . ($recibe->user->name ?? 'otro vendedor') : 'En su último cierre';
+        if ($recibe) $dejo = $recibe->deja_en_caja;
         if ($distinta && !CajaSegura::encargado() && mb_strlen(trim((string) ($datos['nota_apertura'] ?? ''))) < 3) {
-            throw ValidationException::withMessages(['nota_apertura' => 'En su último cierre quedaron ' . dinero($dejo) . ' en el cajón y ahora puso ' . dinero($datos['monto_inicial']) . '. Escriba en la nota por qué cambió.']);
+            throw ValidationException::withMessages(['nota_apertura' => $quedo . ' quedaron ' . dinero($dejo) . ' en el cajón y ahora puso ' . dinero($datos['monto_inicial']) . '. Escriba en la nota por qué cambió.']);
         }
 
         DB::transaction(function () use ($datos, $distinta, $dejo) {
