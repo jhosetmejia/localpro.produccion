@@ -138,3 +138,12 @@ jobs:
             exit 1
           fi
           cat dos.txt
+
+      - name: Guardar la pantalla de la caja (datos inventados)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pantallas
+          path: /tmp/pantallas
+          retention-days: 3
+          if-no-files-found: ignore

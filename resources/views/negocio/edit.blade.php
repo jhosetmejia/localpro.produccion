@@ -81,9 +81,9 @@
         </div>
         <div class="lp-box">
             <h3>Caja (punto de venta)</h3>
-            <input type="hidden" name="cliente_obligatorio" value="0">
-            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="cliente_obligatorio" value="1" id="cliObl" @checked(old('cliente_obligatorio', $negocio->cliente_obligatorio))><label class="form-check-label fw-bold" for="cliObl">Pedir siempre el cliente para cobrar</label></div>
-            <small class="text-muted d-block mt-1">Apagado: se puede vender como "consumidor final" (la caja recuerda poner el cliente). Encendido: no deja cobrar sin elegir o crear el cliente.</small>
+            <input type="hidden" name="permitir_sin_cliente" value="0">
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="permitir_sin_cliente" value="1" id="cliObl" @checked(old('permitir_sin_cliente', !$negocio->cliente_obligatorio))><label class="form-check-label fw-bold" for="cliObl">Permitir seguir sin cliente</label></div>
+            <small class="text-muted d-block mt-1">Apagado: no deja cobrar sin elegir o crear el cliente (nombre y cédula o WhatsApp). Encendido: se puede vender como "consumidor final" y la caja solo lo recuerda.</small>
         </div>
         @if (!in_array($negocio->tipo_negocio, ['contable', 'instituto', 'conjunto', 'eventos'], true))
         <div class="lp-box mt-3">

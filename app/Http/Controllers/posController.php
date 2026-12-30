@@ -217,11 +217,11 @@ class posController extends Controller
             'pagos.required' => 'Indique cómo pagó el cliente.',
         ]);
 
-        // Si la tienda lo exige, no se vende sin cliente
+        // No se vende sin cliente, a menos que el dueño lo permita en Datos del negocio (2026-12-30)
         if (\App\Support\TiendaActual::tienda()->cliente_obligatorio
-            && empty($datos['cliente_id'])
+            && !(!empty($datos['cliente_id']) && \App\Models\Cliente::whereKey($datos['cliente_id'])->exists())
             && !(!empty($datos['cliente_nombre']) && !empty($datos['cliente_telefono']))) {
-            throw ValidationException::withMessages(['cliente_id' => 'Esta tienda pide el cliente para cobrar. Búsquelo o créelo con el botón "Nuevo".']);
+            throw ValidationException::withMessages(['cliente_id' => 'Falta el cliente. Búsquelo o créelo con el botón "Nuevo" para poder cobrar.']);
         }
 
         $venta = DB::transaction(function () use ($datos, $caja) {
@@ -594,6 +594,10 @@ class posController extends Controller
         ]);
         $doc = preg_replace('/[^0-9A-Za-z-]/', '', (string) ($d['documento'] ?? ''));
         $tel = preg_replace('/\D/', '', (string) ($d['telefono'] ?? ''));
+        // Donde el cliente es obligatorio, un nombre solo no sirve: se pide cédula o WhatsApp
+        if ($doc === '' && $tel === '' && \App\Support\TiendaActual::tienda()->cliente_obligatorio) {
+            throw ValidationException::withMessages(['telefono' => 'Escriba la cédula o el WhatsApp del cliente.']);
+        }
 
         // Si ya existe en esta tienda (misma cédula o mismo WhatsApp), se devuelve ese
         $existente = \App\Models\Cliente::with('persona')->whereHas('persona', function ($p) use ($doc, $tel) {

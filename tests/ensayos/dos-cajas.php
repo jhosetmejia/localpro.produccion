@@ -21,7 +21,7 @@ function ver(bool $bien, string $que): void { global $fallas; echo ($bien ? '  o
 
 // ---------- El negocio ----------
 $clave = 'secreto123'; $x = substr(uniqid(), -6);
-$t = (new Tienda)->forceFill(['nombre' => "Dos Cajas $x", 'slug' => "dos-cajas-$x", 'codigo' => 'D' . strtoupper($x), 'estado' => 'activa', 'tipo_negocio' => 'ropa', 'onboarding_completo' => true, 'departamento' => 'Nariño', 'ciudad' => 'Pasto', 'telefono' => '3000000000', 'pais' => 'CO', 'plan_id' => Plan::where('nombre', 'Anual')->first()->id, 'plan_vence' => today()->addYear()]);
+$t = (new Tienda)->forceFill(['nombre' => "Dos Cajas $x", 'slug' => "dos-cajas-$x", 'codigo' => 'D' . strtoupper($x), 'estado' => 'activa', 'tipo_negocio' => 'ropa', 'onboarding_completo' => true, 'departamento' => 'Nariño', 'ciudad' => 'Pasto', 'telefono' => '3000000000', 'pais' => 'CO', 'plan_id' => Plan::where('nombre', 'Anual')->first()->id, 'plan_vence' => today()->addYear(), 'cliente_obligatorio' => false]);
 $t->save();
 TiendaActual::set($t->id);
 $us = [];
@@ -81,6 +81,8 @@ if ($fallas) { print_r($malas); exit(1); }
 $debe = ['juan' => 100000, 'jessica' => 200000]; // la cuenta a mano
 $vender = fn ($n, $items, $pagos = null, $mas = []) => pedido($n, 'POST', '/pos/ventas', ['items' => array_map(fn ($i) => ['variante_id' => $i[0]->id, 'cantidad' => $i[1]], $items),
     'pagos' => $pagos ?? [['metodo_id' => $ef->id, 'monto' => array_sum(array_column($items, 1)) * 10000]]] + $mas, true);
+
+@mkdir('/tmp/pantallas'); file_put_contents('/tmp/pantallas/pos.html', uno(pedido('juan', 'GET', '/pos'))[1]); // para probarla en el navegador
 
 echo "1. La última prenda, los dos a la vez (10 veces)\n";
 $dobles = 0; $ninguna = 0;
