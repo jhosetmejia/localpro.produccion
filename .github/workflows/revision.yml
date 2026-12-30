@@ -139,11 +139,18 @@ jobs:
           fi
           cat dos.txt
 
-      - name: Guardar la pantalla de la caja (datos inventados)
+      - name: Vender desde el celular (iPhone y Android)
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pantallas
-          path: /tmp/pantallas
-          retention-days: 3
-          if-no-files-found: ignore
+        env:
+          SESSION_DRIVER: file
+          CACHE_DRIVER: file
+          CACHE_STORE: file
+        run: |
+          curl -s -o /dev/null http://127.0.0.1:8000/login || { PHP_CLI_SERVER_WORKERS=8 php artisan serve --no-reload --port=8000 > /tmp/serv2.txt 2>&1 & sleep 4; }
+          python3 -m venv /tmp/pw && /tmp/pw/bin/pip -q install playwright && /tmp/pw/bin/playwright install --with-deps webkit chromium > /tmp/pwi.txt 2>&1
+          if ! /tmp/pw/bin/python tests/ensayos/caja-navegador.py http://127.0.0.1:8000 > cel.txt 2>&1; then
+            cat cel.txt
+            echo "::error title=Vender desde el celular::$(grep -a FALLA cel.txt | head -c 2500 | tr '\n' ' ')"
+            exit 1
+          fi
+          cat cel.txt
