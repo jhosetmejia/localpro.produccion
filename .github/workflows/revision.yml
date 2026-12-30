@@ -119,3 +119,22 @@ jobs:
           fi
           grep "Pantallas abiertas" ens.txt || true
           tail -5 ens.txt
+
+      - name: Dos vendedores al mismo tiempo en dos cajas
+        if: always()
+        env:
+          SESSION_DRIVER: file
+          CACHE_DRIVER: file
+          CACHE_STORE: file
+          PHP_CLI_SERVER_WORKERS: 8
+        run: |
+          php artisan cache:clear > /dev/null
+          php artisan serve --no-reload --port=8000 > /tmp/serv.txt 2>&1 &
+          for i in $(seq 20); do curl -s -o /dev/null http://127.0.0.1:8000/login && break; sleep 1; done
+          if ! php tests/ensayos/dos-cajas.php http://127.0.0.1:8000 > dos.txt 2>&1; then
+            cat dos.txt
+            echo "::error title=Dos cajas a la vez::$(grep -a FALLA dos.txt | head -c 2500 | tr '\n' ' ')"
+            grep -a "ERROR" storage/logs/laravel*.log | cut -c1-400 | sort | uniq -c | sort -rn | head -8 || true
+            exit 1
+          fi
+          cat dos.txt
