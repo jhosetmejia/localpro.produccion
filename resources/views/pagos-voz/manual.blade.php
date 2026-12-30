@@ -59,6 +59,7 @@
         .pm-hero img{width:100%;height:auto;max-width:420px;border-radius:28px;display:block;margin:0 auto;box-shadow:0 30px 60px -30px rgba(0,40,15,.55)}
         .pm-sec{padding:38px 0}.pm-sec h2{font-size:clamp(1.6rem,3.8vw,2.3rem);margin:0 0 .5rem}
         .pm-lee{max-width:760px}.pm-lee p,.pm-lee li{color:#3f4a44;line-height:1.65}
+        .pm-lee .wrap ul,.pm-lee>ul{padding-left:1.15rem}.pm-lee li{margin-bottom:.35rem}.pm-lee a:not(.btn){color:#11702f;font-weight:700;text-decoration:underline;overflow-wrap:anywhere}.nb{white-space:nowrap}
         .pm-paso{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding:24px 0;border-top:1.5px solid #e2e9e4}
         .pm-paso .n{width:46px;height:46px;border-radius:15px;background:#0b0d0c;color:#a6f34a;display:grid;place-items:center;font-weight:800;font-size:1.2rem}
         .pm-paso h3{font-size:1.25rem;margin:.55rem 0 .5rem}.pm-paso ol,.pm-paso ul{padding-left:1.15rem;margin:.4rem 0}.pm-paso h4{font-size:1rem;margin:1rem 0 .2rem}
@@ -92,7 +93,7 @@
         <div class="wrap">
             <div>
                 <h1 class="serif">Su caja le dice <span class="grad-text">"Pago recibido"</span></h1>
-                <p>Cuando le entra plata a Nequi por llave Bre-B o QR, o a Bancolombia, su celular lo dice en voz alta con el valor. Sin comprar parlante y sin depender del pantallazo del cliente.</p>
+                <p>Cuando le entra plata a Nequi por llave <span class="nb">Bre-B</span> o QR, o a Bancolombia, su celular lo dice en voz alta con el valor. Sin comprar parlante y sin depender del pantallazo del cliente.</p>
                 <div class="hero-actions" style="margin-top:20px">
                     <button type="button" class="btn btn-ink" id="pmOir"><i class="fa-solid fa-volume-high"></i> Escuchar cómo suena</button>
                     <a class="btn btn-amber" href="{{ $registro }}"><i class="fa-solid fa-gift"></i> Probar 1 mes gratis</a>
