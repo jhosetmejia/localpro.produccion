@@ -64,10 +64,11 @@
             @endif
             <div class="lp-box mt-3">
                 <h3>Cómo conectarlo, paso a paso</h3>
+                <p class="mb-2"><a class="fw-bold" href="{{ route('pagos-voz.manual') }}#manual" target="_blank" rel="noopener">Ver el manual completo con video</a></p>
                 <ol class="mb-0 ps-3 fw-semibold" style="color:#4b5550;line-height:1.55">
                     <li class="mb-2"><b>Que el banco le avise por correo.</b>
-                        <div><b>Nequi:</b> tenga confirmado su correo en la app. A ese correo le llegan los avisos.</div>
-                        <div><b>Bancolombia:</b> entre a la Sucursal Virtual → Ajustes → Seguridad → Alertas y Notificaciones (pide la clave dinámica). Escoja el correo y un valor mínimo bajito, para que avise también las ventas pequeñas.</div></li>
+                        <div><b>Nequi:</b> tenga confirmado su correo en la app y pida que le paguen <b>con su llave Bre-B o su QR</b>. Si le envían directo al número de celular, puede que Nequi no mande correo, y sin correo no suena.</div>
+                        <div><b>Bancolombia:</b> entre a la Sucursal Virtual → Ajustes → Seguridad → Alertas y Notificaciones (pide la clave dinámica). Escoja el correo y un valor mínimo bajito, para que avise también las ventas pequeñas. Con cuentas de empresa compruebe primero que el correo sí llega.</div></li>
                     <li class="mb-2"><b>Compruebe que sí llega.</b> Pida que le pasen $1.000 a su llave y busque el correo del banco en su bandeja de entrada.</li>
                     <li class="mb-2"><b>Cree la contraseña de aplicación.</b> En Gmail: active la verificación en dos pasos y créela en <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a> con el nombre "LocalPro". Son 16 letras.</li>
                     <li class="mb-2"><b>Agréguelo arriba</b> con "Probar y agregar". Repita con cada cuenta. Si el correo es de otra persona, que ella misma cree y escriba su contraseña.</li>

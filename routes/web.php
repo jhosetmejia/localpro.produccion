@@ -184,6 +184,7 @@ Route::get('/funciones', fn () => view('funciones'))->name('funciones');
 Route::get('/planes', fn () => view('precios'))->name('precios'); // Gratis o Pro
 // Página para ferreterías, con sus videos e imágenes para compartir (?asesor=LCP-00012 deja el registro a nombre del asesor)
 Route::view('/ferreterias', 'ferreterias')->name('ferreterias');
+Route::view('/anunciar-pagos', 'pagos-voz.manual')->name('pagos-voz.manual'); // Pagos en voz: página pública con el manual
 Route::redirect('/ferreteria', '/ferreterias', 301);
 Route::get('/blog', fn () => view('blog.index', ['articulos' => config('blog')]))->name('blog.index');
 // Páginas del blog por tipo de cliente (contadores, funerarias, negocios): atraen búsquedas y llevan al registro con el tipo elegido

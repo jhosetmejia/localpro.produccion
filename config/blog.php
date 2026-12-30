@@ -19,7 +19,7 @@ return [
         'keywords' => ['anunciar pagos en voz alta', 'parlante que anuncia pagos Nequi', 'pago recibido voz Bancolombia', 'comprobante falso Nequi', 'confirmar pago Bre-B negocio', 'app que avisa pagos'],
         'faq' => [
             ['¿Tengo que comprar un parlante?', 'No. Suena en el celular, la tableta o el computador donde tiene abierta la caja. Si el local es ruidoso, puede conectarle un parlante.'],
-            ['¿Con qué bancos funciona?', 'Con los avisos por correo de Nequi y Bancolombia. Su cliente puede pagar desde otro banco, si la plata llega a una de esas dos cuentas.'],
+            ['¿Con qué bancos funciona?', 'Con los avisos por correo de Nequi y Bancolombia. Su cliente puede pagar desde otro banco, si la plata llega a una de esas dos cuentas. En Nequi, pida que le paguen con la llave Bre-B o el QR: si envían directo al número, puede no llegar el correo.'],
             ['¿Me piden la clave del banco?', 'No. Solo se conecta el correo donde el banco le avisa, con una contraseña de aplicación que puede borrar cuando quiera.'],
             ['¿Puedo conectar cuentas de varias personas?', 'Sí, hasta 10 correos. Cada uno puede llevar su nombre, por ejemplo "Nequi de María".'],
             ['¿Está en el plan Gratis?', 'No. Es una función del plan Pro, y se puede usar durante el primer mes con todo.'],
