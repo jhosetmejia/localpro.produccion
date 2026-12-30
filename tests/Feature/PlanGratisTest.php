@@ -38,7 +38,7 @@ class PlanGratisTest extends TestCase
         $this->actingAs($dueno)->get('/pos')->assertDontSee('Fiar lo que falta (a crédito)</button>', false);
 
         // Un solo usuario: el vendedor no entra a vender
-        $this->actingAs($vend)->get('/pos')->assertSee('un solo usuario');
+        $this->actingAs($vend)->get('/cajas/abrir')->assertOk()->assertSee('un solo usuario');
         $this->actingAs($vend)->postJson('/pos/ventas', [])->assertStatus(402);
         $this->actingAs($dueno)->get('/users/create')->assertRedirect(route('users.index'))->assertSessionHasErrors();
 
@@ -52,7 +52,7 @@ class PlanGratisTest extends TestCase
         foreach ([today()->addMonth(), null] as $vence) {
             $t->forceFill(['plan_vence' => $vence])->save();
             $this->actingAs($dueno)->get('/separados')->assertOk()->assertDontSee($motivo);
-            $this->actingAs($vend)->get('/')->assertOk()->assertDontSee('un solo usuario');
+            $this->actingAs($vend)->get('/cajas/abrir')->assertOk()->assertDontSee('un solo usuario');
             $this->actingAs($dueno)->get('/productos/create')->assertOk();
         }
 
