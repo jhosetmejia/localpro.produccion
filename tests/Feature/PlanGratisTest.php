@@ -24,7 +24,7 @@ class PlanGratisTest extends TestCase
 
         // Gratis: el dueño vende y maneja lo básico, sin candado
         $motivo = 'Esta función es del plan Pro';
-        foreach (['/pos', '/panel', '/productos', '/productos/create', '/clientes', '/metodos-pago', '/mi-plan', '/users', '/categorias'] as $r) {
+        foreach (['/pos', '/', '/productos', '/productos/create', '/clientes', '/metodos-pago', '/mi-plan', '/users', '/categorias'] as $r) {
             $this->actingAs($dueno)->get($r)->assertOk()->assertDontSee('id="lp-bloq-aviso"', false)->assertDontSee($motivo . '. Lo que');
         }
         $this->actingAs($dueno)->get('/mi-plan/vencido')->assertOk()->assertSee('Seguir gratis');
@@ -52,7 +52,7 @@ class PlanGratisTest extends TestCase
         foreach ([today()->addMonth(), null] as $vence) {
             $t->forceFill(['plan_vence' => $vence])->save();
             $this->actingAs($dueno)->get('/separados')->assertOk()->assertDontSee($motivo);
-            $this->actingAs($vend)->get('/panel')->assertOk()->assertDontSee('un solo usuario');
+            $this->actingAs($vend)->get('/')->assertOk()->assertDontSee('un solo usuario');
             $this->actingAs($dueno)->get('/productos/create')->assertOk();
         }
 
