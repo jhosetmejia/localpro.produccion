@@ -207,7 +207,24 @@ class adminTiendaController extends Controller
         $datos = $request->validate([
             'paquetes' => 'required|integer|min:1|max:100',
             'accion' => 'required|in:sumar,quitar',
+            'metodo' => ['nullable', \Illuminate\Validation\Rule::in(array_merge(['sin_cobro'], array_keys(\App\Models\PagoSuscripcion::FORMAS_MANUALES)))],
         ]);
+        // Pagó por fuera (efectivo, Nequi, transferencia): queda registrado como pago y el cupo sube al aprobarse
+        $metodo = $datos['metodo'] ?? 'sin_cobro';
+        if ($datos['accion'] === 'sumar' && $metodo !== 'sin_cobro') {
+            DB::transaction(function () use ($tienda, $datos, $metodo) {
+                $pago = \App\Support\AmpliarProductos::crearPago($tienda, auth()->id());
+                $pago->update([
+                    'productos_extra' => $datos['paquetes'] * \App\Support\AmpliarProductos::cantidad(),
+                    'monto' => round($pago->monto * $datos['paquetes'], 2),
+                    'cobro_cop' => $pago->cobro_cop === null ? null : $pago->cobro_cop * $datos['paquetes'],
+                    'metodo' => $metodo,
+                    'nota' => 'Registrado a mano',
+                ]);
+                $pago->aprobar();
+            });
+            return back()->with('success', 'Listo: pago en ' . mb_strtolower(\App\Models\PagoSuscripcion::FORMAS_MANUALES[$metodo]) . ' registrado y la tienda quedó con ' . number_format((int) $tienda->fresh()->productos_extra, 0, ',', '.') . ' productos extra.');
+        }
         $cant = $datos['paquetes'] * \App\Support\AmpliarProductos::cantidad();
         $nuevo = $datos['accion'] === 'sumar'
             ? (int) $tienda->productos_extra + $cant
@@ -224,6 +241,7 @@ class adminTiendaController extends Controller
             'plan_id' => 'required|exists:planes,id',
             'monto' => 'required|numeric|min:0',
             'nota' => 'nullable|string|max:255',
+            'metodo' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\App\Models\PagoSuscripcion::FORMAS_MANUALES))],
         ]);
         $moneda = $tienda->moneda_cobro; // Venezuela: el pago se registra en dólares
         DB::transaction(function () use ($datos, $tienda, $moneda) {
@@ -232,13 +250,31 @@ class adminTiendaController extends Controller
                 'plan_id' => $datos['plan_id'],
                 'monto' => $datos['monto'],
                 'moneda' => $moneda,
-                'metodo' => 'manual',
+                'metodo' => $datos['metodo'] ?? 'manual',
                 'referencia' => 'MAN-' . $tienda->id . '-' . now()->format('ymdHis'),
                 'nota' => $datos['nota'] ?? null,
                 'registrado_por' => auth()->id(),
             ])->aprobar();
         });
         return back()->with('success', 'Pago registrado y plan extendido.');
+    }
+
+    // Aprobar a mano un pago que quedó pendiente en línea porque el negocio pagó por fuera (efectivo, Nequi, transferencia).
+    // Si después Wompi lo confirma no se suma dos veces: un pago aprobado no se vuelve a aprobar.
+    public function aprobarPago(Request $request, \App\Models\PagoSuscripcion $pago)
+    {
+        $datos = $request->validate(['metodo' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Models\PagoSuscripcion::FORMAS_MANUALES))]]);
+        $forma = \App\Models\PagoSuscripcion::FORMAS_MANUALES[$datos['metodo']];
+        $ok = DB::transaction(function () use ($pago, $datos, $forma) {
+            $p = \App\Models\PagoSuscripcion::whereKey($pago->id)->lockForUpdate()->first();
+            if (!$p || !$p->aprobable || !$p->tienda) return false;
+            $p->update(['metodo' => $datos['metodo'], 'nota' => \Illuminate\Support\Str::limit(trim(($p->nota ? $p->nota . ' · ' : '') . 'Aprobado a mano: ' . $forma), 250, ''), 'registrado_por' => auth()->id()]);
+            $p->aprobar();
+            return true;
+        });
+        return $ok
+            ? back()->with('success', 'Pago aprobado en ' . mb_strtolower($forma) . ': ' . $pago->concepto . ' · ' . $pago->monto_texto . '.')
+            : back()->withErrors('Ese pago ya no está pendiente. No se cambió nada.');
     }
 
     // Ver el sistema como si fuera la tienda (para dar soporte)

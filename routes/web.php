@@ -770,6 +770,7 @@ Route::middleware(['auth', 'superadmin'])->prefix('admin')->name('admin.')->grou
     Route::post('/usuarios/{user}/correo', [adminInicioController::class, 'correo'])->name('usuarios.correo');
     Route::get('/pagos', [adminInicioController::class, 'pagos'])->name('pagos');
     Route::post('/pagos/verificar', [adminInicioController::class, 'verificarPagos'])->name('pagos.verificar');
+    Route::post('/pagos/{pago}/aprobar', [adminTiendaController::class, 'aprobarPago'])->whereNumber('pago')->name('pagos.aprobar');
     Route::get('/tiendas', [adminTiendaController::class, 'index'])->name('tiendas.index');
     Route::get('/tiendas/nueva', [adminTiendaController::class, 'create'])->name('tiendas.create');
     Route::post('/tiendas', [adminTiendaController::class, 'store'])->name('tiendas.store');
