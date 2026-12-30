@@ -133,6 +133,7 @@ class MiaGuia
                 'REPORTES · '.$r('reportes.index'),
                 '- Menú Reportes ("¿Cómo va su negocio?"): elegir Desde y Hasta → "Ver". Muestra ventas por día, lo más vendido (unidades, vendido, ganancia), por vendedor y por método de pago.',
                 '- Los egresos ya se restan: "¿Cuánto le quedó?" muestra ventas netas menos costo de lo vendido menos egresos por tipo (arriendo, servicios, pagos a empleados…), en el periodo elegido. La compra de mercancía anotada en Egresos no se resta, porque la mercancía se descuenta al venderse con el precio de costo. Solo lo ve quien puede ver todos los egresos (dueño, administrador o contador).',
+                '- Con o sin gastos: casilla "Mostrar con gastos", arriba. Marcada resta los egresos; desmarcada muestra la ganancia sin restarlos. Aplica igual en Hoy, Ayer, Esta semana, Este mes, Mes pasado, Año o las fechas que elija, y se queda como la dejó. En "Ventas por día" sale cada día con su total, los gastos (rojo) y lo que quedó (verde); las barras se deslizan de lado.',
                 '- Ver todo el año: botón "Año". Sale "Ventas por mes": una barra por cada mes con el total vendido (ya sin devoluciones) y cuántas ventas hubo; debajo, los egresos del mes (rojo) y lo que quedó (verde). Con las flechas al lado del año se ven los años anteriores.',
                 '- "Exportar a Excel": Ventas del periodo, Productos vendidos o Inventario actual.',
             ])],

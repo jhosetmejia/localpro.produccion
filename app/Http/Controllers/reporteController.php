@@ -27,7 +27,9 @@ class reporteController extends Controller
         return view('reporte.index', $datos + [
             'egresos' => $egresos,
             'desde' => $desde, 'hasta' => $hasta, 'periodo' => $periodo,
-            'meses' => $periodo === 'ano' ? $this->meses($desde->year, $egresos !== null) : [],
+            // El año y los rangos de más de 62 días van por meses; lo demás, por días
+            'porMes' => $porMes = $periodo === 'ano' || $desde->diffInDays($hasta) > 62,
+            'barras' => $this->barras($desde, $periodo === 'ano' ? $desde->copy()->endOfYear() : $hasta, $porMes, $egresos !== null),
         ]);
     }
 
@@ -98,14 +100,6 @@ class reporteController extends Controller
         $neto = $bruto - $devuelto;
         $ganancia = $neto - ($costo - $costoDevuelto);
 
-        // Ventas por día
-        $porDia = (clone $ventas)->selectRaw('DATE(created_at) d, SUM(total) t, COUNT(*) n')->groupBy('d')->orderBy('d')->get()->keyBy('d');
-        $dias = [];
-        for ($d = $desde->copy()->startOfDay(); $d->lte($hasta) && count($dias) < 62; $d->addDay()) {
-            $k = $d->format('Y-m-d');
-            $dias[] = ['label' => $d->format('d/m'), 'total' => (float) ($porDia[$k]->t ?? 0), 'n' => (int) ($porDia[$k]->n ?? 0)];
-        }
-
         $porVendedor = DB::table('pos_ventas as v')->join('users as u', 'u.id', '=', 'v.user_id')
             ->where('v.tienda_id', $t)->where('v.estado', 'pagada')->whereBetween('v.created_at', [$desde, $hasta])
             ->groupBy('u.id', 'u.name')->select('u.name', DB::raw('SUM(v.total) t'), DB::raw('COUNT(*) n'))->orderByDesc('t')->get();
@@ -117,7 +111,6 @@ class reporteController extends Controller
 
         return [
             'resumen' => compact('bruto', 'descuentos', 'devuelto', 'neto', 'costo', 'ganancia', 'num') + ['promedio' => $num ? $bruto / $num : 0, 'margen' => $neto > 0 ? $ganancia / $neto * 100 : 0],
-            'dias' => $dias,
             'top' => $this->productos($desde, $hasta, 10),
             'porVendedor' => $porVendedor,
             'porMetodo' => $porMetodo,
@@ -142,47 +135,54 @@ class reporteController extends Controller
         ];
     }
 
-    // Los 12 meses del año: ventas menos devoluciones, para que sumen lo mismo que "Ventas netas"
-    private function meses(int $anio, bool $conEgresos): array
+    // Una barra por día o por mes: ventas menos devoluciones, para que sumen lo mismo que "Ventas netas"
+    private function barras(Carbon $desde, Carbon $hasta, bool $porMes, bool $conEgresos): array
     {
-        $rango = [Carbon::create($anio)->startOfYear(), Carbon::create($anio)->endOfYear()];
-        $porMes = fn (string $tabla) => DB::table($tabla)->where('tienda_id', TiendaActual::id())
-            ->whereBetween('created_at', $rango)
-            ->selectRaw('MONTH(created_at) m, SUM(total) t, COUNT(*) n')->groupBy('m');
-        $ventas = $porMes('pos_ventas')->where('estado', 'pagada')->get()->keyBy('m');
-        $devueltas = $porMes('devoluciones')->whereNull('anulada_en')->get()->keyBy('m');
+        $rango = [$desde, $hasta];
+        $clave = fn (string $c) => $porMes ? "DATE_FORMAT($c, '%Y-%m')" : "DATE_FORMAT($c, '%Y-%m-%d')";
+        $sumar = fn (string $tabla) => DB::table($tabla)->where('tienda_id', TiendaActual::id())->whereBetween('created_at', $rango)
+            ->selectRaw($clave('created_at') . ' k, SUM(total) t, COUNT(*) n')->groupBy('k');
+        $ventas = $sumar('pos_ventas')->where('estado', 'pagada')->get()->keyBy('k');
+        $devueltas = $sumar('devoluciones')->whereNull('anulada_en')->get()->keyBy('k');
 
-        // Costo y egresos de cada mes, para saber cuánto quedó
+        // Costo y egresos de cada barra, para saber cuánto quedó
         $costo = $costoDevuelto = $egresos = [];
         if ($conEgresos) {
             $costo = DB::table('pos_venta_items as i')->join('pos_ventas as v', 'v.id', '=', 'i.pos_venta_id')
                 ->where('v.tienda_id', TiendaActual::id())->where('v.estado', 'pagada')->whereBetween('v.created_at', $rango)
-                ->selectRaw('MONTH(v.created_at) m, COALESCE(SUM(i.costo*i.cantidad),0) t')->groupBy('m')->pluck('t', 'm');
+                ->selectRaw($clave('v.created_at') . ' k, COALESCE(SUM(i.costo*i.cantidad),0) t')->groupBy('k')->pluck('t', 'k');
             $costoDevuelto = DB::table('devolucion_items as di')->join('devoluciones as d', 'd.id', '=', 'di.devolucion_id')
                 ->join('pos_venta_items as i', 'i.id', '=', 'di.pos_venta_item_id')
                 ->where('d.tienda_id', TiendaActual::id())->whereNull('d.anulada_en')->whereBetween('d.created_at', $rango)
-                ->selectRaw('MONTH(d.created_at) m, COALESCE(SUM(i.costo*di.cantidad),0) t')->groupBy('m')->pluck('t', 'm');
+                ->selectRaw($clave('d.created_at') . ' k, COALESCE(SUM(i.costo*di.cantidad),0) t')->groupBy('k')->pluck('t', 'k');
             $egresos = DB::table('egresos')->where('tienda_id', TiendaActual::id())->where('categoria', '!=', 'mercancia')
-                ->whereBetween('fecha', [$rango[0]->toDateString(), $rango[1]->toDateString()])
-                ->selectRaw('MONTH(fecha) m, SUM(valor) t')->groupBy('m')->pluck('t', 'm');
+                ->whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()])
+                ->selectRaw($clave('fecha') . ' k, SUM(valor) t')->groupBy('k')->pluck('t', 'k');
         }
 
-        $meses = [];
-        foreach (['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'] as $i => $nombre) {
-            $m = $i + 1;
-            $total = (float) ($ventas[$m]->t ?? 0) - (float) ($devueltas[$m]->t ?? 0);
-            $gastos = (float) ($egresos[$m] ?? 0);
-            $meses[] = [
-                'label' => $nombre,
+        $meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        $semana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        $formato = $porMes ? 'Y-m' : 'Y-m-d';
+        $hoy = Carbon::today();
+        $variosAnios = $desde->year !== $hasta->year;
+        $barras = [];
+        for ($d = $porMes ? $desde->copy()->startOfMonth() : $desde->copy()->startOfDay(); $d->lte($hasta) && count($barras) < 240; $porMes ? $d->addMonth() : $d->addDay()) {
+            $k = $d->format($formato);
+            $total = (float) ($ventas[$k]->t ?? 0) - (float) ($devueltas[$k]->t ?? 0);
+            $gastos = (float) ($egresos[$k] ?? 0);
+            $ganancia = $total - ((float) ($costo[$k] ?? 0) - (float) ($costoDevuelto[$k] ?? 0));
+            $barras[] = [
+                'label' => $porMes ? $meses[$d->month - 1] . ($variosAnios ? ' ' . $d->format('y') : '') : $semana[$d->dayOfWeek] . ' ' . $d->format('d/m'),
                 'total' => $total,
                 'egresos' => $gastos,
-                'queda' => $total - ((float) ($costo[$m] ?? 0) - (float) ($costoDevuelto[$m] ?? 0)) - $gastos,
-                'n' => (int) ($ventas[$m]->n ?? 0),
-                'actual' => Carbon::today()->year === $anio && Carbon::today()->month === $m,
-                'futuro' => Carbon::create($anio, $m)->gt(Carbon::today()),
+                'ganancia' => $ganancia,
+                'queda' => $ganancia - $gastos,
+                'n' => (int) ($ventas[$k]->n ?? 0),
+                'actual' => $hoy->format($formato) === $k,
+                'futuro' => $d->gt($hoy),
             ];
         }
-        return $meses;
+        return $barras;
     }
 
     private function productos(Carbon $desde, Carbon $hasta, int $limite)

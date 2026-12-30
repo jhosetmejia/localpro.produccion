@@ -17,6 +17,7 @@
     <li>Toque el botón <b>Año</b>.</li>
     <li>En <b>Ventas por mes</b> ve una barra por cada mes: entre más vendió, más alta. Arriba de cada una sale el total y abajo cuántas ventas hubo.</li>
     <li>Debajo de cada mes salen los <b>egresos</b> y <b>lo que le quedó</b>.</li>
+    <li>¿Quiere comparar? Quite el check de <b>Mostrar con gastos</b> y vea la ganancia sin restarlos. También funciona por día, semana y mes.</li>
     <li>¿Quiere ver el año pasado? Use las flechas al lado del año.</li>
 </ol>
 

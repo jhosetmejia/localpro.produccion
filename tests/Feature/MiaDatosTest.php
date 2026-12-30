@@ -117,6 +117,14 @@ class MiaDatosTest extends TestCase
         // Reportes por año, con los egresos restados y su permiso
         $this->app['auth']->forgetGuards();
         $this->actingAs($duena)->get('/reportes?periodo=ano&anio=' . $hace->year)->assertOk()->assertSee('Ventas por mes')->assertSee('Arriendo')->assertSee('1.560.000');
+        foreach (['hoy', 'ayer', 'semana', 'mes', 'mes_pasado'] as $p) $this->actingAs($duena)->get("/reportes?periodo=$p")->assertOk()->assertSee('Ventas por día')->assertSee('Mostrar con gastos');
+        $rango = fn ($d) => '/reportes?periodo=rango&desde=' . $hace->copy()->subDays($d)->toDateString() . '&hasta=' . $hace->toDateString();
+        $this->get($rango(5))->assertOk()->assertSee('Ventas por día')->assertSee('$1.860.000')->assertSee('$1.560.000');
+        $this->get($rango(400))->assertOk()->assertSee('Ventas por mes');
+        $juan->givePermissionTo('ver-reportes');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($juan->fresh())->get($rango(5))->assertOk()->assertSee('$1.860.000')->assertDontSee('Mostrar con gastos')->assertDontSee('Arriendo');
+        $juan->revokePermissionTo('ver-reportes');
 
         // Plan vencido (Gratis): los reportes son Pro
         $t->forceFill(['plan_vence' => today()->subDay()])->save();
