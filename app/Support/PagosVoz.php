@@ -24,7 +24,7 @@ class PagosVoz
     private const VIEJO = 20;        // minutos: un aviso más viejo se guarda pero no se dice
     private const LEER_BYTES = 1500000; // completo: la firma cubre todo el correo
 
-    public const MAX_CORREOS = 3;
+    public const MAX_CORREOS = 10;
     public const DIAS = 90;          // después se borran los pagos avisados (traen nombres de clientes)
 
     /**
@@ -87,7 +87,7 @@ class PagosVoz
     }
 
     /** Prueba la conexión y guarda el correo. Lanza RuntimeException si no se puede entrar. */
-    public static function conectar(int $tienda, string $proveedor, string $email, string $clave): void
+    public static function conectar(int $tienda, string $proveedor, string $email, string $clave, ?string $nombre = null): void
     {
         $imap = self::abrir($proveedor, $email, $clave);
         try {
@@ -95,7 +95,7 @@ class PagosVoz
         } finally {
             $imap->cerrar();
         }
-        self::correos($tienda)->updateOrCreate(['tienda_id' => $tienda, 'email' => $email], ['proveedor' => $proveedor, 'clave' => $clave, 'leido' => $leido, 'error' => null]);
+        self::correos($tienda)->updateOrCreate(['tienda_id' => $tienda, 'email' => $email], ['nombre' => $nombre, 'proveedor' => $proveedor, 'clave' => $clave, 'leido' => $leido, 'error' => null]);
     }
 
     /** Dónde va la bandeja ahora mismo: de ahí en adelante se leen los avisos. */
@@ -153,7 +153,7 @@ class PagosVoz
             $uids = array_filter($imap->buscar('UID ' . ((int) $uid + 1) . ':* ' . $filtro), fn ($u) => $u > (int) $uid);
             sort($uids);
             foreach (array_slice($uids, 0, 15) as $u) {
-                if (!self::procesar($c->tienda_id, $c->email, $imap->traer($u, self::LEER_BYTES))) break; // falla pasajera: se reintenta
+                if (!self::procesar($c->tienda_id, $c->email, $imap->traer($u, self::LEER_BYTES), $c->nombre)) break; // falla pasajera: se reintenta
                 $c->update(['leido' => $v . ':' . $u]);
             }
         } finally {
@@ -162,7 +162,7 @@ class PagosVoz
     }
 
     /** Guarda el pago de un correo crudo. Devuelve false solo si hay que volver a intentarlo. */
-    public static function procesar(int $tienda, string $miCorreo, string $crudo): bool
+    public static function procesar(int $tienda, string $miCorreo, string $crudo, ?string $cuenta = null): bool
     {
         $m = Mime::parsear($crudo);
         [$de] = Mime::direccion($m['headers']['from'] ?? '');
@@ -191,7 +191,7 @@ class PagosVoz
         PagoAnunciado::withoutGlobalScopes()->firstOrCreate(
             ['tienda_id' => $tienda, 'huella' => $firma['huella'] ?? hash('sha256', $crudo)],
             [
-                'banco' => $banco[1], 'monto' => $pago['monto'], 'pagador' => $pago['pagador'], 'nota' => $nota, 'anunciar' => $nota === null,
+                'banco' => $banco[1], 'cuenta' => $cuenta, 'monto' => $pago['monto'], 'pagador' => $pago['pagador'], 'nota' => $nota, 'anunciar' => $nota === null,
                 'avisado_en' => $fecha, 'texto' => $pago['monto'] === null ? mb_substr($asunto . "\n" . $m['texto'], 0, 1500) : null,
             ]
         );
