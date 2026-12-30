@@ -63,7 +63,7 @@ class PagosVoz
 
     public static function activo(?Tienda $t): bool
     {
-        return $t && (!$t->pais || $t->pais === 'CO') && self::config($t->id)['activo'];
+        return $t && (!$t->pais || $t->pais === 'CO') && self::config($t->id)['activo'] && Pro::tiene($t);
     }
 
     private static function correos(int $tienda)

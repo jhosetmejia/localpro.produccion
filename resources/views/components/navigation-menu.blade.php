@@ -494,7 +494,7 @@
                 @if (!$tiendaMenu?->pais || $tiendaMenu->pais === 'CO')
                 <a class="nav-link {{ $on('pagos-voz.*') }}" href="{{ route('pagos-voz.index') }}">
                     <div class="sb-nav-link-icon"><i class="fa-solid fa-volume-high"></i></div>
-                    Pagos en voz <span class="badge rounded-pill ms-auto" style="background:#a6f34a;color:#0b0d0c;font-size:.6rem">NUEVO</span>
+                    Pagos en voz <span class="badge rounded-pill ms-auto" style="background:#a6f34a;color:#0b0d0c;font-size:.6rem">PRO</span>
                 </a>
                 @endif
                 @endcan
