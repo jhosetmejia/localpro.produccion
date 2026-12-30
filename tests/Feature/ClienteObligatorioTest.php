@@ -14,7 +14,7 @@ class ClienteObligatorioTest extends TestCase
     {
         $this->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Routing\Middleware\ThrottleRequests::class]);
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-        $tienda = fn ($n) => tap((new Tienda)->forceFill(['nombre' => "Clientes $n", 'slug' => "clientes-$n", 'codigo' => "CLI$n", 'estado' => 'activa', 'tipo_negocio' => 'ropa', 'onboarding_completo' => true, 'departamento' => 'Nariño', 'ciudad' => 'Pasto', 'telefono' => '3001234567', 'pais' => 'CO', 'plan_id' => Plan::where('nombre', 'Anual')->first()->id, 'plan_vence' => today()->addYear()]))->save();
+        $tienda = fn ($n) => tap((new Tienda)->forceFill(['nombre' => "Clientes $n", 'slug' => "clientes-$n", 'codigo' => "CLI$n", 'estado' => 'activa', 'tipo_negocio' => 'moda', 'onboarding_completo' => true, 'departamento' => 'Nariño', 'ciudad' => 'Pasto', 'telefono' => '3001234567', 'pais' => 'CO', 'plan_id' => Plan::where('nombre', 'Anual')->first()->id, 'plan_vence' => today()->addYear()]))->save();
         $t = $tienda(1); $otra = $tienda(2);
         $this->assertTrue((bool) $t->fresh()->cliente_obligatorio, 'un negocio nuevo pide el cliente');
         $u = fn ($n, $rol) => tap(tap((new User)->forceFill(['name' => $n, 'email' => strtolower($n) . '@cli.co', 'password' => Hash::make('secreto123'), 'tienda_id' => $t->id]))->save())->assignRole($rol);
@@ -42,7 +42,7 @@ class ClienteObligatorioTest extends TestCase
         $this->actingAs($vend)->get('/pos')->assertOk()->assertSee('CLIENTE_OBLIGATORIO = true', false);
 
         // Solo el dueño lo cambia, en Datos del negocio
-        $form = ['nombre' => $t->nombre, 'pais' => 'CO', 'tipo_negocio' => 'ropa', 'departamento' => 'Nariño', 'ciudad' => 'Pasto', 'telefono' => '3001234567'];
+        $form = ['nombre' => $t->nombre, 'slug' => $t->slug, 'pais' => 'CO', 'tipo_negocio' => 'moda', 'departamento' => 'Nariño', 'ciudad' => 'Pasto', 'telefono' => '3001234567'];
         $this->actingAs($vend)->put('/negocio', $form + ['permitir_sin_cliente' => 1]);
         $this->assertTrue((bool) $t->fresh()->cliente_obligatorio);
         $this->actingAs($duena)->get('/negocio')->assertOk()->assertSee('Permitir seguir sin cliente');

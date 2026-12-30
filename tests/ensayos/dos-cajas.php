@@ -82,8 +82,6 @@ $debe = ['juan' => 100000, 'jessica' => 200000]; // la cuenta a mano
 $vender = fn ($n, $items, $pagos = null, $mas = []) => pedido($n, 'POST', '/pos/ventas', ['items' => array_map(fn ($i) => ['variante_id' => $i[0]->id, 'cantidad' => $i[1]], $items),
     'pagos' => $pagos ?? [['metodo_id' => $ef->id, 'monto' => array_sum(array_column($items, 1)) * 10000]]] + $mas, true);
 
-@mkdir('/tmp/pantallas'); file_put_contents('/tmp/pantallas/pos.html', uno(pedido('juan', 'GET', '/pos'))[1]); // para probarla en el navegador
-
 echo "1. La última prenda, los dos a la vez (10 veces)\n";
 $dobles = 0; $ninguna = 0;
 for ($k = 0; $k < 10; $k++) {
