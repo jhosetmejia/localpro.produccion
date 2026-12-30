@@ -117,4 +117,5 @@ jobs:
             echo "::error title=Ensayo con falla::$(grep -A12 -E '^[0-9]+\) ' ens.txt | head -c 3000 | tr '\n' ' ')"
             exit 1
           fi
+          grep "Pantallas abiertas" ens.txt || true
           tail -5 ens.txt
