@@ -37,6 +37,19 @@
                 @endif
             </div>
             <div class="lp-box mt-3">
+                <h3>Cómo conectarlo, paso a paso</h3>
+                <ol class="mb-0 ps-3 fw-semibold" style="color:#4b5550;line-height:1.55">
+                    <li class="mb-2"><b>Que el banco le avise por correo.</b>
+                        <div><b>Nequi:</b> tenga confirmado su correo en la app. A ese correo le llegan los avisos.</div>
+                        <div><b>Bancolombia:</b> entre a la Sucursal Virtual → Ajustes → Seguridad → Alertas y Notificaciones (pide la clave dinámica). Escoja el correo y un valor mínimo bajito, para que avise también las ventas pequeñas.</div></li>
+                    <li class="mb-2"><b>Compruebe que sí llega.</b> Pida que le pasen $1.000 a su llave y busque el correo del banco en su bandeja de entrada.</li>
+                    <li class="mb-2"><b>Conecte ese correo</b> en <a href="{{ route('redes.cuentas') }}#correo">Mis redes → Correo</a>. En Gmail necesita la verificación en dos pasos y una <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">contraseña de aplicación</a> de 16 letras. Nunca la clave del banco.</li>
+                    <li class="mb-2"><b>Vuelva aquí</b>, escoja el correo, encienda "Anunciar los pagos en voz alta" y toque "Guardar".</li>
+                    <li><b>Toque "Probar sonido"</b> en cada celular o computador de la caja. Listo.</li>
+                </ol>
+                <p class="small mt-3 mb-0" style="color:#7a5600"><i class="fa-solid fa-triangle-exclamation me-1"></i>Los correos nuevos de esa cuenta también aparecen en Mensajes de Mis redes, y los ve el personal con permiso para responder. Use un correo del negocio, no el personal.</p>
+            </div>
+            <div class="lp-box mt-3">
                 <h3>Para tener en cuenta</h3>
                 <ul class="mb-0 ps-3 fw-semibold" style="color:#4b5550;line-height:1.55">
                     <li>Por ahora lee los avisos por correo de <b>Nequi</b> y <b>Bancolombia</b>. Active en su banco los avisos por correo.</li>
