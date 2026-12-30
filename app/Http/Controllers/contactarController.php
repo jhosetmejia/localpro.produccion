@@ -163,11 +163,13 @@ class contactarController extends Controller
 
         abort_unless(in_array($estado, ['enviado', 'numero_malo', 'no_interesa'], true), 422);
 
-        // Si otra persona ya le escribió (el mismo número cargado dos veces), no se le vuelve a escribir
+        // Si alguien ya le escribió a ese número, no se le vuelve a escribir. Lo que esta misma persona marcó hace menos de
+        // 10 minutos sí se deja repetir: pudo guardarse y cortarse la conexión antes de abrir WhatsApp.
         if ($estado === 'enviado') {
             $previo = Cliente::with('contactadoPor:id,name')->whereIn('id', $ids)->whereNotNull('contactado_at')
-                ->where('id', '<>', $cliente->id)->first();
-            if ($previo && (int) $previo->contactado_por !== (int) auth()->id()) {
+                ->where(fn ($q) => $q->whereNull('contactado_por')->orWhere('contactado_por', '<>', auth()->id())
+                    ->orWhere('contactado_at', '<', now()->subMinutes(10)))->first();
+            if ($previo) {
                 Cliente::whereIn('id', $ids)->whereNull('contactado_at')->update([
                     'contactado_at' => $previo->contactado_at, 'contactado_por' => $previo->contactado_por, 'contacto_estado' => $previo->contacto_estado,
                 ]);
