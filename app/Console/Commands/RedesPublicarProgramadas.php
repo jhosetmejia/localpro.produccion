@@ -22,6 +22,9 @@ class RedesPublicarProgramadas extends Command
         $hasta = microtime(true) + 60 * max(1, (int) $this->option('minutos'));
         $n = 0;
 
+        // Piezas de "Contenido" cuyo precio cambió después de aprobarlas: no salen con el precio viejo
+        try { \App\Support\Contenido::frenarPreciosViejos(); } catch (Throwable $e) { report($e); }
+
         // Fotos programadas (como siempre: se publican de una)
         if (Meta::activo()) {
             RedPublicacion::withoutGlobalScopes()->with(['cuenta' => fn ($q) => $q->withoutGlobalScopes()])

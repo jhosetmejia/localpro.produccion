@@ -577,6 +577,20 @@ Route::middleware(['auth', 'tienda'])->group(function () {
     Route::get('/mis-redes/youtube/retorno', [redesController::class, 'youtubeRetorno'])->name('redes.youtube.retorno');
     Route::post('/mis-redes/publicaciones/{publicacion}/reintentar', [redesController::class, 'reintentar'])->whereNumber('publicacion')->name('redes.reintentar');
     Route::delete('/mis-redes/publicaciones/{publicacion}', [redesController::class, 'borrarPublicacion'])->whereNumber('publicacion')->name('redes.publicacion.borrar');
+    // 2026-12-30: Contenido (piezas y reels con la marca y los productos del negocio). Piloto: solo Abril Store
+    Route::controller(\App\Http\Controllers\contenidoController::class)->prefix('mis-redes/contenido')->name('contenido.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/marca', 'marca')->middleware('throttle:20,1')->name('marca');
+        Route::get('/productos', 'productos')->name('productos');
+        Route::post('/crear', 'crear')->middleware('throttle:10,1')->name('crear');
+        Route::post('/{pieza}/archivo', 'archivo')->whereNumber('pieza')->middleware('throttle:60,1')->name('archivo');
+        Route::post('/{pieza}/texto', 'texto')->whereNumber('pieza')->middleware('throttle:40,1')->name('texto');
+        Route::post('/{pieza}/plantilla', 'plantilla')->whereNumber('pieza')->middleware('throttle:40,1')->name('plantilla');
+        Route::post('/{pieza}/actualizar', 'actualizar')->whereNumber('pieza')->middleware('throttle:20,1')->name('actualizar');
+        Route::post('/{pieza}/estado', 'estado')->whereNumber('pieza')->middleware('throttle:60,1')->name('estado');
+        Route::post('/{pieza}/publicar', 'publicar')->whereNumber('pieza')->middleware('throttle:20,1')->name('publicar');
+        Route::post('/{pieza}/cancelar', 'cancelar')->whereNumber('pieza')->middleware('throttle:20,1')->name('cancelar');
+    });
     Route::get('/mis-redes/cuentas', [redesController::class, 'cuentasVista'])->name('redes.cuentas');
     Route::get('/mis-redes/conectar', [redesController::class, 'conectar'])->name('redes.conectar');
     Route::post('/mis-redes/correo', [redesController::class, 'conectarCorreo'])->middleware('throttle:10,1')->name('redes.correo');

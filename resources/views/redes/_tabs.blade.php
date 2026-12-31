@@ -6,6 +6,9 @@
     @endcanany
     @canany(['publicar-redes', 'editar-negocio'])
     <a href="{{ route('redes.publicar') }}" class="{{ request()->routeIs('redes.publicar') ? 'on' : '' }}"><i class="fa-regular fa-paper-plane"></i> Publicar</a>
+    @if (\App\Support\Contenido::activo(\App\Support\TiendaActual::tienda()))
+    <a href="{{ route('contenido.index') }}" class="{{ request()->routeIs('contenido.*') ? 'on' : '' }}"><i class="fa-solid fa-wand-magic-sparkles"></i> Contenido</a>
+    @endif
     @endcanany
     <a href="{{ route('cut') }}"><i class="fa-solid fa-scissors"></i> Editar videos <span class="n" style="background:#a6f34a;color:#0b0d0c">Gratis</span></a>
     @can('editar-negocio')
