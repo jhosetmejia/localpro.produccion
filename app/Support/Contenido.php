@@ -52,6 +52,17 @@ class Contenido
         return null;
     }
 
+    /** Con las unidades que quedan (null = no lleva inventario, siempre hay) */
+    public static function conUnidades($q)
+    {
+        return $q->withSum(['variantes as unidades' => fn ($v) => $v->where('estado', 1)], 'stock');
+    }
+
+    public static function quedan(Producto $p): ?float
+    {
+        return $p->controla_inventario ? max(0, round((float) $p->unidades, 3)) : null;
+    }
+
     /** Cómo está el producto ahora mismo: es lo que se dibuja en la pieza */
     public static function foto(Producto $p): array
     {

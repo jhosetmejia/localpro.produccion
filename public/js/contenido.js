@@ -59,6 +59,7 @@ $('logo').addEventListener('change', function () {
 /* ---------- Qué se publicita este mes ---------- */
 let mes = C.mes, pedidoMes = 0, esperaMes = null, res = null, colaMes = Promise.resolve();
 const elegido = (tipo, id) => mes.lista.some((x) => x.tipo === tipo && x.id === id);
+const unidades = (p) => (p.quedan ? (p.quedan === 1 ? 'Queda 1' : 'Quedan ' + p.quedan.toLocaleString('es-CO')) : 'Agotado');
 const cuantos = (n) => n + (n === 1 ? ' producto' : ' productos');
 
 function pintarMes() {
@@ -78,7 +79,7 @@ function pintarRes() {
   const fila = (tipo, x, ico, sub) => { const ya = elegido(tipo, x.id) ? '✓ Agregado' : (x.cats || []).some((c) => elegido('categoria', c)) && !x.no ? '✓ En su categoría' : ''; return `<button type="button" data-t="${tipo}" data-id="${x.id}" ${ya || x.no ? 'disabled' : ''}>${ico}<span><b>${esc(x.nombre)}</b>${sub}</span><span class="mas">${ya || (x.no ? '' : '+ Agregar')}</span></button>`; };
   const top = $('mesRes').scrollTop;
   $('mesRes').innerHTML = res.categorias.map((c) => fila('categoria', c, '<i class="cat fa-solid fa-layer-group"></i>', `<small>Categoría completa · ${cuantos(c.n)}</small>`)).join('')
-    + res.productos.map((p) => fila('producto', p, p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : '<i class="cat fa-solid fa-image"></i>', `<small class="${p.no ? 'no' : ''}">${esc(p.codigo)} · ${esc(p.no || p.precio)}</small>`)).join('')
+    + res.productos.map((p) => fila('producto', p, p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : '<i class="cat fa-solid fa-image"></i>', `<small class="${p.no ? 'no' : ''}">${esc(p.codigo)} · ${esc(p.no || p.precio)}${p.quedan === null || p.no ? '' : ' · ' + unidades(p)}</small>`)).join('')
     || '<p class="text-muted p-3 mb-0">No encontramos categorías ni productos con eso.</p>';
   $('mesRes').hidden = false;
   $('mesRes').scrollTop = top;
@@ -111,17 +112,24 @@ $('mesAnt').addEventListener('click', async function () { this.disabled = true; 
 $('mesIr').addEventListener('click', () => { ir('crear'); window.scrollTo({ top: 0 }); });
 $('sinMesB').addEventListener('click', () => ir('mes'));
 $('soloMes').addEventListener('change', () => cargarProductos());
+try { $('soloHay').checked = localStorage.getItem('ct_hay') !== '0'; } catch (e) { /* queda marcado */ }
+$('soloHay').addEventListener('change', () => {
+  const si = $('soloHay').checked;
+  try { localStorage.setItem('ct_hay', si ? '1' : '0'); } catch (e) { /* nada */ }
+  if (si) for (const [id, agotado] of S.sel) if (agotado) S.sel.delete(id); // que no quede escogido uno que ya no se ve
+  pintarCrear(); cargarProductos();
+});
 
 /* ---------- Crear ---------- */
 let pedidoProd = 0, espera = null;
 async function cargarProductos() {
-  const n = ++pedidoProd, solo = mes.total > 0 && $('soloMes').checked;
+  const n = ++pedidoProd, solo = mes.total > 0 && $('soloMes').checked, hay = $('soloHay').checked;
   try {
-    const l = await pedir(C.base + '/productos?objetivo=' + S.objetivo + (solo ? '&mes=1' : '') + '&q=' + encodeURIComponent($('q').value.trim()));
+    const l = await pedir(C.base + '/productos?objetivo=' + S.objetivo + (solo ? '&mes=1' : '') + (hay ? '&hay=1' : '') + '&q=' + encodeURIComponent($('q').value.trim()));
     if (n !== pedidoProd) return;
-    $('prods').innerHTML = l.length ? l.map((p) => `<button type="button" data-id="${p.id}" ${p.no ? 'disabled' : ''} aria-pressed="${S.sel.has(p.id)}" class="${S.sel.has(p.id) ? 'on' : ''}">
-      <img src="${esc(p.img)}" alt="" loading="lazy"><b>${esc(p.nombre)}</b><span>${p.antes ? `<s>${esc(p.antes)}</s> ` : ''}${esc(p.precio)}</span>${p.no ? `<span class="no">${esc(p.no)}</span>` : ''}</button>`).join('')
-      : '<p class="text-muted">' + (solo ? 'Ninguno de los que escogió para este mes sale aquí' + (S.objetivo === 'promo' ? ', porque no tienen descuento activo' : '') + '. Quite la marca de arriba para ver todos.' : S.objetivo === 'promo' ? 'No hay productos con descuento activo. Póngale "precio antes" a uno en Productos.' : 'No encontramos productos con foto.') + '</p>';
+    $('prods').innerHTML = l.length ? l.map((p) => `<button type="button" data-id="${p.id}" ${p.quedan === 0 ? 'data-ag="1"' : ''} ${p.no ? 'disabled' : ''} aria-pressed="${S.sel.has(p.id)}" class="${S.sel.has(p.id) ? 'on' : ''}">
+      <img src="${esc(p.img)}" alt="" loading="lazy"><b>${esc(p.nombre)}</b><span>${p.antes ? `<s>${esc(p.antes)}</s> ` : ''}${esc(p.precio)}</span>${p.quedan === null ? '' : `<span class="hay ${p.quedan ? '' : 'ag'}">${unidades(p)}</span>`}${p.no ? `<span class="no">${esc(p.no)}</span>` : ''}</button>`).join('')
+      : '<p class="text-muted">' + (solo || hay ? 'Con lo que marcó arriba no sale ningún producto' + (S.objetivo === 'promo' ? ' con descuento activo' : '') + '. Quite una marca para ver más.' : S.objetivo === 'promo' ? 'No hay productos con descuento activo. Póngale "precio antes" a uno en Productos.' : 'No encontramos productos con foto.') + '</p>';
   } catch (e) { if (n === pedidoProd) toast(e.message, true); }
 }
 function pintarCrear() {
@@ -137,7 +145,7 @@ $('prods').addEventListener('click', (e) => {
   const id = Number(b.dataset.id);
   if (S.sel.has(id)) S.sel.delete(id);
   else if (S.sel.size >= C.maxProd) return toast('Máximo ' + C.maxProd + ' productos a la vez.', true);
-  else S.sel.set(id, 1);
+  else S.sel.set(id, !!b.dataset.ag); // true = agotado
   b.classList.toggle('on', S.sel.has(id)); b.setAttribute('aria-pressed', S.sel.has(id)); pintarCrear();
 });
 try { const g = localStorage.getItem('ct_recorte'); $('recorte').checked = g === null ? !MOVIL : g === '1'; } catch (e) { $('recorte').checked = !MOVIL; }

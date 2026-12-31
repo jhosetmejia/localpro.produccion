@@ -200,6 +200,18 @@ class ContenidoTest extends TestCase
         $this->postJson($m, ['accion' => 'copiar'])->assertOk()->assertJsonPath('mes.total', 2);
     }
 
+    public function test_solo_los_que_tienen_inventario(): void
+    {
+        [$t, $dueno] = $this->tienda('hay', true);
+        [$con, $sin, $apagada, $servicio] = array_map(fn ($n) => $this->producto($t, $n, 50000), ['Con', 'Agotado', 'Talla apagada', 'Servicio']);
+        $v = fn ($p, $talla, $stock, $estado = 1) => DB::table('producto_variantes')->insert(['tienda_id' => $t->id, 'producto_id' => $p->id, 'talla' => $talla, 'stock' => $stock, 'estado' => $estado, 'created_at' => now(), 'updated_at' => now()]);
+        $v($con, 'S', 0); $v($con, 'M', 3); $v($sin, 'S', 0); $v($apagada, 'S', 5, 0);
+        DB::table('productos')->where('id', $servicio->id)->update(['controla_inventario' => 0]);
+        $ver = fn ($x) => collect($this->como($dueno)->getJson('/mis-redes/contenido/productos?objetivo=precio' . $x)->assertOk()->json())->pluck('quedan', 'id')->all();
+        $this->assertEquals([$con->id => 3, $servicio->id => null], $ver('&hay=1'));
+        $this->assertEquals([$con->id => 3, $sin->id => 0, $apagada->id => 0, $servicio->id => null], $ver(''));
+    }
+
     public function test_tope_del_mes(): void
     {
         [$t, $dueno] = $this->tienda('tope', true);

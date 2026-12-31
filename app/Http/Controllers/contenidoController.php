@@ -112,12 +112,12 @@ class contenidoController extends Controller
     public function mesBuscar(Request $request): JsonResponse
     {
         $q = trim((string) ($request->validate(['q' => 'nullable|string|max:80'])['q'] ?? ''));
-        $prods = $q === '' ? collect() : Producto::with('categorias:id')->where('estado', 1)->where(fn ($x) => $x->where('nombre', 'like', "%$q%")->orWhere('codigo', 'like', "%$q%"))
+        $prods = $q === '' ? collect() : Contenido::conUnidades(Producto::with('categorias:id'))->where('estado', 1)->where(fn ($x) => $x->where('nombre', 'like', "%$q%")->orWhere('codigo', 'like', "%$q%"))
             ->orderByRaw('codigo = ? desc', [$q])->orderBy('nombre')->limit(30)->get();
         return response()->json([
             'categorias' => ContenidoElegido::categorias($q)->where('n', '>', 0)->map(fn ($c) => ['id' => $c->id, 'nombre' => $c->nombre, 'n' => (int) $c->n])->values(),
             'productos' => $prods->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'codigo' => $p->codigo, 'precio' => dinero($p->precio_venta),
-                'cats' => $p->categorias->pluck('id'), 'img' => $p->img_path ? Producto::urlFoto($p->img_path) : null, 'no' => Contenido::porQueNo($p, 'precio')])->values(),
+                'quedan' => Contenido::quedan($p), 'cats' => $p->categorias->pluck('id'), 'img' => $p->img_path ? Producto::urlFoto($p->img_path) : null, 'no' => Contenido::porQueNo($p, 'precio')])->values(),
         ]);
     }
 
@@ -142,15 +142,16 @@ class contenidoController extends Controller
     // ---------- Crear ----------
     public function productos(Request $request): JsonResponse
     {
-        $d = $request->validate(['objetivo' => ['required', Rule::in(array_keys(Contenido::OBJETIVOS))], 'q' => 'nullable|string|max:80', 'mes' => 'nullable|boolean']);
+        $d = $request->validate(['objetivo' => ['required', Rule::in(array_keys(Contenido::OBJETIVOS))], 'q' => 'nullable|string|max:80', 'mes' => 'nullable|boolean', 'hay' => 'nullable|boolean']);
         $q = trim((string) ($d['q'] ?? ''));
-        $lista = Producto::where('estado', 1)->whereNotNull('img_path')->where('img_path', '<>', '')
+        $lista = Contenido::conUnidades(Producto::query())->where('estado', 1)->whereNotNull('img_path')->where('img_path', '<>', '')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('nombre', 'like', "%$q%")->orWhere('codigo', 'like', "%$q%")))
             ->when($d['objetivo'] === 'promo', fn ($w) => $w->whereColumn('precio_antes', '>', 'precio_venta'))
             ->when($d['mes'] ?? false, fn ($w) => ContenidoElegido::filtrar($w))
+            ->when($d['hay'] ?? false, fn ($w) => $w->where(fn ($x) => $x->where('controla_inventario', 0)->orWhereHas('variantes', fn ($v) => $v->where('estado', 1)->where('stock', '>', 0))))
             ->latest()->limit(($d['mes'] ?? false) ? 120 : 30)->get();
         return response()->json($lista->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'precio' => dinero($p->precio_venta), 'antes' => $p->descuento > 0 ? dinero($p->precio_antes) : null,
-            'img' => Producto::urlFoto($p->img_path), 'no' => Contenido::porQueNo($p, $d['objetivo'])])->values());
+            'img' => Producto::urlFoto($p->img_path), 'quedan' => Contenido::quedan($p), 'no' => Contenido::porQueNo($p, $d['objetivo'])])->values());
     }
 
     public function crear(Request $request): JsonResponse

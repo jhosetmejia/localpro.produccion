@@ -24,6 +24,7 @@
 .ct-prod button:disabled{cursor:not-allowed}.ct-prod button:disabled img{opacity:.45}
 .ct-prod img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:13px;background:#f1f5f2}
 .ct-prod b{font-size:.86rem;line-height:1.25;margin-top:.45rem}.ct-prod s{color:#5b6660;font-size:.78rem}
+.ct-prod .hay{font-size:.78rem;color:#5b6660;font-weight:600}.ct-prod .hay.ag{color:#b0173f;font-weight:800}
 .ct-prod .no{color:#8a5a00;font-size:.78rem;font-weight:700;margin-top:.2rem}
 .ct-sel{display:flex;flex-wrap:wrap;gap:.5rem;margin:.9rem 0}
 .ct-sel>span{display:inline-flex;align-items:center;gap:.4rem;background:#f4fcf6;border:1.5px solid #16b34a;color:#11702f;border-radius:999px;padding:.15rem .2rem .15rem .9rem;font-weight:800;font-size:.9rem;max-width:100%}
@@ -123,6 +124,7 @@
         </div>
         <h3><span>¿Con qué productos?</span></h3>
         <label class="ct-op" id="soloMesL" hidden><input type="checkbox" id="soloMes" checked><span><span id="soloMesT"></span><small>Quite la marca para ver todos sus productos.</small></span></label>
+        <label class="ct-op"><input type="checkbox" id="soloHay" checked><span>Solo los que tienen inventario<small>Quite la marca para ver también los agotados.</small></span></label>
         <p id="sinMes" hidden><button type="button" class="btn btn-light fw-bold" id="sinMesB">Escoger los productos de este mes</button></p>
         <input type="search" class="form-control" id="q" placeholder="Buscar por nombre o código" aria-label="Buscar productos">
         <div class="ct-prod" id="prods"></div>
