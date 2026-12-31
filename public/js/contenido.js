@@ -31,10 +31,14 @@ function poner(p) { const i = S.piezas.findIndex((x) => x.id === p.id); if (i >=
 /* ---------- Pasos ---------- */
 const PASOS = ['marca', 'crear', 'revisar', 'programar'];
 function ir(p) {
+  const alMes = p === 'mes';
+  if (alMes) p = 'marca';
   if (!PASOS.includes(p)) p = 'crear';
   for (const x of PASOS) $('p-' + x).hidden = x !== p;
   document.querySelectorAll('#pasos button').forEach((b) => { const on = b.dataset.paso === p; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
+  $('p-mes').hidden = p !== 'marca';
   history.replaceState(null, '', '#' + p);
+  if (alMes) setTimeout(() => $('p-mes').scrollIntoView({ block: 'start' }));
   if (p === 'crear' && !$('prods').childElementCount) cargarProductos();
   if (p === 'revisar') pintarPiezas();
   if (p === 'programar') pintarFilas();
@@ -52,16 +56,72 @@ $('logo').addEventListener('change', function () {
   $('logoPrev').src = URL.createObjectURL(f); $('logoPrev').style.display = ''; $('logoVacio').style.display = 'none';
 });
 
+/* ---------- Qué se publicita este mes ---------- */
+let mes = C.mes, pedidoMes = 0, esperaMes = null, res = null, colaMes = Promise.resolve();
+const elegido = (tipo, id) => mes.lista.some((x) => x.tipo === tipo && x.id === id);
+const cuantos = (n) => n + (n === 1 ? ' producto' : ' productos');
+
+function pintarMes() {
+  $('mesNom').textContent = mes.mes;
+  $('mesSel').innerHTML = mes.lista.map((x) => `<span class="${x.no ? 'mal' : ''}"><span>${esc(x.nombre)}${x.no ? ` <small>${esc(x.no)}</small>` : x.tipo === 'categoria' ? ` <small>${cuantos(x.n)}</small>` : ''}</span><button type="button" data-t="${x.tipo}" data-id="${x.id}" aria-label="Quitar ${esc(x.nombre)}">&times;</button></span>`).join('');
+  $('mesTot').textContent = mes.lista.length ? 'Lleva ' + cuantos(mes.total) + ' para publicitar en ' + mes.mes + '.' : 'Todavía no ha escogido nada para ' + mes.mes + '.';
+  $('mesAnt').hidden = !mes.anterior;
+  $('mesAnt').textContent = 'Usar los mismos de ' + mes.anterior;
+  $('mesIr').hidden = !mes.total;
+  $('soloMesL').hidden = !mes.total;
+  $('sinMes').hidden = !!mes.total;
+  $('soloMesT').textContent = 'Solo los que escogí para ' + mes.mes + ' (' + mes.total + ')';
+  pintarRes();
+}
+function pintarRes() {
+  if (!res) return;
+  const fila = (tipo, x, ico, sub) => { const ya = elegido(tipo, x.id) ? '✓ Agregado' : (x.cats || []).some((c) => elegido('categoria', c)) && !x.no ? '✓ En su categoría' : ''; return `<button type="button" data-t="${tipo}" data-id="${x.id}" ${ya || x.no ? 'disabled' : ''}>${ico}<span><b>${esc(x.nombre)}</b>${sub}</span><span class="mas">${ya || (x.no ? '' : '+ Agregar')}</span></button>`; };
+  const top = $('mesRes').scrollTop;
+  $('mesRes').innerHTML = res.categorias.map((c) => fila('categoria', c, '<i class="cat fa-solid fa-layer-group"></i>', `<small>Categoría completa · ${cuantos(c.n)}</small>`)).join('')
+    + res.productos.map((p) => fila('producto', p, p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy">` : '<i class="cat fa-solid fa-image"></i>', `<small class="${p.no ? 'no' : ''}">${esc(p.codigo)} · ${esc(p.no || p.precio)}</small>`)).join('')
+    || '<p class="text-muted p-3 mb-0">No encontramos categorías ni productos con eso.</p>';
+  $('mesRes').hidden = false;
+  $('mesRes').scrollTop = top;
+}
+async function buscarMes() {
+  const n = ++pedidoMes;
+  try {
+    const r = await pedir(C.base + '/mes?q=' + encodeURIComponent($('mesQ').value.trim()));
+    if (n !== pedidoMes) return;
+    res = r; $('mesRes').scrollTop = 0; pintarRes();
+  } catch (e) { if (n === pedidoMes) toast(e.message, true); }
+}
+// Uno detrás de otro: así la lista siempre queda como el último toque
+function guardarMes(d) {
+  colaMes = colaMes.then(async () => {
+    try { mes = (await pedir(C.base + '/mes', d)).mes; S.sel.clear(); $('prods').innerHTML = ''; } catch (e) { toast(e.message, true); }
+    pintarMes(); pintarCrear();
+  });
+  return colaMes;
+}
+$('mesQ').addEventListener('focus', () => { if (!res) buscarMes(); });
+$('mesQ').addEventListener('input', () => { clearTimeout(esperaMes); esperaMes = setTimeout(buscarMes, 300); });
+for (const [caja, accion] of [['mesRes', 'agregar'], ['mesSel', 'quitar']]) {
+  $(caja).addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    b.disabled = true; guardarMes({ accion, tipo: b.dataset.t, id: Number(b.dataset.id) });
+  });
+}
+$('mesAnt').addEventListener('click', async function () { this.disabled = true; await guardarMes({ accion: 'copiar' }); this.disabled = false; });
+$('mesIr').addEventListener('click', () => { ir('crear'); window.scrollTo({ top: 0 }); });
+$('sinMesB').addEventListener('click', () => ir('mes'));
+$('soloMes').addEventListener('change', () => cargarProductos());
+
 /* ---------- Crear ---------- */
 let pedidoProd = 0, espera = null;
 async function cargarProductos() {
-  const n = ++pedidoProd;
+  const n = ++pedidoProd, solo = mes.total > 0 && $('soloMes').checked;
   try {
-    const l = await pedir(C.base + '/productos?objetivo=' + S.objetivo + '&q=' + encodeURIComponent($('q').value.trim()));
+    const l = await pedir(C.base + '/productos?objetivo=' + S.objetivo + (solo ? '&mes=1' : '') + '&q=' + encodeURIComponent($('q').value.trim()));
     if (n !== pedidoProd) return;
     $('prods').innerHTML = l.length ? l.map((p) => `<button type="button" data-id="${p.id}" ${p.no ? 'disabled' : ''} aria-pressed="${S.sel.has(p.id)}" class="${S.sel.has(p.id) ? 'on' : ''}">
       <img src="${esc(p.img)}" alt="" loading="lazy"><b>${esc(p.nombre)}</b><span>${p.antes ? `<s>${esc(p.antes)}</s> ` : ''}${esc(p.precio)}</span>${p.no ? `<span class="no">${esc(p.no)}</span>` : ''}</button>`).join('')
-      : '<p class="text-muted">' + (S.objetivo === 'promo' ? 'No hay productos con descuento activo. Póngale "precio antes" a uno en Productos.' : 'No encontramos productos con foto.') + '</p>';
+      : '<p class="text-muted">' + (solo ? 'Ninguno de los que escogió para este mes sale aquí' + (S.objetivo === 'promo' ? ', porque no tienen descuento activo' : '') + '. Quite la marca de arriba para ver todos.' : S.objetivo === 'promo' ? 'No hay productos con descuento activo. Póngale "precio antes" a uno en Productos.' : 'No encontramos productos con foto.') + '</p>';
   } catch (e) { if (n === pedidoProd) toast(e.message, true); }
 }
 function pintarCrear() {
@@ -404,6 +464,6 @@ function pintarCuenta() { if (!$('cuenta')) return; const ig = $('cuenta').selec
 $('cuenta')?.addEventListener('change', pintarCuenta); pintarCuenta();
 window.addEventListener('beforeunload', (e) => { if (S.sucios.size) e.preventDefault(); });
 
-pintarCrear(); contar();
+pintarMes(); pintarCrear(); contar();
 ir(C.errores || !C.hayMarca ? 'marca' : location.hash.slice(1) || (enRevision().length ? 'revisar' : 'crear'));
 armarTodo();

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Categoria;
+use App\Models\ContenidoElegido;
 use App\Models\ContenidoMarca;
 use App\Models\ContenidoPieza;
 use App\Models\Producto;
@@ -43,6 +45,7 @@ class contenidoController extends Controller
             'piezas' => ContenidoPieza::with('publicacion')->where('estado', '<>', 'rechazada')->latest('id')->limit(36)->get()->map(fn ($p) => $this->json($p))->values(),
             'usadas' => Contenido::usadasMes(),
             'parteMb' => 4,
+            'mes' => ContenidoElegido::resumen(),
         ]);
     }
 
@@ -101,18 +104,51 @@ class contenidoController extends Controller
             $d['logo'] = $request->file('logo')->store('contenido/' . TiendaActual::id() . '/marca', 'public');
         }
         $m->fill($d)->save();
-        return redirect()->to(route('contenido.index') . '#crear')->with('success', 'Su marca quedó guardada. Ahora escoja qué quiere publicar.');
+        $falta = ContenidoElegido::where('mes', ContenidoElegido::mes())->doesntExist();
+        return redirect()->to(route('contenido.index') . ($falta ? '#mes' : '#crear'))->with('success', 'Su marca quedó guardada. ' . ($falta ? 'Ahora escoja los productos que quiere publicitar este mes.' : 'Ahora escoja qué quiere publicar.'));
+    }
+
+    // ---------- Lo que se publicita este mes ----------
+    public function mesBuscar(Request $request): JsonResponse
+    {
+        $q = trim((string) ($request->validate(['q' => 'nullable|string|max:80'])['q'] ?? ''));
+        $prods = $q === '' ? collect() : Producto::with('categorias:id')->where('estado', 1)->where(fn ($x) => $x->where('nombre', 'like', "%$q%")->orWhere('codigo', 'like', "%$q%"))
+            ->orderByRaw('codigo = ? desc', [$q])->orderBy('nombre')->limit(30)->get();
+        return response()->json([
+            'categorias' => ContenidoElegido::categorias($q)->where('n', '>', 0)->map(fn ($c) => ['id' => $c->id, 'nombre' => $c->nombre, 'n' => (int) $c->n])->values(),
+            'productos' => $prods->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'codigo' => $p->codigo, 'precio' => dinero($p->precio_venta),
+                'cats' => $p->categorias->pluck('id'), 'img' => $p->img_path ? Producto::urlFoto($p->img_path) : null, 'no' => Contenido::porQueNo($p, 'precio')])->values(),
+        ]);
+    }
+
+    public function mesGuardar(Request $request): JsonResponse
+    {
+        $d = $request->validate(['accion' => 'required|in:agregar,quitar,copiar', 'tipo' => 'required_unless:accion,copiar|in:categoria,producto', 'id' => 'required_unless:accion,copiar|integer']);
+        $mes = ContenidoElegido::mes();
+        if ($d['accion'] === 'copiar') {
+            $ant = ContenidoElegido::where('mes', '<', $mes)->max('mes');
+            foreach (ContenidoElegido::where('mes', $ant)->orderBy('id')->get() as $x) ContenidoElegido::firstOrCreate(['mes' => $mes, 'tipo' => $x->tipo, 'ref_id' => $x->ref_id]);
+        } elseif ($d['accion'] === 'quitar') {
+            ContenidoElegido::where(['mes' => $mes, 'tipo' => $d['tipo'], 'ref_id' => $d['id']])->delete();
+        } else {
+            if ($d['tipo'] === 'categoria' ? !Categoria::whereKey($d['id'])->exists() : !($p = Producto::find($d['id']))) return $this->no('Eso ya no existe. Actualice la página.');
+            if (isset($p) && $no = Contenido::porQueNo($p, 'precio')) return $this->no($p->nombre . ': ' . $no);
+            if (ContenidoElegido::where('mes', $mes)->count() >= ContenidoElegido::MAX) return $this->no('Ya escogió ' . ContenidoElegido::MAX . '. Agregue la categoría completa en vez de uno por uno.');
+            ContenidoElegido::firstOrCreate(['mes' => $mes, 'tipo' => $d['tipo'], 'ref_id' => $d['id']]);
+        }
+        return response()->json(['ok' => true, 'mes' => ContenidoElegido::resumen()]);
     }
 
     // ---------- Crear ----------
     public function productos(Request $request): JsonResponse
     {
-        $d = $request->validate(['objetivo' => ['required', Rule::in(array_keys(Contenido::OBJETIVOS))], 'q' => 'nullable|string|max:80']);
+        $d = $request->validate(['objetivo' => ['required', Rule::in(array_keys(Contenido::OBJETIVOS))], 'q' => 'nullable|string|max:80', 'mes' => 'nullable|boolean']);
         $q = trim((string) ($d['q'] ?? ''));
         $lista = Producto::where('estado', 1)->whereNotNull('img_path')->where('img_path', '<>', '')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('nombre', 'like', "%$q%")->orWhere('codigo', 'like', "%$q%")))
             ->when($d['objetivo'] === 'promo', fn ($w) => $w->whereColumn('precio_antes', '>', 'precio_venta'))
-            ->latest()->limit(30)->get();
+            ->when($d['mes'] ?? false, fn ($w) => ContenidoElegido::filtrar($w))
+            ->latest()->limit(($d['mes'] ?? false) ? 120 : 30)->get();
         return response()->json($lista->map(fn ($p) => ['id' => $p->id, 'nombre' => $p->nombre, 'precio' => dinero($p->precio_venta), 'antes' => $p->descuento > 0 ? dinero($p->precio_antes) : null,
             'img' => Producto::urlFoto($p->img_path), 'no' => Contenido::porQueNo($p, $d['objetivo'])])->values());
     }

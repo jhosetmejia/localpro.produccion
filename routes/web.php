@@ -582,6 +582,8 @@ Route::middleware(['auth', 'tienda'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/marca', 'marca')->middleware('throttle:20,1')->name('marca');
         Route::get('/productos', 'productos')->name('productos');
+        Route::get('/mes', 'mesBuscar')->name('mes');
+        Route::post('/mes', 'mesGuardar')->middleware('throttle:120,1')->name('mes.guardar');
         Route::post('/crear', 'crear')->middleware('throttle:10,1')->name('crear');
         Route::post('/{pieza}/archivo', 'archivo')->whereNumber('pieza')->middleware('throttle:60,1')->name('archivo');
         Route::post('/{pieza}/texto', 'texto')->whereNumber('pieza')->middleware('throttle:40,1')->name('texto');

@@ -25,6 +25,17 @@
 .ct-prod img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:13px;background:#f1f5f2}
 .ct-prod b{font-size:.86rem;line-height:1.25;margin-top:.45rem}.ct-prod s{color:#5b6660;font-size:.78rem}
 .ct-prod .no{color:#8a5a00;font-size:.78rem;font-weight:700;margin-top:.2rem}
+.ct-sel{display:flex;flex-wrap:wrap;gap:.5rem;margin:.9rem 0}
+.ct-sel>span{display:inline-flex;align-items:center;gap:.4rem;background:#f4fcf6;border:1.5px solid #16b34a;color:#11702f;border-radius:999px;padding:.15rem .2rem .15rem .9rem;font-weight:800;font-size:.9rem;max-width:100%}
+.ct-sel>span.mal{background:#fff5d6;border-color:#d9a300;color:#6b4e00}
+.ct-sel small{font-weight:600}
+.ct-sel button{border:0;background:none;color:inherit;width:40px;height:40px;border-radius:50%;font-size:1.3rem;line-height:1;flex:none}.ct-sel button:hover{background:rgba(0,0,0,.08)}
+.ct-res{border:1.5px solid #e3ebe6;border-radius:18px;margin-top:.6rem;max-height:420px;overflow:auto;background:#fff}
+.ct-res button{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:.75rem;align-items:center;width:100%;border:0;border-bottom:1px solid #eef2ef;background:none;text-align:left;padding:.55rem .8rem;min-height:56px;color:#1c2420}
+.ct-res button:hover:not(:disabled){background:#f4fcf6}.ct-res button:last-child{border-bottom:0}
+.ct-res img,.ct-res i.cat{width:46px;height:46px;border-radius:11px;object-fit:cover;background:#f1f5f2;display:grid;place-items:center;color:#11702f}
+.ct-res b{display:block;font-size:.93rem;line-height:1.25}.ct-res small{color:#5b6660}.ct-res small.no{color:#8a5a00;font-weight:700}
+.ct-res .mas{font-weight:800;color:#11702f;font-size:.86rem;white-space:nowrap}
 .ct-op{display:flex;gap:.6rem;align-items:flex-start;font-weight:700;margin-bottom:.6rem;cursor:pointer}.ct-op input{width:20px;height:20px;accent-color:#16b34a;flex:none;margin-top:.1rem}.ct-op small{display:block;font-weight:500;color:#5b6660}
 .ct-piezas{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:1.1rem;align-items:start}
 .ct-pz{background:#fff;border:1.5px solid #e3ebe6;border-radius:20px;overflow:hidden}
@@ -94,6 +105,16 @@
             </div>
         </form>
     </section>
+    <section class="lp-box mt-3" id="p-mes" hidden>
+        <h3><span>¿Qué quiere publicitar en <span id="mesNom"></span>?</span></h3>
+        <p class="text-muted mb-2">Busque y toque para ir agregando: una categoría completa o productos sueltos. Se guarda solo.</p>
+        <input type="search" class="form-control" id="mesQ" maxlength="80" autocomplete="off" placeholder="Buscar por categoría, nombre o código" aria-label="Buscar categorías o productos para este mes">
+        <div class="ct-res" id="mesRes" hidden></div>
+        <div class="ct-sel" id="mesSel"></div>
+        <p class="fw-bold mb-0" id="mesTot" role="status"></p>
+        <button type="button" class="btn btn-light fw-bold mt-2" id="mesAnt" hidden></button>
+        <button type="button" class="btn btn-primary btn-lg w-100 mt-3" id="mesIr" hidden>Crear publicaciones con estos</button>
+    </section>
 
     <section class="lp-box" id="p-crear" hidden>
         <h3><span>¿Qué quiere lograr?</span></h3>
@@ -101,6 +122,8 @@
             @foreach (\App\Support\Contenido::OBJETIVOS as $k => [$n, $d])<button type="button" data-obj="{{ $k }}"><b>{{ $n }}</b><small>{{ $d }}</small></button>@endforeach
         </div>
         <h3><span>¿Con qué productos?</span></h3>
+        <label class="ct-op" id="soloMesL" hidden><input type="checkbox" id="soloMes" checked><span><span id="soloMesT"></span><small>Quite la marca para ver todos sus productos.</small></span></label>
+        <p id="sinMes" hidden><button type="button" class="btn btn-light fw-bold" id="sinMesB">Escoger los productos de este mes</button></p>
         <input type="search" class="form-control" id="q" placeholder="Buscar por nombre o código" aria-label="Buscar productos">
         <div class="ct-prod" id="prods"></div>
         <label class="ct-op"><input type="checkbox" id="reel" checked><span>Armar también un reel con todos<small>Desde 2 productos. Sale sin música: se la puede poner en LocalProCut.</small></span></label>
@@ -135,6 +158,7 @@ window.LP_CONTENIDO = {!! json_encode([
     'base' => route('contenido.index'), 'subir' => route('redes.video.subir'), 'cut' => asset('js/cut') . '/',
     'piezas' => $piezas, 'usadas' => $usadas, 'tope' => \App\Support\Contenido::TOPE_MES, 'maxProd' => \App\Support\Contenido::MAX_PRODUCTOS, 'parteMb' => $parteMb,
     'marca' => ['nombre' => $tienda->nombre, 'logo' => $logo, 'color' => $marca->color, 'acento' => $marca->acento, 'direccion' => $marca->direccion, 'whatsapp' => $marca->whatsapp, 'ciudad' => $tienda->ciudad],
+    'mes' => $mes,
     'hayMarca' => (bool) $marca->exists, 'errores' => $errors->any(),
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};
 </script>

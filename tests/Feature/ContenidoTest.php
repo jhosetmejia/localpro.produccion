@@ -168,6 +168,38 @@ class ContenidoTest extends TestCase
         $this->assertStringContainsString('$140.000', $r['texto']); $this->assertSame([], $r['cambio']); $this->assertFalse($r['lista']);
     }
 
+    public function test_lo_que_se_publicita_este_mes(): void
+    {
+        [$t, $dueno] = $this->tienda('mes', true);
+        $a = $this->producto($t, 'Chaqueta Roja', 90000); $b = $this->producto($t, 'Chaqueta Gris', 80000); $c = $this->producto($t, 'Gorra', 20000); $cero = $this->producto($t, 'Chaqueta Cero', 0);
+        $ya = ['created_at' => now(), 'updated_at' => now()];
+        $chaq = DB::table('categorias')->insertGetId(['tienda_id' => $t->id, 'caracteristica_id' => DB::table('caracteristicas')->insertGetId(['nombre' => 'Chaquetas ' . uniqid()] + $ya)] + $ya);
+        foreach ([$a, $b, $cero] as $p) DB::table('categoria_producto')->insert(['categoria_id' => $chaq, 'producto_id' => $p->id] + $ya);
+        $m = '/mis-redes/contenido/mes';
+        $pon = fn ($accion, $tipo, $id) => $this->postJson($m, compact('accion', 'tipo', 'id'));
+        // Busca por categoría, nombre y código
+        $this->como($dueno)->getJson("$m?q=chaqueta")->assertOk()->assertJsonPath('categorias.0.n', 2)->assertJsonCount(3, 'productos');
+        $this->como($dueno)->getJson("$m?q={$c->codigo}")->assertOk()->assertJsonPath('productos.0.id', $c->id);
+        // Se acumulan sin repetir y se quitan
+        $this->como($dueno); $pon('agregar', 'categoria', $chaq)->assertOk()->assertJsonPath('mes.total', 2);
+        foreach ([1, 2] as $x) $pon('agregar', 'producto', $c->id)->assertOk()->assertJsonPath('mes.total', 3)->assertJsonCount(2, 'mes.lista');
+        $pon('agregar', 'producto', $a->id)->assertOk()->assertJsonPath('mes.total', 3); // ya estaba por la categoría
+        $pon('agregar', 'producto', $cero->id)->assertStatus(422);
+        $pon('quitar', 'categoria', $chaq)->assertOk()->assertJsonPath('mes.total', 2);
+        $this->assertEqualsCanonicalizing([$a->id, $c->id], array_column($this->getJson('/mis-redes/contenido/productos?objetivo=precio&mes=1')->assertOk()->json(), 'id'));
+        // Otro negocio no ve ni toca nada de esto
+        [, $ajeno] = $this->tienda('mesotro', true);
+        $this->como($ajeno); $pon('agregar', 'producto', $a->id)->assertStatus(422);
+        $pon('agregar', 'categoria', $chaq)->assertStatus(422);
+        $pon('quitar', 'producto', $a->id)->assertOk()->assertJsonPath('mes.total', 0);
+        $this->getJson("$m?q=chaqueta")->assertOk()->assertJsonCount(0, 'categorias')->assertJsonCount(0, 'productos');
+        // Al otro mes empieza en blanco y se puede repetir el anterior
+        $this->travelTo(now()->startOfMonth()->addMonth()->addDays(2));
+        $this->como($dueno)->get('/mis-redes/contenido')->assertOk();
+        $pon('quitar', 'producto', 0)->assertOk()->assertJsonPath('mes.total', 0);
+        $this->postJson($m, ['accion' => 'copiar'])->assertOk()->assertJsonPath('mes.total', 2);
+    }
+
     public function test_tope_del_mes(): void
     {
         [$t, $dueno] = $this->tienda('tope', true);
