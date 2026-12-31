@@ -40,6 +40,7 @@
     <li>Campanita con los separados por vencer y vencidos.</li>
     <li>Correo automático al cliente 3 días antes, el día y al día siguiente.</li>
     <li>Recordatorio por WhatsApp con un toque.</li>
+    <li>Cada separado muestra qué vendedor lo hizo y quién entregó la prenda.</li>
     <li>Menos prendas quietas en bodega y más ventas cerradas.</li>
 </ul>
 

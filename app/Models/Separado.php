@@ -22,6 +22,12 @@ class Separado extends Model
     public function user() { return $this->belongsTo(User::class); }
     public function venta() { return $this->belongsTo(PosVenta::class, 'pos_venta_id'); }
 
+    // Quién entregó la prenda: el usuario que registró la entrega (queda en la venta)
+    public function getEntregadoPorAttribute(): ?string
+    {
+        return $this->estado === 'entregado' ? $this->venta?->user?->name : null;
+    }
+
     public function getSaldoAttribute(): float
     {
         return max(0, round($this->total - $this->abonado, 2));

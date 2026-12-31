@@ -152,6 +152,7 @@ class MiaGuia
             [['separado', 'abono', 'apartar', 'plazo'], implode("\n", [
                 'SEPARADOS Y ABONOS · '.$r('separados.index'),
                 '- Menú "Separados y abonos" → "Nuevo separado": 1. qué separa, 2. cliente (nombre, WhatsApp, correo), 3. abono (descuento, plazo para pagar, cuánto abona hoy, cómo pagó, nota) → "Separar y registrar abono".',
+                '- Quién vendió y quién entregó: en la lista, debajo de cada separado sale "Vendió" y, si ya se entregó, "Entregó" con la fecha. Los entregados están en el filtro "Entregados".',
                 '- En la lista: buscar, filtrar por estado, ver cuánto le falta; tocar el separado para abrirlo y registrar más abonos; botón de WhatsApp para escribirle al cliente.',
                 '- Cancelar: dentro del separado, "Cancelar separado"; la prenda vuelve al inventario. Marque "Devolverle el dinero abonado" solo si le devuelve la plata desde su caja; si no, el abono sigue contando en la caja.',
                 '- Abono registrado por error: el dueño o administrador abre el separado (también cancelado) y toca el botón rojo 🚫 "Anular abono". No se puede si el separado ya se entregó o si el dinero ya se devolvió.',

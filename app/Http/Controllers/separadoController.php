@@ -33,7 +33,7 @@ class separadoController extends Controller
     {
         $filtro = $request->get('ver', 'activos');
         $q = trim((string) $request->get('q'));
-        $lista = Separado::with('items')
+        $lista = Separado::with(['items', 'user:id,name', 'venta:id,user_id', 'venta.user:id,name'])
             ->when($filtro === 'activos', fn ($w) => $w->where('estado', 'activo'))
             ->when($filtro === 'listos', fn ($w) => $w->where('estado', 'activo')->whereColumn('abonado', '>=', 'total'))
             ->when($filtro === 'vencidos', fn ($w) => $w->where('estado', 'activo')->whereDate('vence_en', '<', today()))

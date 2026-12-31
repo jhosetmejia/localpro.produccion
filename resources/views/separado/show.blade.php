@@ -34,7 +34,7 @@
 <div class="lp-dash">
     <div class="lp-hello">
         <div><small><i class="fa-solid fa-box-archive me-1"></i>Separados</small><h1>Separado <span>{{ $s->numero }}</span></h1>
-            <span class="text-muted fw-semibold">Creado el {{ $s->created_at->format('d/m/Y h:i a') }}{{ $s->user ? ' por ' . $s->user->name : '' }}</span></div>
+            <span class="text-muted fw-semibold">Creado el {{ $s->created_at->format('d/m/Y h:i a') }}{{ $s->user ? ' · Vendió: ' . $s->user->name : '' }}{{ $s->entregado_por ? ' · Entregó: ' . $s->entregado_por : '' }}</span></div>
         <div class="lp-quick"><a href="{{ route('separados.index') }}" class="btn btn-light btn-lg"><i class="fa-solid fa-arrow-left me-1"></i>Separados</a></div>
     </div>
     @include('layouts.partials.lp-flash')
@@ -88,7 +88,7 @@
             @endif
 
             @if ($s->estado === 'entregado')
-            <div class="lp-box mb-3"><b><i class="fa-solid fa-circle-check me-1" style="color:#16b34a"></i>Entregado el {{ $s->entregado_en?->format('d/m/Y h:i a') }}</b>@if ($s->venta)<div class="text-muted">Venta {{ $s->venta->numero }} · <a target="_blank" href="{{ route('pos.ticket', $s->venta) }}">ver tiquete</a></div>@endif</div>
+            <div class="lp-box mb-3"><b><i class="fa-solid fa-circle-check me-1" style="color:#16b34a"></i>Entregado el {{ $s->entregado_en?->format('d/m/Y h:i a') }}{{ $s->entregado_por ? ' por ' . $s->entregado_por : '' }}</b>@if ($s->venta)<div class="text-muted">Venta {{ $s->venta->numero }} · <a target="_blank" href="{{ route('pos.ticket', $s->venta) }}">ver tiquete</a></div>@endif</div>
             @endif
             @if ($s->estado === 'cancelado')
             <div class="lp-box mb-3"><b><i class="fa-solid fa-ban me-1"></i>Cancelado el {{ $s->cancelado_en?->format('d/m/Y') }}</b><div class="text-muted">{{ $s->motivo_cancelacion }}</div></div>

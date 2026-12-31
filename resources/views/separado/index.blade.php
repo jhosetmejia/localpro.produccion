@@ -72,6 +72,7 @@
             <div class="t">
                 <b>{{ $s->cliente_nombre }}</b>
                 <small>{{ $s->items->map(fn ($i) => $i->descripcion . ($i->talla ? ' T' . $i->talla : ''))->implode(', ') }} · {{ $s->created_at->format('d/m/Y') }}{{ $s->vence_en && $s->estado === 'activo' ? ' · vence ' . $s->vence_en->format('d/m/Y') : '' }}</small>
+                <small class="d-block" style="white-space:normal"><i class="fa-solid fa-user-tag me-1"></i>Vendió: <strong>{{ $s->user->name ?? 'sin registro' }}</strong> @if ($s->estado === 'entregado') <br><i class="fa-solid fa-gift me-1"></i>Entregó: <strong>{{ $s->entregado_por ?? 'sin registro' }}</strong>{{ $s->entregado_en ? ' el ' . $s->entregado_en->format('d/m/Y') : '' }}@endif</small>
                 @if ($s->estado === 'activo')<div class="sp-bar"><i style="width:{{ max(3, $s->porcentaje) }}%"></i></div>@endif
             </div>
             <div class="m">
